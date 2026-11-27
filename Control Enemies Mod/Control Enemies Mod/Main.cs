@@ -1237,6 +1237,9 @@ namespace Control_Enemies_Mod
                         return;
                     }
 
+                    UnitType previousType = currentUnitType[playerNum];
+                    float previousTypeJumpForce = previousJumpForce[playerNum];
+
                     // Store previous info
                     fireDelay[playerNum] = settings.swapCooldown;
                     currentUnit[playerNum] = unit;
@@ -1363,7 +1366,7 @@ namespace Control_Enemies_Mod
                         // Release currently controlled unit, previousCharacter not being null indicates that we have a bro in storage
                         if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() && !( currentCharacter is BroBase ) )
                         {
-                            SwitchUnit( currentCharacter, playerNum, gentleLeave, erasePreviousCharacter );
+                            SwitchUnit( currentCharacter, playerNum, previousType, previousTypeJumpForce, gentleLeave, erasePreviousCharacter );
                         }
                         else
                         {
@@ -1448,7 +1451,7 @@ namespace Control_Enemies_Mod
             unit.canDash = settings.enableSprinting;
         }
 
-        public static void SwitchUnit( TestVanDammeAnim previous, int playerNum, bool gentleLeave, bool erasePreviousCharacter )
+        public static void SwitchUnit( TestVanDammeAnim previous, int playerNum, UnitType previousType, float previousTypeJumpForce, bool gentleLeave, bool erasePreviousCharacter )
         {
             previous.playerNum = previousPlayerNum[playerNum];
             Mook previousMook = previous as Mook;
@@ -1475,20 +1478,7 @@ namespace Control_Enemies_Mod
                 previousTrav.SetFieldValue( "halfWidth", 4f );
             }
 
-            // Fix heavy units having too low of a jump
-            if ( settings.buffJumpForce )
-            {
-                switch ( currentUnitType[playerNum] )
-                {
-                    case UnitType.Bruiser:
-                    case UnitType.SuicideBruiser:
-                    case UnitType.StrongBruiser:
-                    case UnitType.Boomer:
-                    case UnitType.SoulCatcher:
-                        previous.jumpForce = previousJumpForce[playerNum];
-                        break;
-                }
-            }
+            RestoreAbandonedUnit( previous, previousType, previousTypeJumpForce );
 
             if ( erasePreviousCharacter )
             {
@@ -1511,7 +1501,7 @@ namespace Control_Enemies_Mod
                         EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
                         break;
                     case SwapBehavior.StunEnemy:
-                        previous.Stun( 2f );
+                        StunAbandonedUnit( previous );
                         break;
                     case SwapBehavior.DeleteEnemy:
                         Object.Destroy( previous.gameObject );
@@ -1519,6 +1509,55 @@ namespace Control_Enemies_Mod
                     case SwapBehavior.Nothing:
                         break;
                 }
+            }
+        }
+
+        private static void StunAbandonedUnit( TestVanDammeAnim unit )
+        {
+            unit.Stun( 2f );
+            if ( unit is AlienMosquito )
+            {
+                // Stop() clears flying, and nothing reads forcedFlyingTime while stunned
+                unit.SetFieldValue( "flying", true );
+                unit.yI = 60f;
+            }
+        }
+
+        private static void RestoreAbandonedUnit( TestVanDammeAnim unit, UnitType type, float originalJumpForce )
+        {
+            switch ( type )
+            {
+                // Fix heavy units having too low of a jump
+                case UnitType.Bruiser:
+                case UnitType.SuicideBruiser:
+                case UnitType.StrongBruiser:
+                case UnitType.Boomer:
+                case UnitType.SoulCatcher:
+                    if ( settings.buffJumpForce )
+                    {
+                        unit.jumpForce = originalJumpForce;
+                    }
+
+                    break;
+                case UnitType.CR666:
+                    unit.jumpForce = 260f;
+                    // The AI rewrites special 2 only while alerted; until then a held one holds the crouch and arms the super jump's effects for the next jump
+                    unit.SetFieldValue( "usingSpecial2", false );
+                    unit.SetFieldValue( "isHoldingSuperJump", false );
+                    break;
+                case UnitType.JetpackMook:
+                case UnitType.JetpackBazookaMook:
+                    unit.SetFieldValue( "jetpacksDelay", 1f );
+                    break;
+                case UnitType.LostSoul:
+                case UnitType.Baneling:
+                    // A stun that ended during possession left BecomeIdle queued, and an Idle flyer stops flying; Suspicious is the state a flyer starts in the air with
+                    unit.enemyAI.ClearActionQueue( true );
+                    unit.enemyAI.SetMentalState( MentalState.Suspicious );
+                    unit.enemyAI.Reassess();
+                    // Holds flight until the AI's takeoff delay passes
+                    unit.SetFieldValue( "forcedFlyingTime", 0.5f );
+                    break;
             }
         }
 
@@ -1553,20 +1592,7 @@ namespace Control_Enemies_Mod
                         previousTrav.SetFieldValue( "halfWidth", 4f );
                     }
 
-                    // Fix heavy units having too low of a jump
-                    if ( settings.buffJumpForce )
-                    {
-                        switch ( currentUnitType[playerNum] )
-                        {
-                            case UnitType.Bruiser:
-                            case UnitType.SuicideBruiser:
-                            case UnitType.StrongBruiser:
-                            case UnitType.Boomer:
-                            case UnitType.SoulCatcher:
-                                previous.jumpForce = previousJumpForce[playerNum];
-                                break;
-                        }
-                    }
+                    RestoreAbandonedUnit( previous, currentUnitType[playerNum], previousJumpForce[playerNum] );
 
                     if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() )
                     {
@@ -1586,7 +1612,9 @@ namespace Control_Enemies_Mod
 
                             originalCharacter.X = previous.X;
                             originalCharacter.Y = previous.Y;
-                            originalCharacter.transform.localScale = new Vector3( Mathf.Sign( previous.transform.localScale.x ) * originalCharacter.transform.localScale.x, originalCharacter.transform.localScale.y, originalCharacter.transform.localScale.z );
+                            originalCharacter.transform.localScale =
+                                new Vector3( Mathf.Sign( previous.transform.localScale.x ) * Mathf.Abs( originalCharacter.transform.localScale.x ),
+                                    originalCharacter.transform.localScale.y, originalCharacter.transform.localScale.z );
                             originalCharacter.xI = previous.xI;
                             originalCharacter.yI = previous.yI;
 
@@ -1612,7 +1640,7 @@ namespace Control_Enemies_Mod
                                         EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
                                         break;
                                     case SwapBehavior.StunEnemy:
-                                        previous.Stun( 2f );
+                                        StunAbandonedUnit( previous );
                                         break;
                                     case SwapBehavior.DeleteEnemy:
                                         Object.Destroy( previous.gameObject );
