@@ -1,7 +1,7 @@
 # Makefile.common - Shared build infrastructure for Broforce mods
 # Source: Broforce-Templates/Scripts/Makefile.common
 # Synced to repos via sync.py
-# Revision: 7
+# Revision: 9
 
 # Required variables (must be set before including this file):
 #   PROJECT_NAME  - Display name for help text
@@ -642,7 +642,7 @@ _JB_CLEAN = \
 	JP=$$({ printf '%s\n' "$(_JB_PROPERTIES)"; jbp $(_MSBUILD_CMD) $(MSBUILD_FLAGS) $(INSTALL_FLAGS); } | tr ';' '\n' | \
 	  LC_ALL=C awk -F= 'NF { k = tolower($$1); if (!(k in v)) o[++n] = k; v[k] = $$0 } END { for (i = 1; i <= n; i++) printf "%s%s", (i > 1 ? ";" : ""), v[o[i]] }'); \
 	jbrun() { { $(JB) cleanupcode "$$t" --no-build --properties="$$JP" --settings="$(CLEANUP_SETTINGS)" \
-	  --profile="$(CLEANUP_PROFILE)" $(_CLEANUP_EXCLUDE_FLAG) "$$@" < /dev/null 2>&1; echo $$? > "$$JBLOG/rc"; } | tee "$$JBLOG/out"; \
+	  --profile="$(CLEANUP_PROFILE)" --caches-home="$(_JB_CACHES_HOME)" $(_CLEANUP_EXCLUDE_FLAG) "$$@" < /dev/null 2>&1; echo $$? > "$$JBLOG/rc"; } | tee "$$JBLOG/out"; \
 	  return "$$(cat "$$JBLOG/rc")"; }; \
 	if [ -n "$$INCL" ]; then \
 	  (cd "$$dir" && git --no-optional-locks -c core.quotePath=false diff -U0 -M --raw --no-color --no-ext-diff --relative \
@@ -663,15 +663,28 @@ _JB_CLEAN = \
 	fi; \
 	settle; rm -f "$$JBLOG/ran"
 
+ifdef IS_WSL
+# jb.exe can't create its cache on the WSL file system, so each run gives it a folder in Windows' %TEMP%.
+_JB_CACHES_HOME = $$JBCW
+_JB_CACHES_MK = c=$$(command -v cmd.exe || echo /mnt/c/Windows/System32/cmd.exe); \
+	w=$$("$$c" /u /d /c 'echo %TEMP%' 2>/dev/null | iconv -f UTF-16LE -t UTF-8 2>/dev/null | tr -d '\r'); \
+	case "$$w" in ""|*%*) echo "Error: could not read Windows' %TEMP% through cmd.exe for jb.exe's caches, so nothing was cleaned."; exit 1;; esac; \
+	u=$$(wslpath -u "$$w") && JBC=$$(mktemp -d "$$u/jb-caches.XXXXXX") && JBCW=$$(wslpath -w "$$JBC") \
+	  || { echo "Error: could not make a folder for jb.exe's caches in $$w, so nothing was cleaned."; exit 1; };
+_JB_CACHES_RM = [ -z "$$JBC" ] || rm -rf "$$JBC";
+else
+_JB_CACHES_HOME = $$dir/obj/jb-caches
+endif
+
 # The loop runs in the shell make starts, so a signal make passes on reaches the trap once the command running then ends.
 _CLEANUP_TRAPS = stop() { trap '' INT TERM HUP; [ ! -e "$$JBLOG/ran" ] || { d=$$(cat "$$JBLOG/ran"); while IFS= read -r f; do \
 	  cmp -s "$$JBLOG/pre/$$f" "$$d/$$f" && continue; cp "$$JBLOG/pre/$$f" "$$d/$$f"; if [ "$$d" = . ]; then p=$$f; else p=$$d/$$f; fi; \
 	  printf '%s: put back as it was, because the cleanup was interrupted\n' "$$p"; done < "$$JBLOG/files"; }; exit $$1; }; \
-	JBLOG=$$(mktemp -d); trap 'fin $$?' EXIT; trap 'stop 130' INT; trap 'stop 143' TERM; trap 'stop 129' HUP;
+	$(if $(IS_WSL),JBC=; )JBLOG=$$(mktemp -d); trap 'fin $$?' EXIT; trap 'stop 130' INT; trap 'stop 143' TERM; trap 'stop 129' HUP; $(_JB_CACHES_MK)
 
 _JB_REVERTED = while IFS= read -r p; do printf "%s: put back as it was, because the cleaned result didn't compile\n" "$$p"; done < "$$JBLOG/reverted";
 
-_CLEANUP_BODY = fin() { trap '' INT TERM HUP; rc=$$1; [ -e "$$JBLOG/failed" ] && { rc=1; $(_JB_REVERTED) }; rm -rf "$$JBLOG"; exit $$rc; }; \
+_CLEANUP_BODY = fin() { trap '' INT TERM HUP; rc=$$1; [ -e "$$JBLOG/failed" ] && { rc=1; $(_JB_REVERTED) }; $(_JB_CACHES_RM) rm -rf "$$JBLOG"; exit $$rc; }; \
 	$(_CLEANUP_TRAPS) \
 	$(_CLEANUP_LIST_CMD) | $(_RESOLVE_CLEANUP_TARGETS) > "$$JBLOG/targets"; \
 	while IFS= read -r t; do \
@@ -742,7 +755,7 @@ _CLEANUP_CHANGED_BODY = B=HEAD; \
 	    $(_JB_REVERTED) \
 	    echo "Format their changed lines by hand, or take the whole files through '$$cmd' on its own as a formatting-only change."; \
 	  fi; \
-	  rm -rf "$$JBLOG"; exit $$rc; }; \
+	  $(_JB_CACHES_RM) rm -rf "$$JBLOG"; exit $$rc; }; \
 	$(_CLEANUP_TRAPS) \
 	echo "$$LIST" | $(_RESOLVE_CLEANUP_TARGETS) > "$$JBLOG/targets"; \
 	while IFS= read -r t; do \
@@ -781,8 +794,8 @@ ifdef COMPAT_PROJECT
 BT ?= bt
 _CHECK_BT = $(call _CHECK_TOOL,$(BT),pipx install path/to/Broforce-Templates/Scripts)
 # $(call _compat_paths,<flag>,<comma-separated paths>) - | stands in for a space while foreach splits
-_compat_paths = $(foreach p,$(subst $(_comma), ,$(subst $(_space),|,$(strip $(2)))),$(1) "$(subst |, ,$(p))")
-_COMPAT_ARGS = $(call _compat_paths,--corpus,$(CORPUS)) $(call _compat_paths,--with,$(WITH)) $(if $(strip $(LIBS)),--libs "$(strip $(LIBS))")
+_compat_paths = $(foreach p,$(subst $(_comma), ,$(subst $(_space),|,$(2))),$(1) "$(subst |, ,$(p))")
+_COMPAT_ARGS = $(call _compat_paths,--corpus,$(CORPUS)) $(call _compat_paths,--with,$(WITH)) $(if $(strip $(LIBS)),--libs "$(LIBS)")
 
 .PHONY: compat-check
 ifneq ($(and $(strip $(SOLUTION)),$(if $(_PROJECT_TABLE),,1)),)

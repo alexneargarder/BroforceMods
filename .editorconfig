@@ -1,4 +1,4 @@
-# Revision: 2
+# Revision: 3
 root = true
 
 [*]
@@ -144,12 +144,12 @@ resharper_csharp_for_simple_types = use_explicit_type
 resharper_csharp_namespace_body = block_scoped
 resharper_csharp_parentheses_redundancy_style = remove_if_not_clarifies_precedence
 resharper_csharp_place_field_attribute_on_same_line = if_owner_is_single_line
+resharper_csharp_space_between_typecast_parentheses = false
 resharper_csharp_space_within_checked_parentheses = true
 resharper_csharp_space_within_default_parentheses = true
 resharper_csharp_space_within_nameof_parentheses = true
 resharper_csharp_space_within_new_parentheses = true
 resharper_csharp_space_within_sizeof_parentheses = true
-resharper_csharp_space_within_typecast_parentheses = true
 resharper_csharp_space_within_typeof_parentheses = true
 resharper_csharp_wrap_before_comma = false
 resharper_csharp_blank_lines_after_block_statements = 0
@@ -352,7 +352,7 @@ csharp_space_between_square_brackets = false
 
 # Wrapping preferences
 csharp_preserve_single_line_blocks = true
-csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_statements = false
 
 [*.{appxmanifest,asax,ascx,aspx,axaml,blockshader,c,c++,c++m,cc,ccm,cginc,compute,cp,cpp,cppm,cs,cshtml,cu,cuh,cxx,cxxm,dtd,fs,fsi,fsscript,fsx,fx,fxh,h,h++,hh,hlsl,hlsli,hlslinc,hp,hpp,hxx,icc,inc,inl,ino,ipp,ixx,master,ml,mli,mpp,mq4,mq5,mqh,mxx,nuspec,paml,razor,resw,resx,shader,shaderFoundry,skin,tcc,tpp,urtshader,usf,ush,uxml,vb,xaml,xamlx,xoml,xsd}]
 indent_style = space
