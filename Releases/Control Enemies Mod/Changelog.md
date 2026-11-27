@@ -4,6 +4,7 @@
 - Fixed enemies reacting to where a player started possessing an enemy.
 - Fixed competitive mode's automatic enemy spawning.
 - Fixed the possess shot missing enemies an ordinary bullet would hit.
+- Fixed possessed enemies costing extra lives when blown up.
 
 ## v1.0.3
 - Updated to work with new RocketLib version.

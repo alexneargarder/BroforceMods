@@ -277,7 +277,7 @@ namespace Control_Enemies_Mod
         {
             public static bool ignoreNextLifeLoss;
 
-            public static bool Prefix( TestVanDammeAnim __instance )
+            public static bool Prefix( TestVanDammeAnim __instance, ref bool ___reducedLife )
             {
                 if ( !Main.enabled )
                 {
@@ -291,6 +291,11 @@ namespace Control_Enemies_Mod
                 // Don't report death if we don't want to lose lives when dying as a mook or if we want to respawn at their corpse
                 else if ( Main.IsControlledUnit( __instance ) && __instance.playerNum >= 0 && __instance.playerNum < 4 && Main.currentlyEnemy[__instance.playerNum] )
                 {
+                    if ( ___reducedLife )
+                    {
+                        return false;
+                    }
+
                     bool chestBurstDeath = false;
                     if ( __instance is AlienFaceHugger faceHugger )
                     {
@@ -307,12 +312,20 @@ namespace Control_Enemies_Mod
                     {
                         if ( Main.settings.loseLifeOnDeath && !chestBurstDeath && !( Main.previousDeathType[__instance.playerNum] == DeathType.Suicide && Main.settings.noLifeLossOnSuicide ) )
                         {
+                            // The game's own death path removes the last life
+                            if ( HeroController.players[__instance.playerNum].Lives <= 1 && __instance.IsMine && !GameModeController.IsLevelFinished() )
+                            {
+                                return true;
+                            }
+
                             HeroController.players[__instance.playerNum].RemoveLife();
+                            ___reducedLife = true;
                         }
 
                         // Setup timer to countdown to respawn
                         if ( HeroController.players[__instance.playerNum].Lives > 0 )
                         {
+                            ___reducedLife = true;
                             Main.countdownToRespawn[__instance.playerNum] = chestBurstDeath ? 10f : 0.6f;
                         }
                         // Actually die since we're out of lives
@@ -325,7 +338,8 @@ namespace Control_Enemies_Mod
                     }
                     // Don't lose life if the setting is enabled and we're controlling a character
 
-                    if ( !Main.settings.loseLifeOnDeath && Main.previousCharacter[__instance.playerNum] != null )
+                    // Only where the game's ReduceLives goes on to remove a life
+                    if ( !Main.settings.loseLifeOnDeath && Main.previousCharacter[__instance.playerNum] != null && __instance.IsMine && !GameModeController.IsLevelFinished() )
                     {
                         ignoreNextLifeLoss = true;
                     }

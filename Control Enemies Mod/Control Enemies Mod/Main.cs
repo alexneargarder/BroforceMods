@@ -1004,7 +1004,8 @@ namespace Control_Enemies_Mod
                             FireBullet( i );
                         }
 
-                        if ( leaveEnemy.IsDown( i ) && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null && !previousCharacter[i].destroyed )
+                        if ( leaveEnemy.IsDown( i ) && countdownToRespawn[i] <= 0f && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null &&
+                             !previousCharacter[i].destroyed )
                         {
                             LeaveUnit( HeroController.players[i].character, i, false );
                             FixAvatar( i );
@@ -1248,6 +1249,7 @@ namespace Control_Enemies_Mod
                     unit.playerNum = playerNum;
                     Traverse trav = Traverse.Create( unit );
                     trav.SetFieldValue( "isHero", true );
+                    trav.SetFieldValue( "reducedLife", false );
                     unit.name = "c";
                     DisableWhenOffCamera disableWhenOffCamera = unit.gameObject.GetComponent<DisableWhenOffCamera>();
                     if ( disableWhenOffCamera != null )
