@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using HarmonyLib;
+using UnityEngine;
 
 namespace Control_Enemies_Mod
 {
@@ -63,7 +64,7 @@ namespace Control_Enemies_Mod
             base.Fire( x, y, xI, yI, _zOffset, playerNum, FiredBy );
         }
 
-        public Unit HitClosestUnit( MonoBehaviour damageSender, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool knock, bool canGib, bool firedLocally, bool checkIfUnitIsLocallyOwned, float maxDistance )
+        public Unit HitClosestUnit( int playerNum, float xRange, float yRange, float x, float y, float maxDistance )
         {
             if ( Map.units == null )
             {
@@ -109,7 +110,18 @@ namespace Control_Enemies_Mod
             Vector3 vector = new Vector3( x, y + 5f, 0f );
             if ( unit != null && !Physics.Raycast( vector, unit.transform.position - vector, ( unit.transform.position - vector ).magnitude * 0.8f, Map.groundLayer ) )
             {
-                Map.KnockAndDamageUnit( damageSender, unit, damage, damageType, xI, yI, ( int )Mathf.Sign( xI ), knock, x, y );
+                if ( unit is Mook mook )
+                {
+                    Traverse trav = Traverse.Create( mook );
+                    trav.Method( "CreateElectricShockPuff", 0f ).GetValue();
+                    if ( (float)mook.GetFieldValue( "plasmaCounter" ) <= 0f )
+                    {
+                        mook.SetFieldValue( "plasmaCounter", 0.33f );
+                    }
+
+                    trav.Method( "PlayZappedSound", 0.25f ).GetValue();
+                }
+
                 return unit;
             }
 
@@ -118,7 +130,7 @@ namespace Control_Enemies_Mod
 
         protected override void TryHitUnitsAtSpawn()
         {
-            Unit hitUnit = HitClosestUnit( this, playerNum, 0, damageType, projectileSize, projectileSize / 2f, X, Y, xI, yI, false, false, true, false, float.MaxValue );
+            Unit hitUnit = HitClosestUnit( playerNum, projectileSize, projectileSize / 2f, X, Y, float.MaxValue );
             if ( hitUnit != null )
             {
                 hasHit = true;
@@ -137,7 +149,7 @@ namespace Control_Enemies_Mod
         {
             float xI = this.xI;
             this.xI *= 0.3333334f;
-            Unit hitUnit = HitClosestUnit( this, playerNum, 0, damageType, projectileSize, projectileSize / 2f, X, Y, this.xI, yI, false, false, true, false, float.MaxValue );
+            Unit hitUnit = HitClosestUnit( playerNum, projectileSize, projectileSize / 2f, X, Y, float.MaxValue );
             //if (Map.HitLivingUnits(this, this.playerNum, 0, this.damageType, this.projectileSize, this.projectileSize / 2f, base.X, base.Y, this.xI, this.yI, false, false, true, false))
             if ( hitUnit != null )
             {
@@ -158,7 +170,7 @@ namespace Control_Enemies_Mod
         {
             if ( !hasHitUnit )
             {
-                Unit hitUnit = HitClosestUnit( this, playerNum, 0, damageType, 16f, 16f, X, Y, 0f, 0f, false, false, true, false, 16f );
+                Unit hitUnit = HitClosestUnit( playerNum, 16f, 16f, X, Y, 16f );
                 if ( hitUnit != null && hitUnit is TestVanDammeAnim anim )
                 {
                     Main.StartControllingUnit( playerNum, anim );

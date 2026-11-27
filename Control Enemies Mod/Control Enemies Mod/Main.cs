@@ -1325,11 +1325,31 @@ namespace Control_Enemies_Mod
                             unit.SetFieldValue( "usingSpecial2", false );
                             break;
                         case UnitType.CR666:
+                            unit.SetFieldValue( "usingSpecial2", false );
+                            unit.SetFieldValue( "isHoldingSuperJump", false );
                             unit.SetFieldValue( "usingSpecial3", false );
                             Traverse.Create( unit.enemyAI ).SetFieldValue( "bombardmentPositions", new List<Vector3>() );
                             break;
                         case UnitType.Screecher:
                             unit.SetFieldValue( "usingSpecial4", false );
+                            break;
+                        case UnitType.Baneling:
+                            CancelDive( trav );
+                            break;
+                        case UnitType.LostSoul:
+                            CancelDive( trav );
+                            trav.SetFieldValue( "seenEnemyNum", -1 );
+                            break;
+                        case UnitType.SkinnedMook:
+                            unit.SetFieldValue( "usingSpecial2", false );
+                            if ( unit is SkinnedMook skinnedMook && ( skinnedMook.hanging || skinnedMook.strungUpBy != null || skinnedMook.onBackOf != null ) )
+                            {
+                                trav.Method( "StopAllHangingStuff" ).GetValue();
+                                unit.playerNum = playerNum;
+                            }
+                            break;
+                        case UnitType.ScoutMook:
+                            unit.SetFieldValue( "usingSpecial2", false );
                             break;
                     }
 
@@ -1956,6 +1976,18 @@ namespace Control_Enemies_Mod
                         diveDirection += Vector3.down;
                     }
 
+                    if ( character is HellLostSoul )
+                    {
+                        if ( character.UpdateHasRunAtleastOnce )
+                        {
+                            trav.SetFieldValue( "diveSpeed", trav.GetFieldValue<float>( "diveSpeedStart" ) );
+                        }
+                    }
+                    else
+                    {
+                        trav.SetFieldValue( "diveSpeed", ( Map.Instance.activeTheme.alienMosquito as AlienMosquito ).diveSpeed );
+                    }
+
                     trav.SetFieldValue( "diveDelay", 0.65f );
                     trav.SetFieldValue( "diveDirection", diveDirection );
                     trav.SetFieldValue( "divingTarget", diveTarget );
@@ -2010,6 +2042,15 @@ namespace Control_Enemies_Mod
 
                     break;
             }
+        }
+
+        private static void CancelDive( Traverse trav )
+        {
+            trav.Method( "StopDiving" ).GetValue();
+            trav.SetFieldValue( "deathCounter", 0f );
+            trav.SetFieldValue( "diveDelay", 0f );
+            trav.SetFieldValue( "diveRiseDelay", 0f );
+            trav.SetFieldValue( "runningDiveLine", false );
         }
 
         // BroMaker

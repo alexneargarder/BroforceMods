@@ -75,6 +75,33 @@ namespace Control_Enemies_Mod
             }
         }
 
+        [HarmonyPatch]
+        public static class PolymorphicAISubclasses_Update_Patch
+        {
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                foreach ( Type type in AccessTools.GetTypesFromAssembly( typeof( PolymorphicAI ).Assembly ) )
+                {
+                    // DolfLundgrenAI.Update fires the bombardment a controlled CR666's special 3 queues
+                    if ( !type.IsSubclassOf( typeof( PolymorphicAI ) ) || type == typeof( DolfLundgrenAI ) )
+                    {
+                        continue;
+                    }
+
+                    MethodInfo method = AccessTools.DeclaredMethod( type, "Update", Type.EmptyTypes );
+                    if ( method != null )
+                    {
+                        yield return method;
+                    }
+                }
+            }
+
+            public static bool Prefix( PolymorphicAI __instance )
+            {
+                return PolymorphicAI_Update_Patch.Prefix( __instance );
+            }
+        }
+
         // Disable AI of enemy we're controlling
         [HarmonyPatch( typeof( TestVanDammeAnim ), "GetEnemyMovement" )]
         public static class TestVanDammeAnim_GetEnemyMovement_Patch
@@ -2202,6 +2229,20 @@ namespace Control_Enemies_Mod
                 codeMatcher.Labels.Add( skipDeathLabel );
 
                 return codeMatcher.InstructionEnumeration();
+            }
+        }
+
+        [HarmonyPatch( typeof( SkinnedMook ), "JumpOnBack" )]
+        public static class SkinnedMook_JumpOnBack_Patch
+        {
+            public static bool Prefix( SkinnedMook __instance, TestVanDammeAnim unit )
+            {
+                if ( !Main.enabled )
+                {
+                    return true;
+                }
+
+                return !Main.IsControlledUnit( __instance );
             }
         }
         #endregion
