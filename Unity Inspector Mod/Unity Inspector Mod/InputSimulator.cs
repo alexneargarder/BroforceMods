@@ -83,6 +83,8 @@ namespace Unity_Inspector_Mod
             public JObject Echo;
             public double EstimatedMs;
             public System.Diagnostics.Stopwatch Clock;
+            public int Rate;
+            public int StartFrame = -1;
 
             public bool Canceled;
             public bool Done;
@@ -93,6 +95,8 @@ namespace Unity_Inspector_Mod
             public int Phase;
             public double PhaseStart;
             public double PressStart;
+            public int PhaseFrame;
+            public int PressFrame;
             public KeyState Current;
             public KeyState Last;
             public Press[] Presses;
@@ -121,6 +125,9 @@ namespace Unity_Inspector_Mod
         private static KeyState escapeReleased;
         private static int loadRequestFrame = -1;
         private static volatile float frameMs = 1000f / 30f;
+        private static volatile int captureRate;
+        private static volatile int driverFrame;
+        private static int mainThreadId;
         private static bool initialized;
 
         public static string PatchProblem { get; private set; }
@@ -145,6 +152,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
             initialized = true;
+            mainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId;
 
             for ( int p = 0; p < Nums.PLAYER_MAX; p++ )
             {
@@ -348,10 +356,13 @@ namespace Unity_Inspector_Mod
 
         private static string Prepare( Plan plan, int player )
         {
-            plan.EstimatedMs = Estimate( plan.Steps );
+            plan.Rate = System.Math.Max( 0, System.Threading.Thread.CurrentThread.ManagedThreadId == mainThreadId ? Time.captureFramerate : captureRate );
+            plan.EstimatedMs = Estimate( plan.Steps, plan.Rate );
             if ( plan.EstimatedMs > MaxPlanMs )
             {
-                return $"At the game's current {System.Math.Round( 1000f / frameMs )} fps this plan would take about {System.Math.Round( plan.EstimatedMs )}ms, over the {MaxPlanMs}ms limit: every press is held for whole frames, at least one, and a key pressed again is released for at least one frame first";
+                string fps = plan.Rate > 0 ? $"the game's capture frame rate of {plan.Rate}" : $"the game's current {System.Math.Round( 1000f / frameMs )}";
+                return
+                    $"At {fps} fps this plan would take about {System.Math.Round( plan.EstimatedMs )}ms, over the {MaxPlanMs}ms limit: every press is held for whole frames, at least one, and a key pressed again is released for at least one frame first";
             }
 
             plan.Player = player;
@@ -421,7 +432,8 @@ namespace Unity_Inspector_Mod
 
                 if ( !plan.Done )
                 {
-                    double remaining = System.Math.Max( 0, plan.EstimatedMs - plan.Clock.Elapsed.TotalMilliseconds );
+                    double elapsed = plan.Rate > 0 && plan.StartFrame >= 0 ? ( driverFrame - plan.StartFrame ) * 1000.0 / plan.Rate : plan.Clock.Elapsed.TotalMilliseconds;
+                    double remaining = System.Math.Max( 0, plan.EstimatedMs - elapsed );
                     return new JObject { ["pending"] = true, ["planId"] = plan.Id, ["remainingMs"] = System.Math.Round( remaining ) };
                 }
 
@@ -671,8 +683,22 @@ namespace Unity_Inspector_Mod
             return new Plan { Form = "sequence", Steps = steps, Echo = echo };
         }
 
-        private static double Estimate( Step[] steps )
+        private static double Estimate( Step[] steps, int rate )
         {
+            if ( rate > 0 )
+            {
+                long frames = 0;
+                for ( int i = 0; i < steps.Length; i++ )
+                {
+                    if ( steps[i].Key >= 0 )
+                    {
+                        frames += SpanFrames( steps, i, rate );
+                    }
+                    frames += Frames( steps[i].GapMs, rate );
+                }
+                return frames * 1000.0 / rate;
+            }
+
             double frame = frameMs;
             double total = 0;
             for ( int i = 0; i < steps.Length; i++ )
@@ -706,9 +732,37 @@ namespace Unity_Inspector_Mod
             return System.Math.Max( System.Math.Max( step.HoldMs, frame ), busy - wait );
         }
 
+        private static int Frames( int ms, int rate )
+        {
+            return (int)( ( (long)ms * rate + 500 ) / 1000 );
+        }
+
+        private static int HoldFrames( Step step, int rate )
+        {
+            return System.Math.Max( 1, Frames( step.HoldMs, rate ) );
+        }
+
+        private static int SpanFrames( Step[] steps, int index, int rate )
+        {
+            Step step = steps[index];
+            int wait = Frames( step.GapMs, rate );
+            int next = index + 1;
+            while ( next < steps.Length && steps[next].Key < 0 )
+            {
+                wait += Frames( steps[next].GapMs, rate );
+                next++;
+            }
+
+            int hold = HoldFrames( step, rate );
+            int busy = next < steps.Length && steps[next].Key == step.Key ? hold + 1 : hold;
+            return System.Math.Max( hold, busy - wait );
+        }
+
         private static void Tick()
         {
             int frame = Time.frameCount;
+            captureRate = Time.captureFramerate;
+            driverFrame = frame;
             double now = Time.realtimeSinceStartup * 1000.0;
             float delta = Time.unscaledDeltaTime * 1000f;
             bool hitch = delta > LateFrames * frameMs;
@@ -725,6 +779,24 @@ namespace Unity_Inspector_Mod
                 {
                     arriving = new List<Plan>( incoming );
                     incoming.Clear();
+                    int rate = System.Math.Max( 0, Time.captureFramerate );
+                    foreach ( Plan plan in arriving )
+                    {
+                        if ( plan.Rate != rate )
+                        {
+                            plan.Rate = rate;
+                            plan.EstimatedMs = Estimate( plan.Steps, rate );
+                        }
+                        plan.StartFrame = frame;
+
+                        Plan call = plan.Group;
+                        if ( call != null )
+                        {
+                            call.Rate = rate;
+                            call.StartFrame = frame;
+                            call.EstimatedMs = call.Members.Max( m => m.EstimatedMs );
+                        }
+                    }
                 }
 
                 foreach ( var plan in running )
@@ -785,6 +857,8 @@ namespace Unity_Inspector_Mod
 
         private static void Advance( Plan plan, int frame, double now, bool hitch )
         {
+            bool frames = plan.Rate > 0;
+            int at = frame - plan.StartFrame;
             while ( true )
             {
                 if ( plan.Index >= plan.Steps.Length )
@@ -805,7 +879,10 @@ namespace Unity_Inspector_Mod
                         if ( step.Key < 0 )
                         {
                             plan.Phase = PhaseGap;
-                            plan.PhaseStart = Anchor( plan.PhaseStart, now, hitch );
+                            if ( !frames )
+                            {
+                                plan.PhaseStart = Anchor( plan.PhaseStart, now, hitch );
+                            }
                             continue;
                         }
 
@@ -845,12 +922,17 @@ namespace Unity_Inspector_Mod
                         }
                         plan.Current = state;
                         plan.Phase = PhaseDown;
+                        if ( frames )
+                        {
+                            plan.PressFrame = at;
+                            return;
+                        }
                         plan.PhaseStart = Anchor( plan.PhaseStart, now, hitch );
                         plan.PressStart = now;
                         return;
 
                     case PhaseDown:
-                        if ( now - plan.PressStart < step.HoldMs || frame < plan.Current.DownFrom )
+                        if ( ( frames ? at - plan.PressFrame < HoldFrames( step, plan.Rate ) : now - plan.PressStart < step.HoldMs ) || frame < plan.Current.DownFrom )
                         {
                             return;
                         }
@@ -859,15 +941,32 @@ namespace Unity_Inspector_Mod
                         plan.Last = plan.Current;
                         plan.Current = null;
                         plan.Phase = PhaseGap;
+                        if ( frames )
+                        {
+                            plan.PhaseFrame += SpanFrames( plan.Steps, plan.Index, plan.Rate );
+                            continue;
+                        }
                         plan.PhaseStart = Anchor( plan.PhaseStart + PressSpan( plan.Steps, plan.Index, frameMs ), now, hitch );
                         continue;
 
                     case PhaseGap:
-                        if ( now - plan.PhaseStart < step.GapMs )
+                        if ( frames )
                         {
-                            return;
+                            int gap = Frames( step.GapMs, plan.Rate );
+                            if ( at - plan.PhaseFrame < gap )
+                            {
+                                return;
+                            }
+                            plan.PhaseFrame += gap;
                         }
-                        plan.PhaseStart += step.GapMs;
+                        else
+                        {
+                            if ( now - plan.PhaseStart < step.GapMs )
+                            {
+                                return;
+                            }
+                            plan.PhaseStart += step.GapMs;
+                        }
                         plan.Index++;
                         plan.Phase = PhaseBegin;
                         continue;
@@ -934,9 +1033,22 @@ namespace Unity_Inspector_Mod
             if ( plan.Current != null && plan.Current.Owner == plan )
             {
                 Press press = plan.Current.Press;
-                double held = Time.realtimeSinceStartup * 1000.0 - plan.PressStart;
+                Step step = plan.Steps[plan.Index];
+                double held;
+                bool heldOut;
+                if ( plan.Rate > 0 )
+                {
+                    int heldFrames = Time.frameCount - plan.StartFrame - plan.PressFrame;
+                    held = heldFrames * 1000.0 / plan.Rate;
+                    heldOut = heldFrames >= HoldFrames( step, plan.Rate );
+                }
+                else
+                {
+                    held = Time.realtimeSinceStartup * 1000.0 - plan.PressStart;
+                    heldOut = held >= step.HoldMs;
+                }
                 bool ownEffect = ownLoadFrame >= 0 && plan.Current.DownFrom == ownLoadFrame && press.FramesRead > 0;
-                press.Completed = ownEffect || ( held >= plan.Steps[plan.Index].HoldMs && Time.frameCount >= plan.Current.DownFrom );
+                press.Completed = ownEffect || ( heldOut && Time.frameCount >= plan.Current.DownFrom );
                 press.HeldMs = held;
                 Release( plan, plan.Current, upFrom );
                 plan.Last = plan.Current;
