@@ -1714,6 +1714,25 @@ namespace Control_Enemies_Mod
         }
         #endregion
 
+        #region Lost Soul
+        [HarmonyPatch( typeof( HellLostSoul ), "Update" )]
+        public static class HellLostSoul_Update_Patch
+        {
+            public static void Prefix( HellLostSoul __instance, ref float ___onGroundTime )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                if ( Main.IsControlledUnit( __instance ) && __instance.health > 0 )
+                {
+                    ___onGroundTime = 0f;
+                }
+            }
+        }
+        #endregion
+
         // Fix ladder animations for certain enemies
 
         #region Ladder Animations

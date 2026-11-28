@@ -2054,8 +2054,7 @@ namespace Control_Enemies_Mod
                 // Make flying enemies dive
                 case UnitType.Baneling:
                 case UnitType.LostSoul:
-                    trav.SetFieldValue( "diving", false );
-                    trav.SetFieldValue( "deathCounter", 0f );
+                    CancelDive( trav );
                     break;
 
                 case UnitType.CR666:
