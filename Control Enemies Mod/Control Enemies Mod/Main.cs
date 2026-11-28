@@ -1314,6 +1314,8 @@ namespace Control_Enemies_Mod
                     // Make sure held buttons aren't carried over
                     specialWasDown[playerNum] = false;
                     holdingSpecial[playerNum] = false;
+                    special2WasDown[playerNum] = false;
+                    special3WasDown[playerNum] = false;
                     holdingSpecial2[playerNum] = false;
                     holdingSpecial3[playerNum] = false;
                     holdingGesture[playerNum] = false;
@@ -1798,7 +1800,8 @@ namespace Control_Enemies_Mod
             }
         }
 
-        public static void HandleButton( bool down, ref bool wasDown, ref bool holding, Action<TestVanDammeAnim> press, Action<TestVanDammeAnim> release, TestVanDammeAnim character, int playerNum )
+        public static void HandleButton( bool down, ref bool wasDown, ref bool holding, Action<TestVanDammeAnim> press, Action<TestVanDammeAnim> release,
+            Func<TestVanDammeAnim, bool, bool> active, TestVanDammeAnim character, int playerNum )
         {
             // Pressed button
             if ( !wasDown && down )
@@ -1812,7 +1815,7 @@ namespace Control_Enemies_Mod
                 else
                 {
                     // Wasn't held so start holding
-                    if ( !holding )
+                    if ( !active( character, holding ) )
                     {
                         holding = true;
                         press( character );
@@ -1856,34 +1859,14 @@ namespace Control_Enemies_Mod
                 // Make jetpack enemies start their jetpack
                 case UnitType.JetpackMook:
                 case UnitType.JetpackBazookaMook:
-                    // if using toggle controls and mosquito is already flying, stop flying
-                    if ( settings.extraControlsToggle && ( bool )trav.GetFieldValue( "jetpacksOn" ) )
-                    {
-                        holdingSpecial2[character.playerNum] = false;
-                        typeof( MookJetpack ).GetMethod( "StopJetpacks", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( character, new object[] { } );
-                    }
-                    else
-                    {
-                        HarmonyPatches.MookJetpack_StartJetPacks_Patch.allowJetpack = true;
-                        typeof( MookJetpack ).GetMethod( "StartJetPacks", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( character, new object[] { } );
-                    }
-
+                    HarmonyPatches.MookJetpack_StartJetPacks_Patch.allowJetpack = true;
+                    typeof( MookJetpack ).GetMethod( "StartJetPacks", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( character, new object[] { } );
                     break;
 
                 // Make flying enemies fly
                 case UnitType.Baneling:
                 case UnitType.LostSoul:
-                    // if using toggle controls and mosquito is already flying, stop flying
-                    if ( settings.extraControlsToggle && ( bool )trav.GetFieldValue( "flying" ) )
-                    {
-                        holdingSpecial2[character.playerNum] = false;
-                        trav.SetFieldValue( "flying", false );
-                    }
-                    else
-                    {
-                        trav.SetFieldValue( "flying", true );
-                    }
-
+                    trav.SetFieldValue( "flying", true );
                     break;
 
                 // Give DolphLundren his super jump special manually
@@ -1965,6 +1948,30 @@ namespace Control_Enemies_Mod
                     }
 
                     break;
+            }
+        }
+
+        public static bool Special2Active( TestVanDammeAnim character, bool holding )
+        {
+            switch ( currentUnitType[character.playerNum] )
+            {
+                case UnitType.Snake:
+                case UnitType.Facehugger:
+                case UnitType.Xenomorph:
+                case UnitType.Screecher:
+                case UnitType.XenomorphBrainbox:
+                    return (bool)character.GetFieldValue( "climbButton" );
+                case UnitType.JetpackMook:
+                case UnitType.JetpackBazookaMook:
+                    return (bool)character.GetFieldValue( "jetpacksOn" );
+                case UnitType.Baneling:
+                case UnitType.LostSoul:
+                    return (bool)character.GetFieldValue( "flying" );
+                case UnitType.SuicideMook:
+                case UnitType.SuicideBruiser:
+                    return (bool)character.GetFieldValue( "usingSpecial2" );
+                default:
+                    return holding;
             }
         }
 
@@ -2070,6 +2077,18 @@ namespace Control_Enemies_Mod
                     }
 
                     break;
+            }
+        }
+
+        public static bool Special3Active( TestVanDammeAnim character, bool holding )
+        {
+            switch ( currentUnitType[character.playerNum] )
+            {
+                case UnitType.Baneling:
+                case UnitType.LostSoul:
+                    return (bool)character.GetFieldValue( "diving" );
+                default:
+                    return holding;
             }
         }
 
