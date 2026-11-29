@@ -294,12 +294,22 @@ namespace Unity_Inspector_Mod
 
             SpawnTrace.ReleaseOwner( client );
             InputSimulator.ReleaseOwner( client );
+            Lockstep.ReleaseOwner( client );
         }
 
         internal string ProcessMessage( string message, ClientHandler client )
         {
-            string result = messageHandler.HandleMessage( message, client );
-            return result;
+            Lockstep.Touch( client );
+            Lockstep.Serve( client );
+            try
+            {
+                return messageHandler.HandleMessage( message, client );
+            }
+            finally
+            {
+                Lockstep.Serve( null );
+                Lockstep.Touch( client );
+            }
         }
     }
 
@@ -324,6 +334,7 @@ namespace Unity_Inspector_Mod
         private int helloState = HelloWaiting;
 
         public string Remote => remote;
+        public bool Connected => isConnected;
         public bool AwaitingHello => Thread.VolatileRead( ref helloState ) == HelloWaiting;
 
         public ClientHandler( Socket socket, TcpServer server, string token )

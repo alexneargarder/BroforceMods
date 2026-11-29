@@ -16,7 +16,7 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 
 ## Main thread
 
-- `MainThreadDispatcher`'s GameObject is tagged `Unpausable`: the game's pause deactivates every other object, and its `Update` alone drains the queue. Time everything with `Stopwatch`.
+- `MainThreadDispatcher`'s GameObject is tagged `Unpausable`: the game's pause deactivates every other object, and its `Update` and lockstep's hold alone drain the queue. Time everything with `Stopwatch`.
 - An `EnqueueAndWait` that timed out means the action did not run and never will; an action that started is waited out one more budget, then throws `MainThreadActionRunningException`.
 - A stop requested by `EnqueueAndWaitStoppable` lands at `StopPoint()`, which compiled user code calls before every backward branch and at every method entry. It aborts the main thread from the main thread itself and `RunStoppable` resets the abort; never abort the main thread from another thread.
 - UMM's `Logger` is unsynchronized: log through `Main.Log`, which queues off-main-thread lines for `MainThreadDispatcher.Update` to drain in order.
@@ -28,6 +28,12 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 3. Return anonymous objects; a failure is `success = false` with `error`.
 4. Touch Unity APIs only inside `MainThreadDispatcher.EnqueueAndWait()`, and write a catch-all as `catch ( Exception ex ) when ( !MainThreadDispatcher.IsStall( ex ) )` so `HandleMessage` answers stalls uniformly; `game_state` alone answers a stall itself as a non-error `{mainThreadAnswered: false, error}`, since it is the probe callers learn of a stall from.
 5. Add the matching MCP tool on the server side.
+
+## Lockstep
+
+- While lockstep steps (`Lockstep.cs`), the game holds at the end of a frame and no queued action runs mid-frame; only the connection that began it may run frames.
+- A command that waits on frames counts them through `Lockstep.RunFrames` or `Lockstep.RunUntil`, which return false with lockstep off or on the main thread, where it waits in real time, and is listed in `MessageHandler.frameCommands`.
+- A coroutine started during the hold resumes only after the next advance: do end-of-frame work in the hold itself when `Lockstep.Held` reads true, as `take_screenshot` does.
 
 ## Inspection and state
 

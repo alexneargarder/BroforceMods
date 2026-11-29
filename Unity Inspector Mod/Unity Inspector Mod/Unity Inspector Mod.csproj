@@ -92,6 +92,7 @@
     <Compile Include="StateModifier.cs" />
     <Compile Include="MainThreadDispatcher.cs" />
     <Compile Include="InputSimulator.cs" />
+    <Compile Include="Lockstep.cs" />
     <Compile Include="FrozenClock.cs" />
     <Compile Include="FunctionPointerSignatures.cs" />
     <Compile Include="HarmonyPatches.cs" />

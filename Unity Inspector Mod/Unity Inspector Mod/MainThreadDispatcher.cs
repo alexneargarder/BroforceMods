@@ -99,6 +99,20 @@ namespace Unity_Inspector_Mod
 
             Interlocked.Exchange( ref lastFrameMs, Now() );
 
+            if ( Lockstep.Stepping )
+            {
+                return;
+            }
+            RunQueued();
+        }
+
+        internal static bool OnMainThread => Thread.CurrentThread.ManagedThreadId == mainThreadId;
+
+        internal static unsafe void RunQueued()
+        {
+            byte marker;
+            stackTop = (long)&marker;
+
             Action[] batch;
             lock ( executionQueue )
             {
@@ -139,6 +153,18 @@ namespace Unity_Inspector_Mod
             lock ( executionQueue )
             {
                 executionQueue.Enqueue( action );
+                Monitor.Pulse( executionQueue );
+            }
+        }
+
+        internal static void WaitForWork( int timeoutMs )
+        {
+            lock ( executionQueue )
+            {
+                if ( executionQueue.Count == 0 )
+                {
+                    Monitor.Wait( executionQueue, timeoutMs );
+                }
             }
         }
 
@@ -153,6 +179,12 @@ namespace Unity_Inspector_Mod
                        Seconds( now - started );
             }
 
+            if ( Lockstep.Held )
+            {
+                return
+                    $"the game is held by lockstep at frame {Lockstep.heldFrame}: frames run only for commands from the connection that began lockstep, and another connection's commands that run frames are refused";
+            }
+
             long frame = Interlocked.Read( ref lastFrameMs );
             if ( frame >= 0 && now - frame > 1000 )
             {
@@ -160,7 +192,9 @@ namespace Unity_Inspector_Mod
                        " (a level load, or code that does not return)";
             }
 
-            return null;
+            return Lockstep.Stepping
+                ? "lockstep is running frames for a command from the connection that began it, and runs other connections' commands only once it holds the game again"
+                : null;
         }
 
         private static string Seconds( long ms )

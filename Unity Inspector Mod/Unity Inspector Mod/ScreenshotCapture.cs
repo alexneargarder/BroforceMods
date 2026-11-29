@@ -76,12 +76,14 @@ namespace Unity_Inspector_Mod
             // the draw ended as, and it needs the id to do that. Both actions go through the one FIFO
             // queue, so the removal is always drained after the draw that still holds the line.
             string highlightId = wanted ? "UnityInspectorHighlight_" + Guid.NewGuid().ToString( "N" ) : null;
+            bool outlinedFrame = false;
 
             try
             {
                 if ( wanted )
                 {
                     DrawHighlight( highlightId, highlight, result );
+                    outlinedFrame = result.Highlighted != null && Lockstep.RunFrames( 1 );
                 }
 
                 result.Path = Capture();
@@ -92,6 +94,11 @@ namespace Unity_Inspector_Mod
                 if ( highlightId != null )
                 {
                     RemoveHighlight( highlightId );
+                }
+                // The hold keeps the outlined frame on screen for the next capture until a frame without the line renders.
+                if ( outlinedFrame )
+                {
+                    Lockstep.RunFrames( 1 );
                 }
             }
         }
@@ -361,7 +368,17 @@ namespace Unity_Inspector_Mod
 
                 Stopwatch clock = Stopwatch.StartNew();
                 FrameCapture frame = new FrameCapture();
-                MainThreadDispatcher.EnqueueAndWait( () => MainThreadDispatcher.Instance.StartCoroutine( CaptureAtFrameEnd( path, frame ) ), CaptureWaitMs );
+                MainThreadDispatcher.EnqueueAndWait( () =>
+                {
+                    if ( Lockstep.Held )
+                    {
+                        CaptureNow( path, frame );
+                    }
+                    else
+                    {
+                        MainThreadDispatcher.Instance.StartCoroutine( CaptureAtFrameEnd( path, frame ) );
+                    }
+                }, CaptureWaitMs );
 
                 using ( frame.Finished )
                 {
@@ -398,10 +415,14 @@ namespace Unity_Inspector_Mod
         private static IEnumerator CaptureAtFrameEnd( string path, FrameCapture frame )
         {
             yield return new WaitForEndOfFrame();
+            CaptureNow( path, frame );
+        }
 
+        private static void CaptureNow( string path, FrameCapture frame )
+        {
             if ( Interlocked.CompareExchange( ref frame.State, CaptureRunning, CapturePending ) != CapturePending )
             {
-                yield break;
+                return;
             }
 
             Texture2D texture = null;

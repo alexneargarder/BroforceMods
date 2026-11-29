@@ -112,6 +112,7 @@ namespace Unity_Inspector_Mod
         {
             if ( !value )
             {
+                Lockstep.Release( "the Unity Inspector Mod was disabled" );
                 StopServer();
                 InputSimulator.StopAll( "the Unity Inspector Mod was disabled" );
             }
@@ -124,6 +125,7 @@ namespace Unity_Inspector_Mod
 
         private static bool OnUnload( UnityModManager.ModEntry modEntry )
         {
+            Lockstep.Release( "the Unity Inspector Mod was unloaded" );
             StopServer();
             InputSimulator.StopAll( "the Unity Inspector Mod was unloaded" );
             FlushPendingLog();

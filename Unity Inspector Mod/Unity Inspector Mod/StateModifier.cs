@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using RocketLib.Collections;
@@ -172,6 +173,12 @@ namespace Unity_Inspector_Mod
 
             try
             {
+                if ( Lockstep.RunFrames( 1 ) )
+                {
+                    MainThreadDispatcher.EnqueueAndWait( () => { reverted = FindReverted( outcome.Component, outcome.ReadBack ); }, NextFrameWaitMs );
+                    return reverted;
+                }
+
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
                     MainThreadDispatcher.Instance.StartCoroutine( ReadAfterNextFrame( outcome.Component, outcome.ReadBack, found =>
@@ -194,10 +201,14 @@ namespace Unity_Inspector_Mod
             yield return new WaitForEndOfFrame();
             yield return new WaitForEndOfFrame();
 
+            report( FindReverted( component, written ) );
+        }
+
+        private static List<object> FindReverted( Component component, Dictionary<string, object> written )
+        {
             if ( component == null )
             {
-                report( null );
-                yield break;
+                return null;
             }
 
             var reverted = new List<object>();
@@ -222,7 +233,7 @@ namespace Unity_Inspector_Mod
                 {
                 }
             }
-            report( reverted );
+            return reverted;
         }
 
         private static string RevertNote( Component component, string name )
@@ -1836,6 +1847,11 @@ namespace Unity_Inspector_Mod
                 var watch = System.Diagnostics.Stopwatch.StartNew();
                 // TimeController and HeroController rewrite timeScale in their own Update, which can run before or after the write's frame.
                 bool readBack = false;
+                if ( Lockstep.RunFrames( SpeedSettleFrames ) )
+                {
+                    MainThreadDispatcher.EnqueueAndWait( () => { settled = Time.timeScale; }, 2000 );
+                    readBack = true;
+                }
                 while ( !readBack && watch.ElapsedMilliseconds < SpeedSettleMs )
                 {
                     System.Threading.Thread.Sleep( 20 );
@@ -1879,6 +1895,7 @@ namespace Unity_Inspector_Mod
         }
 
         public const int SpeedSettleMs = 1000;
+        public const int SpeedSettleFrames = 2;
 
         private static FieldInfo TimescaleWhenPausedField()
         {
@@ -2152,6 +2169,35 @@ namespace Unity_Inspector_Mod
             var watch = System.Diagnostics.Stopwatch.StartNew();
             string last = "the main thread never answered";
             bool answered = false;
+
+            string seen = "no frame ran";
+            string seenScene = null;
+            PauseStatus seenPause = PauseStatus.UnPaused;
+            bool arrived;
+            if ( Lockstep.RunUntil( () =>
+                {
+                    seen = pending();
+                    seenPause = PauseController.pauseStatus;
+                    seenScene = SceneManager.GetActiveScene().name;
+                    return seen == null;
+                }, LevelArrivalBudgetMs, out arrived ) )
+            {
+                if ( arrived || seen == null )
+                {
+                    reply["loaded"] = true;
+                    reply["seconds"] = System.Math.Round( watch.Elapsed.TotalSeconds, 1 );
+                    if ( seenPause == PauseStatus.CutscenePause )
+                    {
+                        reply["cutscene"] = seenPause.ToString();
+                        reply["warning"] =
+                            "A cutscene holds the game paused (CutscenePause) until a key is pressed, and no bro moves until it ends: simulate_input with action start skips it";
+                    }
+                    return null;
+                }
+                reply["loaded"] = false;
+                reply["scene"] = seenScene;
+                return seen;
+            }
 
             while ( true )
             {
@@ -2474,7 +2520,12 @@ namespace Unity_Inspector_Mod
                     return reply;
                 }
 
-                System.Threading.Thread.Sleep( SwapConfirmDelayMs );
+                string within = $"{SwapConfirmFrames} frames";
+                if ( !Lockstep.RunFrames( SwapConfirmFrames ) )
+                {
+                    Thread.Sleep( SwapConfirmDelayMs );
+                    within = $"{SwapConfirmDelayMs}ms";
+                }
 
                 string undone = null;
                 string currentBro = null;
@@ -2509,7 +2560,7 @@ namespace Unity_Inspector_Mod
                 if ( undone != null )
                 {
                     reply["success"] = false;
-                    reply["error"] = $"Player {playerNum} was swapped to '{landedBro}', but {undone} within {SwapConfirmDelayMs}ms";
+                    reply["error"] = $"Player {playerNum} was swapped to '{landedBro}', but {undone} within {within}";
                     reply["reason"] = "swap-undone";
                     reply["currentBro"] = currentBro;
                 }
@@ -2524,6 +2575,7 @@ namespace Unity_Inspector_Mod
         }
 
         public const int SwapConfirmDelayMs = 500;
+        public const int SwapConfirmFrames = 15;
         public const int SwapConfirmBudgetMs = 2000;
 
         private static string BroErrorReason( Exception ex )

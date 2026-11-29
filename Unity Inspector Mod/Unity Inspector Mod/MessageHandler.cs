@@ -59,7 +59,8 @@ namespace Unity_Inspector_Mod
             {
                 ["trace_spawns"] = HandleTraceSpawns,
                 ["simulate_input"] = InputSimulator.StartPlan,
-                ["cancel_input_plan"] = InputSimulator.CancelPlan
+                ["cancel_input_plan"] = InputSimulator.CancelPlan,
+                ["lockstep"] = HandleLockstep
             };
         }
 
@@ -85,6 +86,13 @@ namespace Unity_Inspector_Mod
                 if ( string.IsNullOrEmpty( method ) )
                 {
                     return CreateErrorResponse( id, "Missing method" );
+                }
+
+                bool runsFrames = frameCommands.Contains( method ) || ( method == "take_screenshot" && Given( parameters, "highlight" ) != null );
+                string held = runsFrames ? Lockstep.FramesRefusal( client ) : null;
+                if ( held != null )
+                {
+                    return CreateSuccessResponse( id, new { success = false, error = held, reason = "lockstep" } );
                 }
 
                 if ( handlers.ContainsKey( method ) )
@@ -116,6 +124,11 @@ namespace Unity_Inspector_Mod
                 return CreateErrorResponse( id, $"Internal error: {ex.Message}" );
             }
         }
+
+        private static readonly HashSet<string> frameCommands = new HashSet<string>
+        {
+            "go_to_level", "restart_level", "swap_bro", "set_game_speed", "modify_component", "simulate_input"
+        };
 
         private static bool IsCallerError( Exception ex )
         {
@@ -1027,6 +1040,28 @@ namespace Unity_Inspector_Mod
         private object HandleRestartLevel( JObject parameters )
         {
             return StateModifier.RestartLevel();
+        }
+
+        private object HandleLockstep( JObject parameters, object client )
+        {
+            switch ( parameters?["action"]?.ToString() )
+            {
+                case "begin":
+                    return Lockstep.Begin( client );
+                case "advance":
+                    long? frames = ReadLong( parameters, "frames", 1, Lockstep.MaxAdvanceFrames );
+                    if ( !frames.HasValue )
+                    {
+                        throw new CallerErrorException( $"advance needs frames, an integer from 1 to {Lockstep.MaxAdvanceFrames}" );
+                    }
+                    return Lockstep.Advance( client, (int)frames.Value );
+                case "run":
+                    return Lockstep.RunFreely( client );
+                case "end":
+                    return Lockstep.End( client );
+                default:
+                    throw new CallerErrorException( "action must be 'begin', 'advance', 'run' or 'end'" );
+            }
         }
 
         private object HandleTraceSpawns( JObject parameters, object client )

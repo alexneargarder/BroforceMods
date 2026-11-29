@@ -1,0 +1,455 @@
+using System;
+using System.Collections;
+using System.Diagnostics;
+using System.Threading;
+using UnityEngine;
+
+namespace Unity_Inspector_Mod
+{
+    public static class Lockstep
+    {
+        public const int FrameRate = 30;
+        public const int MaxAdvanceFrames = 3600;
+        public const int IdleLimitMs = 120000;
+        private const int NoFrameLimitMs = 60000;
+        private const int ActionBudgetMs = 5000;
+
+        private static readonly Stopwatch clock = Stopwatch.StartNew();
+
+        private static volatile bool active;
+        private static volatile bool freeRun;
+        private static volatile bool held;
+        private static volatile object owner;
+        private static volatile int holdSeq;
+        internal static volatile int heldFrame;
+        private static volatile int generation;
+        private static volatile bool untilMet;
+        private static volatile string endedBecause;
+        private static long frameEndMs;
+
+        [ThreadStatic] private static object caller;
+        private static long lastOwnerMs;
+        private static long heldSinceMs;
+
+        private static int savedCaptureFramerate;
+        private static int remaining;
+        private static Func<bool> until;
+        private static long untilDeadlineMs;
+        private static bool resume;
+        private static bool loopRunning;
+
+        public static bool Stepping => active && !freeRun;
+
+        public static bool Held => held;
+
+        private static long Now()
+        {
+            return clock.ElapsedMilliseconds;
+        }
+
+        public static string FramesRefusal( object client )
+        {
+            object current = owner;
+            if ( Stepping && current != null && current != client )
+            {
+                return
+                    $"lockstep holds the game for another connection ({Describe( current )}): only its commands run frames while it holds the game, until it sends run or end or closes";
+            }
+            return null;
+        }
+
+        public static void Touch( object client )
+        {
+            if ( client != null && client == owner )
+            {
+                Interlocked.Exchange( ref lastOwnerMs, Now() );
+            }
+        }
+
+        public static void Serve( object client )
+        {
+            caller = client;
+        }
+
+        public static void ReleaseOwner( object client )
+        {
+            if ( client == null || client != owner )
+            {
+                return;
+            }
+            MainThreadDispatcher.Enqueue( () =>
+            {
+                if ( owner == client )
+                {
+                    Finish( "the connection that began it closed" );
+                }
+            } );
+        }
+
+        public static void Release( string reason )
+        {
+            if ( MainThreadDispatcher.OnMainThread )
+            {
+                Finish( reason );
+            }
+            else
+            {
+                MainThreadDispatcher.Enqueue( () => Finish( reason ) );
+            }
+        }
+
+        public static object Begin( object client )
+        {
+            object refused = null;
+            int seq = -1;
+            int gen = 0;
+            int frame = -1;
+            int previous = 0;
+
+            MainThreadDispatcher.EnqueueAndWait( () =>
+            {
+                if ( active && owner != client && IsLive( owner ) )
+                {
+                    refused = Refusal( $"lockstep is already begun by another connection ({Describe( owner )}); it ends when that connection sends end or closes" );
+                    return;
+                }
+
+                if ( !active )
+                {
+                    savedCaptureFramerate = Time.captureFramerate;
+                    Time.captureFramerate = FrameRate;
+                    active = true;
+                    generation++;
+                }
+                owner = client;
+                previous = savedCaptureFramerate;
+                Interlocked.Exchange( ref lastOwnerMs, Now() );
+
+                freeRun = false;
+                until = null;
+                remaining = 0;
+                resume = false;
+                if ( held )
+                {
+                    frame = heldFrame;
+                    return;
+                }
+
+                seq = holdSeq;
+                gen = generation;
+                if ( !loopRunning )
+                {
+                    loopRunning = true;
+                    MainThreadDispatcher.Instance.StartCoroutine( Loop() );
+                }
+            }, ActionBudgetMs );
+
+            if ( refused != null )
+            {
+                return refused;
+            }
+            if ( frame < 0 )
+            {
+                frame = WaitForHold( seq, gen );
+                if ( frame < 0 )
+                {
+                    return Ended();
+                }
+            }
+            return new { success = true, frame, captureFramerate = FrameRate, previousCaptureFramerate = previous };
+        }
+
+        public static object Advance( object client, int frames )
+        {
+            object refused = null;
+            int seq = 0;
+            int gen = 0;
+
+            MainThreadDispatcher.EnqueueAndWait( () =>
+            {
+                refused = NotOwner( client );
+                if ( refused != null )
+                {
+                    return;
+                }
+                Request( frames, null, 0 );
+                seq = holdSeq;
+                gen = generation;
+            }, ActionBudgetMs );
+
+            if ( refused != null )
+            {
+                return refused;
+            }
+            int frame = WaitForHold( seq, gen );
+            if ( frame < 0 )
+            {
+                return Ended();
+            }
+            return new { success = true, frame, frames };
+        }
+
+        public static object RunFreely( object client )
+        {
+            object result = null;
+            MainThreadDispatcher.EnqueueAndWait( () =>
+            {
+                result = NotOwner( client );
+                if ( result != null )
+                {
+                    return;
+                }
+                freeRun = true;
+                until = null;
+                resume = true;
+                result = new { success = true, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
+            }, ActionBudgetMs );
+            return result;
+        }
+
+        public static object End( object client )
+        {
+            object result = null;
+            MainThreadDispatcher.EnqueueAndWait( () =>
+            {
+                if ( !active )
+                {
+                    result = new { success = true, ended = false, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
+                    return;
+                }
+                if ( owner != client && IsLive( owner ) )
+                {
+                    result = NotOwner( client );
+                    return;
+                }
+                Finish( null );
+                result = new { success = true, ended = true, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
+            }, ActionBudgetMs );
+            return result;
+        }
+
+        public static bool RunFrames( int frames )
+        {
+            bool met;
+            return Run( frames, null, 0, out met );
+        }
+
+        public static bool RunUntil( Func<bool> done, int guardMs, out bool met )
+        {
+            return Run( 0, done, guardMs, out met );
+        }
+
+        private static bool Run( int frames, Func<bool> done, int guardMs, out bool met )
+        {
+            met = false;
+            if ( !Stepping || MainThreadDispatcher.OnMainThread )
+            {
+                return false;
+            }
+
+            object client = caller;
+            bool started = false;
+            int seq = 0;
+            int gen = 0;
+            MainThreadDispatcher.EnqueueAndWait( () =>
+            {
+                if ( !Stepping || owner != client )
+                {
+                    return;
+                }
+                Request( frames, done, guardMs );
+                seq = holdSeq;
+                gen = generation;
+                started = true;
+            }, ActionBudgetMs );
+
+            if ( !started )
+            {
+                return false;
+            }
+            met = WaitForHold( seq, gen ) >= 0 && untilMet;
+            return true;
+        }
+
+        private static void Request( int frames, Func<bool> done, int guardMs )
+        {
+            remaining = frames;
+            until = done;
+            untilDeadlineMs = Now() + guardMs;
+            untilMet = false;
+            freeRun = false;
+            resume = true;
+        }
+
+        private static object NotOwner( object client )
+        {
+            if ( !active )
+            {
+                return Refusal( "lockstep is not begun: send begin first" );
+            }
+            if ( owner != client )
+            {
+                return Refusal( $"lockstep was begun by another connection ({Describe( owner )}), and only it may advance, run or end it" );
+            }
+            return null;
+        }
+
+        private static bool IsLive( object client )
+        {
+            ClientHandler handler = client as ClientHandler;
+            return handler != null && handler.Connected;
+        }
+
+        private static string Describe( object client )
+        {
+            ClientHandler handler = client as ClientHandler;
+            return handler != null ? handler.Remote : "unknown peer";
+        }
+
+        private static object Refusal( string error )
+        {
+            return new { success = false, error };
+        }
+
+        private static object Ended()
+        {
+            return Refusal( "lockstep ended before the game was held again: " + ( endedBecause ?? "its owner ended it" ) );
+        }
+
+        private static int WaitForHold( int seq, int gen )
+        {
+            long seenFrameEnd = Interlocked.Read( ref frameEndMs );
+            long progressAt = Now();
+            while ( true )
+            {
+                if ( holdSeq != seq )
+                {
+                    return heldFrame;
+                }
+                if ( !active || generation != gen )
+                {
+                    return -1;
+                }
+
+                long frameEnd = Interlocked.Read( ref frameEndMs );
+                if ( frameEnd != seenFrameEnd )
+                {
+                    seenFrameEnd = frameEnd;
+                    progressAt = Now();
+                }
+                else if ( Now() - progressAt > NoFrameLimitMs )
+                {
+                    string stall = MainThreadDispatcher.Stall();
+                    throw new TimeoutException( $"Lockstep ran no frame for {NoFrameLimitMs / 1000}s" + ( stall != null ? ": " + stall : "" ) );
+                }
+                Thread.Sleep( 2 );
+            }
+        }
+
+        private static IEnumerator Loop()
+        {
+            WaitForEndOfFrame end = new WaitForEndOfFrame();
+            while ( true )
+            {
+                yield return end;
+                if ( active )
+                {
+                    try
+                    {
+                        Interlocked.Exchange( ref frameEndMs, Now() );
+                        bool hold = !freeRun;
+                        if ( hold && until != null )
+                        {
+                            bool met = false;
+                            try
+                            {
+                                met = until();
+                            }
+                            catch ( Exception ex )
+                            {
+                                Main.Log( $"[Lockstep] A frame-count wait's check threw: {ex.Message}" );
+                            }
+                            if ( !met && Now() < untilDeadlineMs )
+                            {
+                                hold = false;
+                            }
+                            else
+                            {
+                                untilMet = met;
+                                until = null;
+                            }
+                        }
+                        else if ( hold && remaining > 1 )
+                        {
+                            remaining--;
+                            hold = false;
+                        }
+
+                        if ( hold )
+                        {
+                            remaining = 0;
+                            heldFrame = Time.frameCount;
+                            Interlocked.Exchange( ref heldSinceMs, Now() );
+                            resume = false;
+                            held = true;
+                            holdSeq++;
+                            try
+                            {
+                                while ( active && !freeRun && !resume )
+                                {
+                                    Main.FlushPendingLog();
+                                    MainThreadDispatcher.RunQueued();
+                                    if ( !active || freeRun || resume )
+                                    {
+                                        break;
+                                    }
+
+                                    long idleSince = System.Math.Max( Interlocked.Read( ref lastOwnerMs ), Interlocked.Read( ref heldSinceMs ) );
+                                    if ( Now() - idleSince > IdleLimitMs )
+                                    {
+                                        Finish( $"its owner sent no command for {IdleLimitMs / 1000}s while it held the game" );
+                                        break;
+                                    }
+                                    MainThreadDispatcher.WaitForWork( 10 );
+                                }
+                            }
+                            finally
+                            {
+                                held = false;
+                            }
+                        }
+                    }
+                    catch ( Exception ex )
+                    {
+                        Main.Log( $"[Lockstep] Error at the end of frame {Time.frameCount}: {ex}" );
+                    }
+                }
+                if ( !active )
+                {
+                    loopRunning = false;
+                    yield break;
+                }
+            }
+        }
+
+        private static void Finish( string reason )
+        {
+            if ( !active )
+            {
+                return;
+            }
+            active = false;
+            freeRun = false;
+            until = null;
+            remaining = 0;
+            resume = true;
+            owner = null;
+            endedBecause = reason;
+            Time.captureFramerate = savedCaptureFramerate;
+            if ( reason != null )
+            {
+                Main.Log( $"[Lockstep] Released the game at frame {Time.frameCount}: {reason}" );
+            }
+        }
+    }
+}

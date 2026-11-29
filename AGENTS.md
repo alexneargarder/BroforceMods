@@ -80,5 +80,5 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 - `Randomizer Mod/AGENTS.md` — index-keyed type pools, randomized-boss marker
 - `RJBrocready/AGENTS.md` — Thing state ordering, IronBro carryover
 - `Swap Bros Mod/AGENTS.md` — names other mods read by reflection, custom-bro spawning, swap cooldown, optional BroMaker
-- `Unity Inspector Mod/AGENTS.md` — the game side of unity-inspector-mcp: server, main-thread dispatch, command handlers, input simulation, the script compiler and `execute_code`
+- `Unity Inspector Mod/AGENTS.md` — the game side of unity-inspector-mcp: server, main-thread dispatch, lockstep, command handlers, input simulation, the script compiler and `execute_code`
 - `Utility Mod/AGENTS.md` — adding context-menu actions and keybindings, helicopter wait shared with IronBro, enemy-spawn suppression, pause state

@@ -351,6 +351,11 @@ namespace Unity_Inspector_Mod
                 incoming.AddRange( members );
             }
 
+            bool finished;
+            if ( Lockstep.RunUntil( () => call.Done || call.Canceled, MaxPlanMs * 2, out finished ) && finished )
+            {
+                return new JObject { ["pending"] = true, ["planId"] = call.Id, ["remainingMs"] = 0 };
+            }
             return new JObject { ["pending"] = true, ["planId"] = call.Id, ["remainingMs"] = System.Math.Round( call.EstimatedMs ) };
         }
 
