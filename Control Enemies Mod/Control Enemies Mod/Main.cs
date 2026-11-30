@@ -2031,12 +2031,6 @@ namespace Control_Enemies_Mod
                     trav.SetFieldValue( "diving", true );
                     break;
 
-                case UnitType.CR666:
-                    // Make sure dolph has seen the player to allow his special to activate
-                    Traverse.Create( character.enemyAI ).SetFieldValue( "seenEnemyNum", 0 );
-                    trav.SetFieldValue( "usingSpecial3", true );
-                    break;
-
                 default:
                     if ( currentUnitType[character.playerNum].HasSpecial3() )
                     {
@@ -2062,12 +2056,6 @@ namespace Control_Enemies_Mod
                 case UnitType.Baneling:
                 case UnitType.LostSoul:
                     CancelDive( trav );
-                    break;
-
-                case UnitType.CR666:
-                    // Make sure dolph has seen the player to allow his special to activate
-                    Traverse.Create( character.enemyAI ).SetFieldValue( "seenEnemyNum", 0 );
-                    trav.SetFieldValue( "usingSpecial3", false );
                     break;
 
                 default:
@@ -2280,6 +2268,16 @@ namespace Control_Enemies_Mod
         public static bool IsControlledUnit( Unit unit )
         {
             return controlledUnits.Contains( unit );
+        }
+
+        public static void RemapAttackPlayerNum( MonoBehaviour sender, ref int playerNum )
+        {
+            if ( playerNum >= 0 || !( sender is Unit unit ) || !IsControlledUnit( unit ) )
+            {
+                return;
+            }
+
+            playerNum = unit.playerNum;
         }
 
         public static bool IsControlledAI( PolymorphicAI ai )

@@ -2004,6 +2004,287 @@ namespace Control_Enemies_Mod
         }
         #endregion
 
+        #region Attack Ownership
+        [HarmonyPatch]
+        public static class ProjectileController_SpawnProjectile_Patch
+        {
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                foreach ( MethodInfo method in AccessTools.GetDeclaredMethods( typeof( ProjectileController ) ) )
+                {
+                    if ( method.Name == "SpawnProjectileOverNetwork" || method.Name == "SpawnProjectileLocally" )
+                    {
+                        yield return method;
+                    }
+                }
+            }
+
+            public static void Prefix( MonoBehaviour FiredBy, ref int playerNum )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                Main.RemapAttackPlayerNum( FiredBy, ref playerNum );
+            }
+        }
+
+        [HarmonyPatch( typeof( Map ), "ExplodeUnits" )]
+        public static class Map_ExplodeUnits_Patch
+        {
+            public static void Prefix( MonoBehaviour damageSender, ref int playerNum )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                Main.RemapAttackPlayerNum( damageSender, ref playerNum );
+            }
+        }
+
+        [HarmonyPatch( typeof( Map ), "HitLivingUnits", new Type[]
+        {
+            typeof( MonoBehaviour ), typeof( int ), typeof( int ), typeof( DamageType ), typeof( float ), typeof( float ), typeof( float ), typeof( float ), typeof( float ),
+            typeof( float ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool )
+        } )]
+        public static class Map_HitLivingUnits_Patch
+        {
+            public static void Prefix( MonoBehaviour damageSender, ref int playerNum )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                Main.RemapAttackPlayerNum( damageSender, ref playerNum );
+            }
+        }
+
+        [HarmonyPatch( typeof( FlameWallExplosion ), "Setup" )]
+        public static class FlameWallExplosion_Setup_Patch
+        {
+            public static void Prefix( MonoBehaviour FiredBy, ref int num )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                Main.RemapAttackPlayerNum( FiredBy, ref num );
+            }
+        }
+
+        [HarmonyPatch( typeof( RocketSeeking ), "Fire" )]
+        public static class RocketSeeking_Fire_Patch
+        {
+            public static void Postfix( float x, float y, float xI, float yI, MonoBehaviour FiredBy, ref float ___targetX, ref float ___targetY, ref int ___targettingPlayerNum )
+            {
+                if ( !Main.enabled || !( FiredBy is Unit unit ) || !Main.IsControlledUnit( unit ) )
+                {
+                    return;
+                }
+
+                float speed = Mathf.Sqrt( xI * xI + yI * yI );
+                ___targetX = x + xI / speed * 800f;
+                ___targetY = y + yI / speed * 800f;
+                ___targettingPlayerNum = -1;
+            }
+        }
+
+        [HarmonyPatch( typeof( RocketSeeking ), "Target" )]
+        public static class RocketSeeking_Target_Patch
+        {
+            public static bool Prefix( RocketSeeking __instance )
+            {
+                if ( !Main.enabled )
+                {
+                    return true;
+                }
+
+                return !( __instance.firedBy is Unit unit && Main.IsControlledUnit( unit ) );
+            }
+        }
+        #endregion
+
+        #region CR666
+        [HarmonyPatch( typeof( DolfLundgrenAI ), "StartBombardment" )]
+        public static class DolfLundgrenAI_StartBombardment_Patch
+        {
+            public static bool Prefix( DolfLundgrenAI __instance, ref List<Vector3> ___bombardmentPositions, ref float ___bombardmentCounter )
+            {
+                if ( !Main.enabled )
+                {
+                    return true;
+                }
+
+                TestVanDammeAnim unit = __instance.GetComponent<TestVanDammeAnim>();
+                if ( unit == null || !Main.IsControlledUnit( unit ) )
+                {
+                    return true;
+                }
+
+                ___bombardmentCounter = 0f;
+                ___bombardmentPositions = new List<Vector3>();
+                float direction = Mathf.Sign( unit.transform.localScale.x );
+                for ( int i = 1; i <= 11; i++ )
+                {
+                    ___bombardmentPositions.Add( unit.transform.position + Vector3.right * direction * i * 48f );
+                }
+
+                return false;
+            }
+        }
+
+        [HarmonyPatch( typeof( DolfLundgrenAI ), "RunBombardment" )]
+        public static class DolfLundgrenAI_RunBombardment_Patch
+        {
+            public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
+            {
+                List<CodeInstruction> instructionList = instructions.ToList();
+                CodeMatcher codeMatcher = new CodeMatcher( instructionList );
+
+                MethodInfo getMapController = AccessTools.PropertyGetter( typeof( SingletonMono<MapController> ), "Instance" );
+                MethodInfo getFirer = AccessTools.Method( typeof( DolfLundgrenAI_RunBombardment_Patch ), "GetFirer" );
+
+                codeMatcher.MatchStartForward( new CodeMatch( inst => inst.Calls( getMapController ) ) );
+                if ( !codeMatcher.IsValid )
+                {
+                    Main.mod.Logger.Log( "RunBombardment transpiler: MapController.Instance call not found" );
+                    return instructionList;
+                }
+
+                codeMatcher.SetAndAdvance( OpCodes.Ldarg_0, null );
+                codeMatcher.Insert( new CodeInstruction( OpCodes.Call, getFirer ) );
+                return codeMatcher.InstructionEnumeration();
+            }
+
+            public static MonoBehaviour GetFirer( DolfLundgrenAI ai )
+            {
+                if ( Main.enabled )
+                {
+                    TestVanDammeAnim unit = ai.GetComponent<TestVanDammeAnim>();
+                    if ( unit != null && Main.IsControlledUnit( unit ) )
+                    {
+                        return unit;
+                    }
+                }
+
+                return SingletonMono<MapController>.Instance;
+            }
+        }
+        #endregion
+
+        #region Facing Aim
+        [HarmonyPatch]
+        public static class SatanMiniboss_GetTargetPosition_Patch
+        {
+            public static IEnumerable<MethodBase> TargetMethods()
+            {
+                foreach ( string methodName in new[] { "StartFlameFiring", "AnimateSpecial2", "PressSpecial2", "AnimateForceField" } )
+                {
+                    yield return AccessTools.DeclaredMethod( typeof( SatanMiniboss ), methodName );
+                }
+            }
+
+            public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, MethodBase original )
+            {
+                List<CodeInstruction> instructionList = instructions.ToList();
+                MethodInfo getTargetPosition = AccessTools.Method( typeof( PolymorphicAI ), "GetTargetPosition" );
+                MethodInfo getFacingTargetPosition = AccessTools.Method( typeof( SatanMiniboss_GetTargetPosition_Patch ), "GetFacingTargetPosition" );
+                float distance;
+                switch ( original.Name )
+                {
+                    case "AnimateForceField":
+                        distance = 96f;
+                        break;
+                    case "StartFlameFiring":
+                        distance = 64f;
+                        break;
+                    default:
+                        distance = 128f;
+                        break;
+                }
+
+                bool found = false;
+                List<CodeInstruction> result = new List<CodeInstruction>();
+                foreach ( CodeInstruction instruction in instructionList )
+                {
+                    if ( instruction.Calls( getTargetPosition ) )
+                    {
+                        result.Add( new CodeInstruction( OpCodes.Ldc_R4, distance ).MoveLabelsFrom( instruction ) );
+                        result.Add( new CodeInstruction( OpCodes.Call, getFacingTargetPosition ) );
+                        found = true;
+                    }
+                    else
+                    {
+                        result.Add( instruction );
+                    }
+                }
+
+                if ( !found )
+                {
+                    Main.mod.Logger.Log( "SatanMiniboss." + original.Name + " transpiler: GetTargetPosition call not found" );
+                    return instructionList;
+                }
+
+                return result;
+            }
+
+            public static Vector3 GetFacingTargetPosition( PolymorphicAI ai, float distance )
+            {
+                if ( Main.enabled )
+                {
+                    TestVanDammeAnim unit = ai.GetComponent<TestVanDammeAnim>();
+                    if ( unit != null && Main.IsControlledUnit( unit ) )
+                    {
+                        return unit.transform.position + Vector3.right * Mathf.Sign( unit.transform.localScale.x ) * distance;
+                    }
+                }
+
+                return ai.GetTargetPosition();
+            }
+        }
+
+        [HarmonyPatch( typeof( AlienFaceHugger ), "AnimateSpecial" )]
+        public static class AlienFaceHugger_AnimateSpecial_Patch
+        {
+            public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
+            {
+                List<CodeInstruction> instructionList = instructions.ToList();
+                CodeMatcher codeMatcher = new CodeMatcher( instructionList );
+
+                MethodInfo getSeenPlayerNum = AccessTools.Method( typeof( PolymorphicAI ), "GetSeenPlayerNum" );
+                MethodInfo getLeapPlayerNum = AccessTools.Method( typeof( AlienFaceHugger_AnimateSpecial_Patch ), "GetLeapPlayerNum" );
+
+                codeMatcher.MatchStartForward( new CodeMatch( inst => inst.Calls( getSeenPlayerNum ) ) );
+                if ( !codeMatcher.IsValid )
+                {
+                    Main.mod.Logger.Log( "AlienFaceHugger.AnimateSpecial transpiler: GetSeenPlayerNum call not found" );
+                    return instructionList;
+                }
+
+                codeMatcher.SetAndAdvance( OpCodes.Call, getLeapPlayerNum );
+                return codeMatcher.InstructionEnumeration();
+            }
+
+            public static int GetLeapPlayerNum( PolymorphicAI ai )
+            {
+                if ( Main.enabled )
+                {
+                    TestVanDammeAnim unit = ai.GetComponent<TestVanDammeAnim>();
+                    if ( unit != null && Main.IsControlledUnit( unit ) )
+                    {
+                        return -1;
+                    }
+                }
+
+                return ai.GetSeenPlayerNum();
+            }
+        }
+        #endregion
+
         // Fix issues with controlling mechs
 
         #region Mech
