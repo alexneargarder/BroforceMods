@@ -25,7 +25,7 @@ namespace Control_Enemies_Mod
         public static bool enabled;
         public static Settings settings;
         public static KeyBindingForPlayers possessEnemy;
-        public static KeyBindingForPlayers leaveEnemy;
+        public static KeyBindingForPlayers releaseEnemy;
         public static KeyBindingForPlayers swapEnemiesLeft;
         public static KeyBindingForPlayers swapEnemiesRight;
         public static KeyBindingForPlayers special2;
@@ -229,7 +229,9 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 20 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Press to leave the enemy you are currently controlling. This doesn't work if you spawned as an enemy however." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal(
+                new GUIContent( string.Empty, "Press to release the enemy you are currently controlling. This doesn't work if you spawned as an enemy however." ), GUIStyle.none,
+                new GUILayoutOption[] { } );
             GUILayout.Space( 0f );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 42;
@@ -237,7 +239,7 @@ namespace Control_Enemies_Mod
             // Ensure keybinding gui function doesn't display the tooltip for the box
             showAfter = ( previousToolTip != GUI.tooltip );
             previousToolTip = GUI.tooltip;
-            leaveEnemy.OnGUI( out _, true, true, ref previousToolTip );
+            releaseEnemy.OnGUI( out _, true, true, ref previousToolTip );
             GUILayout.EndHorizontal();
 
             if ( showAfter )
@@ -300,12 +302,13 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 25 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Decides what happens to the enemy you were controlling when you press the Leave Enemy key" ), GUIStyle.none, new GUILayoutOption[] { } );
-            GUILayout.Label( "When Leaving a Controlled Enemy:", GUILayout.Width( 225 ) );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Decides what happens to the enemy you were controlling when you press the Release Enemy key" ), GUIStyle.none,
+                new GUILayoutOption[] { } );
+            GUILayout.Label( "When Releasing a Controlled Enemy:", GUILayout.Width( 225 ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
             lastRect.width += 700;
-            settings.leavingEnemy = ( SwapBehavior )GUILayout.SelectionGrid( ( int )settings.leavingEnemy, swapBehaviorList, 4 );
+            settings.releasingEnemy = (SwapBehavior)GUILayout.SelectionGrid( (int)settings.releasingEnemy, swapBehaviorList, 4 );
             GUILayout.EndHorizontal();
 
             if ( GUI.tooltip != previousToolTip )
@@ -995,7 +998,7 @@ namespace Control_Enemies_Mod
             {
                 for ( int i = 0; i < 4; ++i )
                 {
-                    // Disable possession bullets and normal leaving enemy
+                    // Disable possession bullets and normal enemy release
                     if ( !settings.competitiveModeEnabled )
                     {
                         fireDelay[i] -= dt;
@@ -1004,21 +1007,21 @@ namespace Control_Enemies_Mod
                             FireBullet( i );
                         }
 
-                        if ( leaveEnemy.IsDown( i ) && countdownToRespawn[i] <= 0f && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null &&
+                        if ( releaseEnemy.IsDown( i ) && countdownToRespawn[i] <= 0f && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null &&
                              !previousCharacter[i].destroyed )
                         {
-                            LeaveUnit( HeroController.players[i].character, i, false );
+                            ReleaseUnit( HeroController.players[i].character, i, false );
                             FixAvatar( i );
                         }
                     }
-                    // Check for leaving enemy in competitive mode
+                    // Check for releasing enemy in competitive mode
                     else
                     {
-                        if ( leaveEnemy.IsDown( i ) && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null && currentlyEnemy[i] )
+                        if ( releaseEnemy.IsDown( i ) && HeroController.PlayerIsAlive( i ) && previousCharacter[i] != null && currentlyEnemy[i] )
                         {
                             if ( settings.spawnMode == SpawnMode.Automatic )
                             {
-                                LeaveUnit( HeroController.players[i].character, i, true );
+                                ReleaseUnit( HeroController.players[i].character, i, true );
                                 // Restore previous character
                                 HeroController.players[i].character = previousCharacter[i];
                                 HidePlayer( i, true );
@@ -1028,7 +1031,7 @@ namespace Control_Enemies_Mod
                             {
                                 // Set ghost spawn to dead player
                                 ghostSpawnPoint[i] = HeroController.players[i].character.transform.position + new Vector3( 0f, GhostPlayer.ghostSpawnOffset );
-                                LeaveUnit( HeroController.players[i].character, i, true );
+                                ReleaseUnit( HeroController.players[i].character, i, true );
                                 // Restore previous character
                                 HeroController.players[i].character = previousCharacter[i];
                                 HidePlayer( i, true );
@@ -1052,7 +1055,7 @@ namespace Control_Enemies_Mod
                             // Respawn from enemy corpse
                             else if ( HeroController.players[i].character != null && !HeroController.players[i].character.destroyed )
                             {
-                                LeaveUnit( HeroController.players[i].character, i, false, true );
+                                ReleaseUnit( HeroController.players[i].character, i, false, true );
                             }
                         }
                     }
@@ -1136,7 +1139,7 @@ namespace Control_Enemies_Mod
         public static void LoadKeyBinding()
         {
             possessEnemy = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Possess Enemy Key" );
-            leaveEnemy = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Leave Enemy Key" );
+            releaseEnemy = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Release Enemy Key" );
             swapEnemiesLeft = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Swap Enemies Left Key" );
             swapEnemiesRight = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Swap Enemies Right Key" );
             special2 = AllModKeyBindings.LoadKeyBinding( "Control Enemies Mod", "Special 2 Key" );
@@ -1224,7 +1227,8 @@ namespace Control_Enemies_Mod
         }
 
         // Controlling Units
-        public static void StartControllingUnit( int playerNum, TestVanDammeAnim unit, bool gentleLeave = false, bool savePreviousCharacter = true, bool erasePreviousCharacter = false )
+        public static void StartControllingUnit( int playerNum, TestVanDammeAnim unit, bool gentleRelease = false, bool savePreviousCharacter = true,
+            bool erasePreviousCharacter = false )
         {
             try
             {
@@ -1368,12 +1372,12 @@ namespace Control_Enemies_Mod
                         // Release currently controlled unit, previousCharacter not being null indicates that we have a bro in storage
                         if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() && !( currentCharacter is BroBase ) )
                         {
-                            SwitchUnit( currentCharacter, playerNum, previousType, previousTypeJumpForce, gentleLeave, erasePreviousCharacter );
+                            SwitchUnit( currentCharacter, playerNum, previousType, previousTypeJumpForce, gentleRelease, erasePreviousCharacter );
                         }
                         else
                         {
                             // Hide previous character
-                            if ( !gentleLeave )
+                            if ( !gentleRelease )
                             {
                                 HideUnit( currentCharacter );
                             }
@@ -1453,7 +1457,8 @@ namespace Control_Enemies_Mod
             unit.canDash = settings.enableSprinting;
         }
 
-        public static void SwitchUnit( TestVanDammeAnim previous, int playerNum, UnitType previousType, float previousTypeJumpForce, bool gentleLeave, bool erasePreviousCharacter )
+        public static void SwitchUnit( TestVanDammeAnim previous, int playerNum, UnitType previousType, float previousTypeJumpForce, bool gentleRelease,
+            bool erasePreviousCharacter )
         {
             previous.playerNum = previousPlayerNum[playerNum];
             Mook previousMook = previous as Mook;
@@ -1480,13 +1485,13 @@ namespace Control_Enemies_Mod
                 previousTrav.SetFieldValue( "halfWidth", 4f );
             }
 
-            RestoreAbandonedUnit( previous, previousType, previousTypeJumpForce );
+            RestoreReleasedUnit( previous, previousType, previousTypeJumpForce );
 
             if ( erasePreviousCharacter )
             {
                 Object.Destroy( previous.gameObject );
             }
-            else if ( !gentleLeave )
+            else if ( !gentleRelease )
             {
                 switch ( settings.swappingEnemies )
                 {
@@ -1503,7 +1508,7 @@ namespace Control_Enemies_Mod
                         EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
                         break;
                     case SwapBehavior.StunEnemy:
-                        StunAbandonedUnit( previous );
+                        StunReleasedUnit( previous );
                         break;
                     case SwapBehavior.DeleteEnemy:
                         Object.Destroy( previous.gameObject );
@@ -1514,7 +1519,7 @@ namespace Control_Enemies_Mod
             }
         }
 
-        private static void StunAbandonedUnit( TestVanDammeAnim unit )
+        private static void StunReleasedUnit( TestVanDammeAnim unit )
         {
             unit.Stun( 2f );
             if ( unit is AlienMosquito )
@@ -1525,7 +1530,7 @@ namespace Control_Enemies_Mod
             }
         }
 
-        private static void RestoreAbandonedUnit( TestVanDammeAnim unit, UnitType type, float originalJumpForce )
+        private static void RestoreReleasedUnit( TestVanDammeAnim unit, UnitType type, float originalJumpForce )
         {
             switch ( type )
             {
@@ -1563,7 +1568,7 @@ namespace Control_Enemies_Mod
             }
         }
 
-        public static void LeaveUnit( TestVanDammeAnim previous, int playerNum, bool onlyLeaveUnit, bool respawning = false )
+        public static void ReleaseUnit( TestVanDammeAnim previous, int playerNum, bool onlyReleaseUnit, bool respawning = false )
         {
             try
             {
@@ -1594,11 +1599,11 @@ namespace Control_Enemies_Mod
                         previousTrav.SetFieldValue( "halfWidth", 4f );
                     }
 
-                    RestoreAbandonedUnit( previous, currentUnitType[playerNum], previousJumpForce[playerNum] );
+                    RestoreReleasedUnit( previous, currentUnitType[playerNum], previousJumpForce[playerNum] );
 
                     if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() )
                     {
-                        if ( !onlyLeaveUnit )
+                        if ( !onlyReleaseUnit )
                         {
                             TestVanDammeAnim originalCharacter = previousCharacter[playerNum];
                             HeroController.players[playerNum].character = originalCharacter;
@@ -1627,7 +1632,7 @@ namespace Control_Enemies_Mod
                                     HeroController.players[playerNum].RemoveLife();
                                 }
 
-                                switch ( settings.leavingEnemy )
+                                switch ( settings.releasingEnemy )
                                 {
                                     case SwapBehavior.KillEnemy:
                                         if ( previousMook != null )
@@ -1642,7 +1647,7 @@ namespace Control_Enemies_Mod
                                         EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
                                         break;
                                     case SwapBehavior.StunEnemy:
-                                        StunAbandonedUnit( previous );
+                                        StunReleasedUnit( previous );
                                         break;
                                     case SwapBehavior.DeleteEnemy:
                                         Object.Destroy( previous.gameObject );
@@ -1679,7 +1684,7 @@ namespace Control_Enemies_Mod
             }
             catch ( Exception ex )
             {
-                Log( "Exception leaving unit: " + ex.ToString() );
+                Log( "Exception releasing unit: " + ex.ToString() );
             }
         }
 
@@ -2541,8 +2546,8 @@ namespace Control_Enemies_Mod
                     {
                         ghostSpawnPoint[playerNum] = character.transform.position + new Vector3( 0f, GhostPlayer.ghostSpawnOffset, 0f );
 
-                        // Leave previous unit
-                        LeaveUnit( character, playerNum, true );
+                        // Release previous unit
+                        ReleaseUnit( character, playerNum, true );
 
                         // Restore previous character if we still have remaining lives, otherwise stay as dead mook
                         HeroController.players[playerNum].character = previousCharacter[playerNum];
@@ -2744,7 +2749,7 @@ namespace Control_Enemies_Mod
                 if ( currentlyEnemy[playerNum] )
                 {
                     currentHeroNum = playerNum;
-                    LeaveUnit( HeroController.players[playerNum].character, playerNum, false, true );
+                    ReleaseUnit( HeroController.players[playerNum].character, playerNum, false, true );
                     SwitchToHeroAvatar( playerNum );
                 }
                 // Resurrect ghost

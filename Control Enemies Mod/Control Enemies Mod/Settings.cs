@@ -61,7 +61,7 @@ namespace Control_Enemies_Mod
         public bool loseLifeOnDeath = true;
         public bool loseLifeOnSwitch = false;
         public bool respawnFromCorpse = true;
-        public SwapBehavior leavingEnemy = SwapBehavior.KillEnemy;
+        public SwapBehavior releasingEnemy = SwapBehavior.KillEnemy;
         public SwapBehavior swappingEnemies = SwapBehavior.DeleteEnemy;
         public float swapCooldown = 1f;
         public float fireRate = 0.5f;

@@ -195,7 +195,7 @@ namespace Control_Enemies_Mod
                             SatanMiniboss satan = __instance as SatanMiniboss;
                             if ( satan == null || satan.IsInStage2() )
                             {
-                                Main.LeaveUnit( __instance, __instance.playerNum, true );
+                                Main.ReleaseUnit( __instance, __instance.playerNum, true );
                             }
                         }
                     }
@@ -1598,7 +1598,7 @@ namespace Control_Enemies_Mod
             }
         }
 
-        // Make sure we leave satan when he dies
+        // Make sure we release satan when he dies
         [HarmonyPatch( typeof( SatanMiniboss ), "StartDeathRattle" )]
         public static class SatanMiniboss_StartDeathRattle_Patch
         {
@@ -1613,7 +1613,7 @@ namespace Control_Enemies_Mod
                 {
                     if ( Main.IsControlledUnit( __instance ) )
                     {
-                        Main.LeaveUnit( __instance, __instance.playerNum, true );
+                        Main.ReleaseUnit( __instance, __instance.playerNum, true );
                     }
                     else if ( __instance.name == "Enemy" )
                     {
@@ -2307,7 +2307,7 @@ namespace Control_Enemies_Mod
                     if ( pilotUnit != null && Main.AvailableToPossess( pilotUnit ) )
                     {
                         int playerNum = __instance.playerNum;
-                        Main.LeaveUnit( __instance, playerNum, true );
+                        Main.ReleaseUnit( __instance, playerNum, true );
                         // Force IsAlive to be true
                         Main.countdownToRespawn[playerNum] = 1f;
                         Main.StartControllingUnit( playerNum, pilotUnit, true, false );
