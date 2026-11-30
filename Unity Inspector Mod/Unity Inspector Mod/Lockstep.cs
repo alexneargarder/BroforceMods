@@ -15,6 +15,7 @@ namespace Unity_Inspector_Mod
         private const int ActionBudgetMs = 5000;
 
         private static readonly Stopwatch clock = Stopwatch.StartNew();
+        private static readonly object holdSignal = new object();
 
         private static volatile bool active;
         private static volatile bool freeRun;
@@ -342,7 +343,13 @@ namespace Unity_Inspector_Mod
                     string stall = MainThreadDispatcher.Stall();
                     throw new TimeoutException( $"Lockstep ran no frame for {NoFrameLimitMs / 1000}s" + ( stall != null ? ": " + stall : "" ) );
                 }
-                Thread.Sleep( 2 );
+                lock ( holdSignal )
+                {
+                    if ( holdSeq == seq )
+                    {
+                        Monitor.Wait( holdSignal, 2 );
+                    }
+                }
             }
         }
 
@@ -392,7 +399,11 @@ namespace Unity_Inspector_Mod
                             Interlocked.Exchange( ref heldSinceMs, Now() );
                             resume = false;
                             held = true;
-                            holdSeq++;
+                            lock ( holdSignal )
+                            {
+                                holdSeq++;
+                                Monitor.PulseAll( holdSignal );
+                            }
                             try
                             {
                                 while ( active && !freeRun && !resume )

@@ -16,6 +16,8 @@ namespace Unity_Inspector_Mod
         private static long lastFrameMs = -1;
         private static long actionStartedMs = -1;
         private static volatile string actionLabel;
+        private static readonly object frameSignal = new object();
+        private static int updatedFrame = -1;
 
         private const int StatePending = 0;
         private const int StateRunning = 1;
@@ -98,6 +100,11 @@ namespace Unity_Inspector_Mod
             Main.FlushPendingLog();
 
             Interlocked.Exchange( ref lastFrameMs, Now() );
+            lock ( frameSignal )
+            {
+                updatedFrame = Time.frameCount;
+                Monitor.PulseAll( frameSignal );
+            }
 
             if ( Lockstep.Stepping )
             {
@@ -164,6 +171,17 @@ namespace Unity_Inspector_Mod
                 if ( executionQueue.Count == 0 )
                 {
                     Monitor.Wait( executionQueue, timeoutMs );
+                }
+            }
+        }
+
+        internal static void WaitForFrameAfter( int frame, int timeoutMs )
+        {
+            lock ( frameSignal )
+            {
+                if ( updatedFrame <= frame )
+                {
+                    Monitor.Wait( frameSignal, timeoutMs );
                 }
             }
         }
@@ -253,7 +271,11 @@ namespace Unity_Inspector_Mod
                 }
                 finally
                 {
-                    pending.Completed = true;
+                    lock ( pending )
+                    {
+                        pending.Completed = true;
+                        Monitor.Pulse( pending );
+                    }
                 }
             };
 
@@ -319,7 +341,13 @@ namespace Unity_Inspector_Mod
                     }
                 }
 
-                Thread.Sleep( 10 );
+                lock ( pending )
+                {
+                    if ( !pending.Completed )
+                    {
+                        Monitor.Wait( pending, 10 );
+                    }
+                }
             }
 
             if ( pending.Error != null )

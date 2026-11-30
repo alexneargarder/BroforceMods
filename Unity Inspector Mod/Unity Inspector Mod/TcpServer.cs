@@ -343,6 +343,8 @@ namespace Unity_Inspector_Mod
             this.server = server;
             this.token = token;
             remote = socket.RemoteEndPoint?.ToString() ?? "unknown peer";
+            // Mono's WriteLine sends the newline as a write of its own, which Nagle holds until the client's delayed ACK.
+            socket.NoDelay = true;
             stream = new NetworkStream( socket, true );
             reader = new StreamReader( stream, new UTF8Encoding( false ) );
             writer = new StreamWriter( stream, new UTF8Encoding( false ) ) { AutoFlush = true };

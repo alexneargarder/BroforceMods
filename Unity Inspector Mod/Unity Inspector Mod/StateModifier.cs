@@ -1852,9 +1852,9 @@ namespace Unity_Inspector_Mod
                     MainThreadDispatcher.EnqueueAndWait( () => { settled = Time.timeScale; }, 2000 );
                     readBack = true;
                 }
+                int previousFrame = -1;
                 while ( !readBack && watch.ElapsedMilliseconds < SpeedSettleMs )
                 {
-                    System.Threading.Thread.Sleep( 20 );
                     int frame = 0;
                     try
                     {
@@ -1869,6 +1869,12 @@ namespace Unity_Inspector_Mod
                         continue;
                     }
                     readBack = frame >= writeFrame + 2;
+                    if ( !readBack && frame == previousFrame )
+                    {
+                        // A lockstep hold runs queued actions with no frame between them.
+                        MainThreadDispatcher.WaitForFrameAfter( frame, (int)System.Math.Max( 0, SpeedSettleMs - watch.ElapsedMilliseconds ) );
+                    }
+                    previousFrame = frame;
                 }
 
                 reply["timeScale"] = settled;
@@ -2161,7 +2167,6 @@ namespace Unity_Inspector_Mod
         }
 
         public const int LevelArrivalBudgetMs = 60000;
-        public const int LevelArrivalPollMs = 250;
         public const int LevelArrivalCheckMs = 1000;
 
         private static string AwaitLevelInPlay( Func<string> pending, JObject reply )
@@ -2199,15 +2204,17 @@ namespace Unity_Inspector_Mod
                 return seen;
             }
 
+            int checkedFrame = -1;
             while ( true )
             {
-                System.Threading.Thread.Sleep( LevelArrivalPollMs );
                 string observed = null;
                 PauseStatus pause = PauseStatus.UnPaused;
+                int frame = -1;
                 try
                 {
                     MainThreadDispatcher.EnqueueAndWait( () =>
                     {
+                        frame = Time.frameCount;
                         observed = pending();
                         pause = PauseController.pauseStatus;
                     }, LevelArrivalCheckMs );
@@ -2224,6 +2231,12 @@ namespace Unity_Inspector_Mod
                         return null;
                     }
                     last = observed;
+                    if ( frame == checkedFrame )
+                    {
+                        // A lockstep hold runs queued actions with no frame between them.
+                        MainThreadDispatcher.WaitForFrameAfter( frame, LevelArrivalCheckMs );
+                    }
+                    checkedFrame = frame;
                 }
                 catch ( TimeoutException )
                 {
