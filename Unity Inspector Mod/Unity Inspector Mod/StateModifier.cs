@@ -2438,6 +2438,7 @@ namespace Unity_Inspector_Mod
                 Player landedPlayer = null;
                 int landedCharacter = 0;
                 int landedMap = 0;
+                RescueBro landedRescue = null;
 
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
@@ -2509,6 +2510,7 @@ namespace Unity_Inspector_Mod
                         landedPlayer = player;
                         landedCharacter = character.GetInstanceID();
                         landedMap = Map.Instance != null ? Map.Instance.GetInstanceID() : 0;
+                        landedRescue = player.rescuingThisBro;
                         return true;
                     };
 
@@ -2562,7 +2564,19 @@ namespace Unity_Inspector_Mod
                     }
                     else if ( character.GetInstanceID() != landedCharacter )
                     {
-                        undone = $"the slot now holds {currentBro}";
+                        // The game never clears rescuingThisBro, and Unity's == reads it null once the prisoner is destroyed.
+                        if ( !ReferenceEquals( now.rescuingThisBro, landedRescue ) )
+                        {
+                            undone = $"the bro reached a freed prisoner and the game respawned the slot as {currentBro}";
+                        }
+                        else if ( string.Equals( currentBro, landedBro, StringComparison.OrdinalIgnoreCase ) )
+                        {
+                            undone = $"the slot now holds a new {currentBro}";
+                        }
+                        else
+                        {
+                            undone = $"the slot now holds {currentBro}";
+                        }
                     }
                     else if ( !CharacterIsAlive( character ) )
                     {

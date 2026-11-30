@@ -457,13 +457,13 @@ namespace Unity_Inspector_Mod
 
             if ( IsVersusPickMode() )
             {
-                return "this game mode spawns each player's pick";
+                return "this game mode spawns each player's pick and Swap Bros Mod's Ignore Forced Bros option is off";
             }
 
             MapData map = Map.MapData;
             if ( map != null && ( map.forcedBro != HeroType.Random || ( map.forcedBros != null && map.forcedBros.Count > 0 ) ) )
             {
-                return "this level forces its bros";
+                return "this level forces its bros and Swap Bros Mod's Ignore Forced Bros option is off";
             }
             return null;
         }
