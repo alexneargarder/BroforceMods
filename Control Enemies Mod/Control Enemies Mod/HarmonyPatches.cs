@@ -874,6 +874,23 @@ namespace Control_Enemies_Mod
                 return true;
             }
         }
+
+        [HarmonyPatch( typeof( TestVanDammeAnim ), "Land" )]
+        public static class TestVanDammeAnim_Land_Patch
+        {
+            public static void Postfix( TestVanDammeAnim __instance )
+            {
+                if ( !Main.enabled )
+                {
+                    return;
+                }
+
+                if ( Main.unitsAwaitingLanding.Remove( __instance ) && __instance.health > 0 && __instance.enemyAI != null )
+                {
+                    __instance.enemyAI.Reassess();
+                }
+            }
+        }
         #endregion
 
         #region Enemy Specific Patches

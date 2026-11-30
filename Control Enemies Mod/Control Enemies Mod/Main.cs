@@ -939,6 +939,7 @@ namespace Control_Enemies_Mod
         public static int[] previousPlayerNum = { -1, -1, -1, -1 };
         public static TestVanDammeAnim[] previousCharacter = { null, null, null, null };
         public static HashSet<TestVanDammeAnim> hiddenUnits = new HashSet<TestVanDammeAnim>();
+        public static HashSet<TestVanDammeAnim> unitsAwaitingLanding = new HashSet<TestVanDammeAnim>();
         public static float[] countdownToRespawn = { 0f, 0f, 0f, 0f };
         public static Material defaultAvatarMat, ghostAvatarMat, mookAvatarMat, cr666AvatarMat, pigAvatarMat, bruiserAvatarMat, satanAvatarMat;
         public static bool[] specialWasDown = { false, false, false, false };
@@ -1179,6 +1180,7 @@ namespace Control_Enemies_Mod
             previousPlayerNum = new int[] { -1, -1, -1, -1 };
             previousCharacter = new TestVanDammeAnim[] { null, null, null, null };
             hiddenUnits.Clear();
+            unitsAwaitingLanding.Clear();
             countdownToRespawn = new float[] { 0f, 0f, 0f, 0f };
             specialWasDown = new bool[] { false, false, false, false };
             holdingSpecial = new bool[] { false, false, false, false };
@@ -1248,6 +1250,7 @@ namespace Control_Enemies_Mod
                     fireDelay[playerNum] = settings.swapCooldown;
                     currentUnit[playerNum] = unit;
                     controlledUnits.Add( unit );
+                    unitsAwaitingLanding.Remove( unit );
                     currentUnitType[playerNum] = unit.GetUnitType();
                     currentSpriteHeight[playerNum] = currentUnitType[playerNum].GetSpriteHeight();
                     previousDeathType[playerNum] = DeathType.None;
@@ -1558,13 +1561,28 @@ namespace Control_Enemies_Mod
                     break;
                 case UnitType.LostSoul:
                 case UnitType.Baneling:
-                    // A stun that ended during possession left BecomeIdle queued, and an Idle flyer stops flying; Suspicious is the state a flyer starts in the air with
-                    unit.enemyAI.ClearActionQueue( true );
+                    // An Idle flyer stops flying; Suspicious is the state a flyer starts in the air with
                     unit.enemyAI.SetMentalState( MentalState.Suspicious );
-                    unit.enemyAI.Reassess();
                     // Holds flight until the AI's takeoff delay passes
                     unit.SetFieldValue( "forcedFlyingTime", 0.5f );
                     break;
+            }
+
+            // The AI only moves and fires on the ground, so a unit released while climbing a ladder would hang there forever
+            if ( unit.actionState == ActionState.ClimbingLadder )
+            {
+                unit.actionState = ActionState.Jumping;
+            }
+
+            // The AI's queued moves and patrol grid are still the ones from before the takeover
+            if ( unit.enemyAI != null )
+            {
+                unit.enemyAI.ClearActionQueue( true );
+                unit.enemyAI.Reassess();
+                if ( type != UnitType.LostSoul && type != UnitType.Baneling )
+                {
+                    unitsAwaitingLanding.Add( unit );
+                }
             }
         }
 
