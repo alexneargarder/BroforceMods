@@ -40,7 +40,7 @@ namespace Unity_Inspector_Mod
         private static long abortRaisedMs;
         private static long abortRaisedStack;
         private static int armSequence;
-        private static int stoppableDepth;
+        internal static int stoppableDepth;
         private static long stackTop;
         private static long runawayStack;
         private static long runawayRaisedMs;

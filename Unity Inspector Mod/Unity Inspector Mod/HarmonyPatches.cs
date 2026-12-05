@@ -323,7 +323,17 @@ namespace Unity_Inspector_Mod
             if ( mode == UnityEngine.SceneManagement.LoadSceneMode.Single )
             {
                 InputSimulator.SceneLoadRequested();
+                CodeExecutor.RebuildIfDue();
             }
+        }
+    }
+
+    [HarmonyPatch( typeof( Utility.SceneLoader ), "LoadSceneAsync", new Type[] { typeof( string ) } )]
+    internal static class SceneLoader_LoadSceneAsync_Patch
+    {
+        private static void Prefix()
+        {
+            CodeExecutor.RebuildIfDue();
         }
     }
 }

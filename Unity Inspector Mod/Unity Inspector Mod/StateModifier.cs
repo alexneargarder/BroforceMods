@@ -1708,7 +1708,7 @@ namespace Unity_Inspector_Mod
             Type mainType = null;
             foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
             {
-                if ( assembly.GetName().Name != "Utility Mod" )
+                if ( assembly is System.Reflection.Emit.AssemblyBuilder || assembly.GetName().Name != "Utility Mod" )
                 {
                     continue;
                 }

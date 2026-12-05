@@ -23,7 +23,13 @@ namespace Unity_Inspector_Mod
 
         private static bool genericDeclared;
 
+        private static bool rebuildDue;
+
         private static readonly HashSet<Type> importedEvalTypes = new HashSet<Type>();
+
+        private static readonly HashSet<string> staleNames = new HashSet<string>( StringComparer.Ordinal );
+
+        private static readonly HashSet<string> leftOutUsings = new HashSet<string>( StringComparer.Ordinal );
 
         private static InternalErrorException lastInternalError;
 
@@ -36,6 +42,19 @@ namespace Unity_Inspector_Mod
                 if ( evaluator == null )
                 {
                     return;
+                }
+
+                if ( leftOutUsings.Count > 0 )
+                {
+                    HashSet<string> names = DeclaredNames( assembly );
+                    foreach ( string directive in leftOutUsings )
+                    {
+                        if ( NamesAny( directive, names ) )
+                        {
+                            DiscardEvaluator();
+                            return;
+                        }
+                    }
                 }
 
                 try
@@ -64,10 +83,127 @@ namespace Unity_Inspector_Mod
                     return;
                 }
 
-                // The Evaluator cannot drop a referenced assembly, and a replaced script's types would collide (CS0433).
-                initialized = false;
-                evaluator = null;
+                // The Evaluator cannot drop a referenced assembly.
+                HashSet<string> names = DeclaredNames( assembly );
+                foreach ( string directive in recordedUsings )
+                {
+                    if ( !leftOutUsings.Contains( directive ) && NamesAny( directive, names ) )
+                    {
+                        DiscardEvaluator();
+                        return;
+                    }
+                }
+                staleNames.UnionWith( names );
+                rebuildDue = true;
             }
+        }
+
+        private static HashSet<string> DeclaredNames( Assembly assembly )
+        {
+            HashSet<string> names = new HashSet<string>( StringComparer.Ordinal );
+            Type[] types;
+            try
+            {
+                types = assembly.GetTypes();
+            }
+            catch ( ReflectionTypeLoadException e )
+            {
+                types = e.Types;
+            }
+
+            foreach ( Type type in types )
+            {
+                if ( type == null || type.IsNested )
+                {
+                    continue;
+                }
+
+                if ( !string.IsNullOrEmpty( type.Namespace ) )
+                {
+                    int dot = type.Namespace.IndexOf( '.' );
+                    names.Add( dot < 0 ? type.Namespace : type.Namespace.Substring( 0, dot ) );
+                }
+
+                string name = type.Name;
+                int tick = name.IndexOf( '`' );
+                if ( tick >= 0 )
+                {
+                    name = name.Substring( 0, tick );
+                }
+                names.Add( name );
+
+                if ( name.Length > "Attribute".Length && name.EndsWith( "Attribute", StringComparison.Ordinal ) )
+                {
+                    names.Add( name.Substring( 0, name.Length - "Attribute".Length ) );
+                }
+
+                if ( !type.IsAbstract || !type.IsSealed )
+                {
+                    continue;
+                }
+
+                try
+                {
+                    foreach ( MethodInfo method in type.GetMethods( BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic ) )
+                    {
+                        if ( !method.IsDefined( typeof( System.Runtime.CompilerServices.ExtensionAttribute ), false ) )
+                        {
+                            continue;
+                        }
+
+                        names.Add( method.Name );
+                        // Query syntax and collection initializers call these without naming them.
+                        switch ( method.Name )
+                        {
+                            case "Select":
+                            case "SelectMany":
+                            case "Where":
+                            case "OrderBy":
+                            case "OrderByDescending":
+                            case "ThenBy":
+                            case "ThenByDescending":
+                            case "GroupBy":
+                            case "Join":
+                            case "GroupJoin":
+                            case "Cast":
+                                names.Add( "from" );
+                                break;
+                            case "Add":
+                                names.Add( "new" );
+                                break;
+                        }
+                    }
+                }
+                catch ( Exception )
+                {
+                }
+            }
+            return names;
+        }
+
+        private static bool NamesAny( string code, HashSet<string> names )
+        {
+            int i = 0;
+            while ( i < code.Length )
+            {
+                char c = code[i];
+                if ( c != '_' && !char.IsLetter( c ) )
+                {
+                    i++;
+                    continue;
+                }
+
+                int start = i;
+                while ( i < code.Length && ( code[i] == '_' || char.IsLetterOrDigit( code[i] ) ) )
+                {
+                    i++;
+                }
+                if ( names.Contains( code.Substring( start, i - start ) ) )
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private const int MainThreadBudgetMs = 9000;
@@ -166,6 +302,8 @@ namespace Unity_Inspector_Mod
                     return;
                 }
 
+                staleNames.Clear();
+                leftOutUsings.Clear();
                 try
                 {
                     ScriptCompiler.InstallPatches();
@@ -187,99 +325,130 @@ namespace Unity_Inspector_Mod
 
                     output = new StringBuilder();
 
-                    var settings = new CompilerSettings
+                    for ( ;; )
                     {
-                        Version = LanguageVersion.Experimental,
-                        GenerateDebugInfo = false,
-                        StdLib = true,
-                        Target = Target.Library,
-                        WarningLevel = 0,
-                        EnhancedWarnings = false
-                    };
+                        CompilerSettings settings = new CompilerSettings
+                        {
+                            Version = LanguageVersion.Experimental,
+                            GenerateDebugInfo = false,
+                            StdLib = true,
+                            Target = Target.Library,
+                            WarningLevel = 0,
+                            EnhancedWarnings = false
+                        };
 
-                    reportPrinter = new ConsoleReportPrinter( output );
-                    var context = new CompilerContext( settings, reportPrinter );
+                        reportPrinter = new ConsoleReportPrinter( output );
+                        CompilerContext context = new CompilerContext( settings, reportPrinter );
 
-                    evaluator = new Evaluator( context );
+                        evaluator = new Evaluator( context );
 
-                    // InteractiveBase's statics shadow Unity and game names — bare Time.timeScale fails with CS0023.
-                    evaluator.InteractiveBaseClass = typeof( object );
+                        // InteractiveBase's statics shadow Unity and game names — bare Time.timeScale fails with CS0023.
+                        evaluator.InteractiveBaseClass = typeof( object );
 
-                    var stdLib = new HashSet<string>( StringComparer.OrdinalIgnoreCase )
-                    {
-                        "mscorlib", "System.Core", "System", "System.Xml", "Microsoft.CSharp"
-                    };
+                        HashSet<string> stdLib = new HashSet<string>( StringComparer.OrdinalIgnoreCase )
+                        {
+                            "mscorlib", "System.Core", "System", "System.Xml", "Microsoft.CSharp"
+                        };
 
-                    foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
-                    {
+                        foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
+                        {
+                            try
+                            {
+                                // AssemblyBuilder.Location throws NotSupportedException on Unity's mscorlib.
+                                if ( assembly is System.Reflection.Emit.AssemblyBuilder )
+                                {
+                                    continue;
+                                }
+
+                                string name = assembly.GetName().Name;
+                                if ( stdLib.Contains( name ) )
+                                {
+                                    continue;
+                                }
+
+                                if ( !string.IsNullOrEmpty( assembly.Location ) )
+                                {
+                                    evaluator.ReferenceAssembly( assembly );
+                                }
+                            }
+                            catch ( Exception ex )
+                            {
+                                ScriptCompiler.ReportImportFailure( ScriptCompiler.SafeAssemblyName( assembly ), "any type", ex );
+                            }
+                        }
+
+                        foreach ( Assembly scriptAssembly in scriptAssemblies )
+                        {
+                            try
+                            {
+                                evaluator.ReferenceAssembly( scriptAssembly );
+                            }
+                            catch ( Exception ex )
+                            {
+                                ScriptCompiler.ReportImportFailure( ScriptCompiler.SafeAssemblyName( scriptAssembly ), "any type", ex );
+                            }
+                        }
+
                         try
                         {
-                            string name = assembly.GetName().Name;
-                            if ( stdLib.Contains( name ) )
+                            Type[] evalTypes = ScriptCompiler.LatestEvalTypes();
+                            importedEvalTypes.Clear();
+                            importedEvalTypes.UnionWith( evalTypes );
+                            evaluator.ImportTypes( true, evalTypes );
+                        }
+                        catch ( Exception ex )
+                        {
+                            ScriptCompiler.ReportImportFailure( "eval", "execute_code types", ex );
+                        }
+
+                        foreach ( string ns in ScriptCompiler.PreambleNamespaces )
+                        {
+                            evaluator.Run( "using " + ns + ";" );
+                        }
+                        foreach ( string alias in ScriptCompiler.PreambleAliases )
+                        {
+                            evaluator.Run( "using " + alias + ";" );
+                        }
+                        List<string> unreplayable = new List<string>();
+                        foreach ( string directive in recordedUsings )
+                        {
+                            if ( leftOutUsings.Contains( directive ) )
                             {
                                 continue;
                             }
 
-                            // AssemblyBuilder.Location throws NotSupportedException on Unity's mscorlib.
-                            if ( assembly is System.Reflection.Emit.AssemblyBuilder )
+                            try
                             {
-                                continue;
+                                evaluator.Run( directive );
+                                if ( reportPrinter.ErrorsCount > 0 )
+                                {
+                                    unreplayable.Add( directive );
+                                }
                             }
-
-                            if ( !string.IsNullOrEmpty( assembly.Location ) )
+                            catch ( Exception ex )
                             {
-                                evaluator.ReferenceAssembly( assembly );
+                                Main.Log( "Could not restore '" + directive + "' in the rebuilt Evaluator: " + ex.Message );
                             }
                         }
-                        catch ( Exception ex )
-                        {
-                            ScriptCompiler.ReportImportFailure(
-                                ScriptCompiler.SafeAssemblyName( assembly ), "any type", ex );
-                        }
-                    }
 
-                    foreach ( var scriptAssembly in scriptAssemblies )
-                    {
-                        try
+                        if ( unreplayable.Count == 0 )
                         {
-                            evaluator.ReferenceAssembly( scriptAssembly );
+                            break;
                         }
-                        catch ( Exception ex )
-                        {
-                            ScriptCompiler.ReportImportFailure(
-                                ScriptCompiler.SafeAssemblyName( scriptAssembly ), "any type", ex );
-                        }
-                    }
 
-                    try
-                    {
-                        var evalTypes = ScriptCompiler.LatestEvalTypes();
-                        importedEvalTypes.Clear();
-                        importedEvalTypes.UnionWith( evalTypes );
-                        evaluator.ImportTypes( true, evalTypes );
-                    }
-                    catch ( Exception ex )
-                    {
-                        ScriptCompiler.ReportImportFailure( "eval", "execute_code types", ex );
-                    }
-
-                    foreach ( var ns in ScriptCompiler.PreambleNamespaces )
-                    {
-                        evaluator.Run( "using " + ns + ";" );
-                    }
-                    foreach ( var alias in ScriptCompiler.PreambleAliases )
-                    {
-                        evaluator.Run( "using " + alias + ";" );
-                    }
-                    foreach ( var directive in recordedUsings )
-                    {
-                        try
+                        // mcs keeps a using alias it cannot resolve as an error type, which compiles its uses to nothing and refuses its redeclaration.
+                        foreach ( string directive in unreplayable )
                         {
-                            evaluator.Run( directive );
-                        }
-                        catch ( Exception ex )
-                        {
-                            Main.Log( "Could not restore '" + directive + "' in the rebuilt Evaluator: " + ex.Message );
+                            if ( AliasKey( directive ) != null )
+                            {
+                                recordedUsings.Remove( directive );
+                                Main.Log( "execute_code dropped '" + directive + "': the alias no longer compiles" );
+                            }
+                            else
+                            {
+                                leftOutUsings.Add( directive );
+                                Main.Log( "execute_code left out '" + directive + "' until it compiles again" );
+                            }
                         }
                     }
 
@@ -299,6 +468,7 @@ namespace Unity_Inspector_Mod
                     }
 
                     initialized = true;
+                    rebuildDue = false;
                 }
                 catch ( Exception ex )
                 {
@@ -403,6 +573,13 @@ namespace Unity_Inspector_Mod
 
             try
             {
+                lock ( initLock )
+                {
+                    if ( initialized && staleNames.Count > 0 && NamesAny( code, staleNames ) )
+                    {
+                        DiscardEvaluator();
+                    }
+                }
                 if ( !initialized )
                 {
                     Initialize();
@@ -754,6 +931,18 @@ namespace Unity_Inspector_Mod
         {
             __state = null;
 
+            if ( current_container.Containers != null )
+            {
+                foreach ( TypeContainer existing in current_container.Containers )
+                {
+                    if ( existing.MemberName.Basename == tc.MemberName.Basename )
+                    {
+                        rebuildDue = true;
+                        break;
+                    }
+                }
+            }
+
             var container = current_container as NamespaceContainer;
             if ( container == null || importedEvalTypes.Count == 0 )
             {
@@ -791,6 +980,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
+            rebuildDue = true;
             if ( kept.Count == 0 )
             {
                 types.Remove( tc.MemberName.Name );
@@ -988,6 +1178,26 @@ namespace Unity_Inspector_Mod
             return false;
         }
 
+        internal static void RebuildIfDue()
+        {
+            lock ( initLock )
+            {
+                if ( !rebuildDue || !initialized || MainThreadDispatcher.stoppableDepth > 0 )
+                {
+                    return;
+                }
+
+                DiscardEvaluator();
+                try
+                {
+                    Initialize();
+                }
+                catch ( Exception )
+                {
+                }
+            }
+        }
+
         private static void DiscardEvaluator()
         {
             lock ( initLock )
@@ -1008,6 +1218,7 @@ namespace Unity_Inspector_Mod
             {
                 foreach ( var directive in usings )
                 {
+                    leftOutUsings.Remove( directive );
                     if ( !recordedUsings.Contains( directive ) )
                     {
                         recordedUsings.Add( directive );

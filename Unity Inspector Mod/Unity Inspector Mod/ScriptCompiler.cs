@@ -2248,7 +2248,19 @@ namespace Unity_Inspector_Mod
                 }
 
                 AssemblyName name = string.IsNullOrEmpty( missing.FileName ) ? null : ParseName( missing.FileName );
-                return name != null && AppDomain.CurrentDomain.GetAssemblies().All( a => !string.Equals( SafeAssemblyName( a ), name.Name, StringComparison.OrdinalIgnoreCase ) );
+                if ( name == null )
+                {
+                    return false;
+                }
+
+                bool skipEval = !EvalAssemblyName.IsMatch( name.Name );
+                Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies();
+                lock ( evalLock )
+                {
+                    EnsureEvalRegistry();
+                    return loaded.All( a =>
+                        ( skipEval && knownEvalAssemblies.Contains( a ) ) || !string.Equals( SafeAssemblyName( a ), name.Name, StringComparison.OrdinalIgnoreCase ) );
+                }
             }
 
             return false;
@@ -2632,7 +2644,7 @@ namespace Unity_Inspector_Mod
                 RootContext.ToplevelTypes = container;
                 Location.Initialize( ctx.Settings.SourceFiles );
 
-                var session = new ParserSession { UseJayGlobalArrays = true, LocatedTokens = new LocatedToken[15000] };
+                ParserSession session = new ParserSession { LocatedTokens = new LocatedToken[15000] };
                 container.EnableRedefinition();
 
                 foreach ( var sourceFile in ctx.Settings.SourceFiles )
@@ -2758,6 +2770,8 @@ namespace Unity_Inspector_Mod
             finally
             {
                 RootContext.ToplevelTypes = savedToplevel;
+                // mcs's static flow-analysis cache keys on this compile's types, which would keep its whole object graph alive.
+                TypeInfo.Reset();
             }
         }
 
@@ -2873,89 +2887,148 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        private static readonly HashSet<Assembly> refusedEvalAssemblies = new HashSet<Assembly>();
+        private static readonly object evalLock = new object();
+        private static List<Assembly> evalAssemblies;
+        private static readonly HashSet<Assembly> knownEvalAssemblies = new HashSet<Assembly>();
+        private static int foldedEvals;
+        private static readonly Dictionary<string, Type> latestEval = new Dictionary<string, Type>();
+
+        private static void EnsureEvalRegistry()
+        {
+            if ( evalAssemblies != null )
+            {
+                return;
+            }
+
+            evalAssemblies = new List<Assembly>();
+            AppDomain.CurrentDomain.AssemblyLoad += ( sender, args ) =>
+            {
+                // An exception thrown here escapes into the runtime's load of the assembly.
+                try
+                {
+                    Assembly assembly = args.LoadedAssembly;
+                    if ( !( assembly is AssemblyBuilder ) )
+                    {
+                        return;
+                    }
+
+                    string name = SafeAssemblyName( assembly );
+                    if ( !EvalAssemblyName.IsMatch( name ) )
+                    {
+                        return;
+                    }
+
+                    lock ( evalLock )
+                    {
+                        RecordEvalAssembly( assembly, name );
+                    }
+                }
+                catch ( Exception )
+                {
+                }
+            };
+            Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies();
+            // GetAssemblies() lists the newest assembly first.
+            for ( int i = loaded.Length - 1; i >= 0; i-- )
+            {
+                if ( loaded[i] is AssemblyBuilder )
+                {
+                    RecordEvalAssembly( loaded[i], SafeAssemblyName( loaded[i] ) );
+                }
+            }
+        }
+
+        private static void RecordEvalAssembly( Assembly assembly, string name )
+        {
+            if ( !EvalAssemblyName.IsMatch( name ) || !knownEvalAssemblies.Add( assembly ) )
+            {
+                return;
+            }
+
+            evalAssemblies.Add( assembly );
+        }
 
         internal static void LeaveOutEvalAssembly( Assembly assembly )
         {
-            refusedEvalAssemblies.Add( assembly );
-        }
-
-        private static IEnumerable<Assembly> EvalAssemblies()
-        {
-            return AppDomain.CurrentDomain.GetAssemblies()
-                .Where( a => a is AssemblyBuilder && EvalAssemblyName.IsMatch( SafeAssemblyName( a ) ) &&
-                             !refusedEvalAssemblies.Contains( a ) );
+            lock ( evalLock )
+            {
+                EnsureEvalRegistry();
+                if ( evalAssemblies.Count > 0 && evalAssemblies[evalAssemblies.Count - 1] == assembly )
+                {
+                    evalAssemblies.RemoveAt( evalAssemblies.Count - 1 );
+                }
+            }
         }
 
         internal static Assembly NewestEvalAssembly()
         {
-            Assembly newest = null;
-            int newestNumber = -1;
-            foreach ( var assembly in EvalAssemblies() )
+            lock ( evalLock )
             {
-                int number;
-                if ( int.TryParse( EvalAssemblyName.Match( SafeAssemblyName( assembly ) ).Groups[1].Value, out number )
-                     && number > newestNumber )
-                {
-                    newest = assembly;
-                    newestNumber = number;
-                }
+                EnsureEvalRegistry();
+                return evalAssemblies.Count == 0 ? null : evalAssemblies[evalAssemblies.Count - 1];
             }
-            return newest;
         }
 
         internal static Type[] LatestEvalTypes()
         {
-            var latest = new Dictionary<string, KeyValuePair<int, Type>>();
-            foreach ( var assembly in EvalAssemblies() )
+            lock ( evalLock )
             {
-                int number;
-                if ( !int.TryParse( EvalAssemblyName.Match( SafeAssemblyName( assembly ) ).Groups[1].Value, out number ) )
+                EnsureEvalRegistry();
+                for ( ; foldedEvals < evalAssemblies.Count - 1; foldedEvals++ )
+                {
+                    foreach ( Type type in ReadEvalTypes( evalAssemblies[foldedEvals] ) )
+                    {
+                        latestEval[type.FullName] = type;
+                    }
+                }
+
+                List<Type> result = evalAssemblies.Count > 0 ? ReadEvalTypes( evalAssemblies[evalAssemblies.Count - 1] ) : new List<Type>();
+                HashSet<string> newestNames = new HashSet<string>( result.Select( t => t.FullName ) );
+                foreach ( KeyValuePair<string, Type> held in latestEval )
+                {
+                    if ( !newestNames.Contains( held.Key ) )
+                    {
+                        result.Add( held.Value );
+                    }
+                }
+
+                return result.ToArray();
+            }
+        }
+
+        private static List<Type> ReadEvalTypes( Assembly assembly )
+        {
+            List<Type> kept = new List<Type>();
+            HashSet<string> keptNames = new HashSet<string>();
+            Type[] all;
+            try
+            {
+                all = assembly.GetTypes();
+            }
+            catch ( ReflectionTypeLoadException e )
+            {
+                all = e.Types ?? Type.EmptyTypes;
+            }
+            catch ( Exception )
+            {
+                return kept;
+            }
+
+            foreach ( Type type in all )
+            {
+                if ( type == null || type is TypeBuilder || type.IsNested )
                 {
                     continue;
                 }
 
-                Type[] types;
-                try
+                string fullName = type.FullName;
+                if ( fullName != null && fullName.IndexOf( '<' ) < 0 && keptNames.Add( fullName ) )
                 {
-                    types = assembly.GetTypes();
-                }
-                catch ( ReflectionTypeLoadException e )
-                {
-                    types = e.Types;
-                }
-                catch ( Exception )
-                {
-                    continue;
-                }
-
-                if ( types == null )
-                {
-                    continue;
-                }
-
-                foreach ( var type in types )
-                {
-                    if ( type == null || type is TypeBuilder || type.IsNested )
-                    {
-                        continue;
-                    }
-
-                    string fullName = type.FullName;
-                    if ( fullName == null || fullName.IndexOf( '<' ) >= 0 )
-                    {
-                        continue;
-                    }
-
-                    KeyValuePair<int, Type> held;
-                    if ( !latest.TryGetValue( fullName, out held ) || held.Key < number )
-                    {
-                        latest[fullName] = new KeyValuePair<int, Type>( number, type );
-                    }
+                    kept.Add( type );
                 }
             }
 
-            return latest.Values.Select( v => v.Value ).ToArray();
+            return kept;
         }
     }
 }

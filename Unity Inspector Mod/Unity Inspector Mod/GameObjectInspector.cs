@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Unity_Inspector_Mod
 {
@@ -27,6 +28,9 @@ namespace Unity_Inspector_Mod
         private const int MaxSerializeDepth = 2;
         private const int MaxSerializedNodes = 300;
         private const int MaxNestedFields = 50;
+        private const int MaxCachedIds = 4096;
+
+        private static readonly Dictionary<int, Object> byInstanceId = new Dictionary<int, Object>();
 
         // Unity numbers an object loaded from a file positive and one made at runtime negative; a runtime object flagged DontSave has no scene either.
         public static bool IsAsset( GameObject go )
@@ -110,11 +114,23 @@ namespace Unity_Inspector_Mod
         {
             if ( instanceId.HasValue )
             {
+                Object cached;
+                if ( byInstanceId.TryGetValue( instanceId.Value, out cached ) )
+                {
+                    if ( cached != null )
+                    {
+                        Component component = cached as Component;
+                        return new ResolvedGameObject { GameObject = component != null ? component.gameObject : (GameObject)cached, Matches = 1 };
+                    }
+                    byInstanceId.Remove( instanceId.Value );
+                }
+
                 var byId = FindByInstanceId( instanceId.Value );
                 if ( byId == null )
                 {
                     throw new CallerErrorException( $"No GameObject or component has instanceId {instanceId.Value}" );
                 }
+                Remember( byId.GetInstanceID(), byId );
                 return new ResolvedGameObject { GameObject = byId, Matches = 1 };
             }
 
@@ -129,6 +145,7 @@ namespace Unity_Inspector_Mod
                 throw new CallerErrorException( $"GameObject not found: {path}" );
             }
 
+            Remember( matches[0].GetInstanceID(), matches[0] );
             return new ResolvedGameObject { GameObject = matches[0], Matches = matches.Count };
         }
 
@@ -179,11 +196,21 @@ namespace Unity_Inspector_Mod
             {
                 if ( component != null && component.GetInstanceID() == instanceId )
                 {
+                    Remember( instanceId, component );
                     return component.gameObject;
                 }
             }
 
             return null;
+        }
+
+        private static void Remember( int instanceId, Object obj )
+        {
+            if ( byInstanceId.Count >= MaxCachedIds )
+            {
+                byInstanceId.Clear();
+            }
+            byInstanceId[instanceId] = obj;
         }
 
         public static Dictionary<string, object> AddLocation( ResolvedGameObject target, Dictionary<string, object> reply )
@@ -1145,6 +1172,7 @@ namespace Unity_Inspector_Mod
         private static readonly Dictionary<string, TypeResolution> componentTypeCache = new Dictionary<string, TypeResolution>();
         private static readonly object componentTypeCacheLock = new object();
         private static int cachedAssemblyCount = -1;
+        private static HashSet<Type> cachedEvalTypes = new HashSet<Type>();
 
         public static void InvalidateTypeCache()
         {
@@ -1273,7 +1301,7 @@ namespace Unity_Inspector_Mod
         }
 
         // Every compile leaves a dynamic assembly behind for good; the compiler imports only the loaded scripts' and the latest declaration of each execute_code type.
-        private static IEnumerable<Type> LiveTypes()
+        private static IEnumerable<Type> LiveTypes( Type[] evalTypes )
         {
             var scripts = new HashSet<Assembly>( ScriptManager.LoadedScriptAssemblies( null ) );
 
@@ -1289,7 +1317,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            foreach ( var type in ScriptCompiler.LatestEvalTypes() )
+            foreach ( Type type in evalTypes )
             {
                 yield return type;
             }
@@ -1302,11 +1330,20 @@ namespace Unity_Inspector_Mod
 
             lock ( componentTypeCacheLock )
             {
-                int assemblyCount = AppDomain.CurrentDomain.GetAssemblies().Length;
-                if ( assemblyCount != cachedAssemblyCount )
+                int assemblyCount = 0;
+                foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
+                {
+                    if ( !( assembly is AssemblyBuilder ) )
+                    {
+                        assemblyCount++;
+                    }
+                }
+                Type[] evalTypes = ScriptCompiler.LatestEvalTypes();
+                if ( assemblyCount != cachedAssemblyCount || evalTypes.Length != cachedEvalTypes.Count || !cachedEvalTypes.IsSupersetOf( evalTypes ) )
                 {
                     componentTypeCache.Clear();
                     cachedAssemblyCount = assemblyCount;
+                    cachedEvalTypes = new HashSet<Type>( evalTypes );
                 }
 
                 if ( componentTypeCache.TryGetValue( typeName, out resolution ) )
@@ -1318,7 +1355,7 @@ namespace Unity_Inspector_Mod
                 var resolvedScore = -1;
                 var candidates = 0;
 
-                foreach ( var type in LiveTypes() )
+                foreach ( Type type in LiveTypes( evalTypes ) )
                 {
                     if ( type == null )
                     {
