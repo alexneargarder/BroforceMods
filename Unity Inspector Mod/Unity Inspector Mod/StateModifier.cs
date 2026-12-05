@@ -2350,6 +2350,8 @@ namespace Unity_Inspector_Mod
             // CutsceneController.cutSceneInProgress is static and outlives the scene.
             if ( CutsceneController.InCutscene && CutsceneController.Instance != null )
             {
+                // LoadCutSceneRoutine dereferences Cutscene.CurrentCutscene when it resumes, and the close nulls it.
+                CutsceneController.Instance.StopAllCoroutines();
                 CutsceneController.Instance.CloseAllCutscenes();
             }
 
