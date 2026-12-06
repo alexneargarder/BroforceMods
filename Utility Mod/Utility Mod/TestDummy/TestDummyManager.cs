@@ -7,7 +7,7 @@ namespace Utility_Mod
 {
     public static class TestDummyManager
     {
-        private static readonly List<TestDummy> activeDummies = new List<TestDummy>();
+        internal static readonly List<TestDummy> activeDummies = new List<TestDummy>();
         private static GameObject hiddenRoot;
 
         private static GameObject GetHiddenRoot()
@@ -95,7 +95,6 @@ namespace Utility_Mod
 
         public static List<TestDummy> GetActiveDummies()
         {
-            activeDummies.RemoveAll( d => d == null );
             return activeDummies;
         }
 

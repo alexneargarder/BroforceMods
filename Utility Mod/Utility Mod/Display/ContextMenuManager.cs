@@ -38,7 +38,7 @@ namespace Utility_Mod
         }
 
         private MenuContext openMenuContext = MenuContext.NoLevel;
-        private Map contextMap;
+        internal Map contextMap;
         private static MethodInfo unpauseGameObjects;
 
         private static ContextMenuManager instance;
@@ -526,8 +526,8 @@ namespace Utility_Mod
             if ( modes.pendingZiplinePoint != null )
             {
                 Destroy( modes.pendingZiplinePoint.gameObject );
-                modes.pendingZiplinePoint = null;
             }
+            modes.pendingZiplinePoint = null;
 
             CurrentMode = ContextMenuMode.Normal;
         }
@@ -907,6 +907,8 @@ namespace Utility_Mod
             {
                 // Execute the grab action
                 action.Execute( worldPos, useCurrentMousePosition );
+                action.TargetUnit = null;
+                action.TargetBlock = null;
 
                 // Close menu unless Ctrl is held
                 if ( !Input.GetKey( KeyCode.LeftControl ) && !Input.GetKey( KeyCode.RightControl ) )
@@ -923,6 +925,8 @@ namespace Utility_Mod
 
             // Execute the action
             bool executed = action.Execute( worldPos, useCurrentMousePosition );
+            action.TargetUnit = null;
+            action.TargetBlock = null;
 
             // Track level edit if recording is enabled
             if ( executed && Main.settings.isRecordingLevelEdits )

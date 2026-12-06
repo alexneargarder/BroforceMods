@@ -164,19 +164,6 @@ namespace Utility_Mod
             }
         }
 
-        [HarmonyPatch( typeof( WorldMapController ), "Update" )]
-        public static class WorldMapController_Update_Patch
-        {
-            public static WorldMapController instance;
-            static void Prefix( WorldMapController __instance )
-            {
-                if ( !Main.enabled )
-                    return;
-
-                instance = __instance;
-            }
-        }
-
         [HarmonyPatch( typeof( GameModeController ), "LevelFinish" )]
         [HarmonyPriority( Priority.Low )]
         static class GameModeController_LevelFinish_Patch
@@ -999,6 +986,19 @@ namespace Utility_Mod
                 Helicopter_Leave_Patch.attachCalled = false;
                 HeroController_Update_Patch.playerArrived = false;
                 Main.helicopter = null;
+            }
+        }
+
+        // Runs while the mod is disabled too, or a destroyed map stays cached.
+        [HarmonyPatch( typeof( Map ), "OnDestroy" )]
+        static class Map_OnDestroy_Patch
+        {
+            static void Postfix()
+            {
+                if ( ContextMenuManager.Instance != null )
+                {
+                    ContextMenuManager.Instance.contextMap = null;
+                }
             }
         }
 

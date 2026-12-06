@@ -781,9 +781,9 @@ namespace Utility_Mod
 
                     if ( GUILayout.Button( new GUIContent( "Unlock All Levels", "Only works on the world map screen" ), GUILayout.ExpandWidth( false ) ) )
                     {
-                        if ( HarmonyPatches.WorldMapController_Update_Patch.instance != null )
+                        if ( WorldMapController.instance != null )
                         {
-                            WorldTerritory3D[] territories = Traverse.Create( HarmonyPatches.WorldMapController_Update_Patch.instance ).Field( "territories3D" ).GetValue() as WorldTerritory3D[];
+                            WorldTerritory3D[] territories = Traverse.Create( WorldMapController.instance ).Field( "territories3D" ).GetValue() as WorldTerritory3D[];
                             foreach ( WorldTerritory3D ter in territories )
                             {
                                 if ( ter.properties.state != TerritoryState.Liberated && ter.properties.state != TerritoryState.AlienLiberated )
@@ -2132,9 +2132,9 @@ namespace Utility_Mod
                     break;
 
                 case "Unlock All Levels":
-                    if ( HarmonyPatches.WorldMapController_Update_Patch.instance != null )
+                    if ( WorldMapController.instance != null )
                     {
-                        WorldTerritory3D[] territories = Traverse.Create( HarmonyPatches.WorldMapController_Update_Patch.instance ).Field( "territories3D" ).GetValue() as WorldTerritory3D[];
+                        WorldTerritory3D[] territories = Traverse.Create( WorldMapController.instance ).Field( "territories3D" ).GetValue() as WorldTerritory3D[];
                         foreach ( WorldTerritory3D ter in territories )
                         {
                             if ( ter.properties.state != TerritoryState.Liberated && ter.properties.state != TerritoryState.AlienLiberated )

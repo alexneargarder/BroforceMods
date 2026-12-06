@@ -91,6 +91,12 @@ namespace Utility_Mod
             this.canBackSomersault = free && this.prefabCanBackSomersault;
         }
 
+        protected override void OnDestroy()
+        {
+            TestDummyManager.activeDummies.Remove( this );
+            base.OnDestroy();
+        }
+
         public override void RegisterUnit()
         {
             // The base override also registers with statistics, inflating the level mook total.
