@@ -1037,12 +1037,25 @@ namespace Utility_Mod
             parentMenu.AddSubItem( levelNav );
 
             // Return to World Map
-            parentMenu.AddSubItem( new MenuItem( "Return to World Map", () =>
+            if ( GameState.Instance.currentWorldmapSave != null || Main.FindCampaignSaveSlot() >= 0 )
             {
-                manager.CloseMenu();
-                ContextMenuManager.ReleasePause();
-                GameModeController.Instance.ReturnToWorldMap();
-            } ) );
+                parentMenu.AddSubItem( new MenuItem( "Return to World Map", () =>
+                {
+                    manager.CloseMenu();
+                    ContextMenuManager.ReleasePause();
+                    if ( GameState.Instance.currentWorldmapSave == null )
+                    {
+                        int saveSlot = Main.FindCampaignSaveSlot();
+                        if ( saveSlot < 0 )
+                        {
+                            return;
+                        }
+                        PlayerProgress.currentWorldMapSaveSlot = saveSlot;
+                        GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[saveSlot];
+                    }
+                    GameModeController.Instance.ReturnToWorldMap();
+                } ) );
+            }
         }
 
         private void BuildCampaignLevelList( MenuItem parentMenu, bool isStartingLevelMenu )

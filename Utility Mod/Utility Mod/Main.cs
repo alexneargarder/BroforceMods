@@ -3287,6 +3287,20 @@ namespace Utility_Mod
             settings.levelNum = levelIndex;
         }
 
+        internal static int FindCampaignSaveSlot()
+        {
+            WorldMapProgressSaveSlot[] saveSlots = PlayerProgress.Instance.saveSlots;
+            for ( int i = 0; i < saveSlots.Length; i++ )
+            {
+                if ( saveSlots[i] != null && !saveSlots[i].worldMapIsHardcoreCampaign )
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
         internal static bool IsTerritoryOpen( WorldMapProgress progress, string territoryName )
         {
             TerritoryProgress territory = progress == null ? null : progress.GetTerritoryProgress( territoryName );
@@ -3335,16 +3349,7 @@ namespace Utility_Mod
         {
             bool isCustomCampaign = !string.IsNullOrEmpty( customCampaignName );
 
-            int saveSlot = -1;
-            WorldMapProgressSaveSlot[] saveSlots = PlayerProgress.Instance.saveSlots;
-            for ( int i = 0; i < saveSlots.Length; i++ )
-            {
-                if ( saveSlots[i] != null && !saveSlots[i].worldMapIsHardcoreCampaign )
-                {
-                    saveSlot = i;
-                    break;
-                }
-            }
+            int saveSlot = FindCampaignSaveSlot();
 
             if ( !isCustomCampaign && !Connect.IsOffline && saveSlot < 0 && !( HeroController.IsPlayerPlaying( 0 ) && GameState.Instance.currentWorldmapSave != null ) )
             {
