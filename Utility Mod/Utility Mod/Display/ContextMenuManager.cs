@@ -28,7 +28,19 @@ namespace Utility_Mod
             MassDelete
         }
 
-        public ContextMenuMode CurrentMode { get; set; } = ContextMenuMode.Normal;
+        private ContextMenuMode currentMode = ContextMenuMode.Normal;
+        public ContextMenuMode CurrentMode
+        {
+            get { return currentMode; }
+            set
+            {
+                if ( value != ContextMenuMode.Normal )
+                {
+                    ExitCurrentMode();
+                }
+                currentMode = value;
+            }
+        }
 
         public enum MenuContext
         {
@@ -494,24 +506,7 @@ namespace Utility_Mod
         {
             if ( modes != null )
             {
-                if ( CurrentMode == ContextMenuMode.Grab )
-                {
-                    modes.ReleaseGrabbedUnit();
-                }
-                else if ( CurrentMode == ContextMenuMode.ZiplinePlacement )
-                {
-                    CancelZiplinePlacement();
-                }
-                else if ( CurrentMode == ContextMenuMode.Clone )
-                {
-                    modes.ExitCloneMode();
-                }
-                else if ( CurrentMode == ContextMenuMode.MassDelete )
-                {
-                    CurrentMode = ContextMenuMode.Normal;
-                    modes.isDraggingMassDelete = false;
-                }
-
+                ExitCurrentMode();
                 modes.isPaintMode = false;
             }
 
@@ -519,6 +514,27 @@ namespace Utility_Mod
             rightClickHoldTime = 0f;
 
             CloseMenu();
+        }
+
+        private void ExitCurrentMode()
+        {
+            if ( currentMode == ContextMenuMode.Grab )
+            {
+                modes.ReleaseGrabbedUnit();
+            }
+            else if ( currentMode == ContextMenuMode.ZiplinePlacement )
+            {
+                CancelZiplinePlacement();
+            }
+            else if ( currentMode == ContextMenuMode.Clone )
+            {
+                modes.ExitCloneMode();
+            }
+            else if ( currentMode == ContextMenuMode.MassDelete )
+            {
+                CurrentMode = ContextMenuMode.Normal;
+                modes.isDraggingMassDelete = false;
+            }
         }
 
         private void CancelZiplinePlacement()
