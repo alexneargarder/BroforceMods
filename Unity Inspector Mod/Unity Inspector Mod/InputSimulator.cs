@@ -118,8 +118,8 @@ namespace Unity_Inspector_Mod
         private static readonly KeyState[,] keys = new KeyState[Nums.PLAYER_MAX, KeyNames.Length];
         private static readonly Dictionary<int, KeyState>[] bindingKeys = new Dictionary<int, KeyState>[Nums.PLAYER_MAX];
         private static readonly List<BindingTarget> bindingTargets = new List<BindingTarget>();
-        private static int joinScreenFrame = -1;
-        private static bool joinScreenUp;
+        internal static JoinScreen recordedJoinScreen;
+        internal static HeroSelectController recordedHeroSelect;
         private static int heldUntilFrame = -1;
         private static int escapeUntilFrame = -1;
         private static KeyState escapeReleased;
@@ -1782,13 +1782,7 @@ namespace Unity_Inspector_Mod
 
         private static bool JoinScreenUp()
         {
-            int frame = Time.frameCount;
-            if ( joinScreenFrame != frame )
-            {
-                joinScreenFrame = frame;
-                joinScreenUp = Shown( UnityEngine.Object.FindObjectOfType<JoinScreen>() ) || Shown( UnityEngine.Object.FindObjectOfType<HeroSelectController>() );
-            }
-            return joinScreenUp;
+            return Shown( recordedJoinScreen ) || Shown( recordedHeroSelect );
         }
 
         private static bool Shown( Behaviour screen )

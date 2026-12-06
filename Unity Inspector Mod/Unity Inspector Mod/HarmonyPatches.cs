@@ -328,6 +328,24 @@ namespace Unity_Inspector_Mod
         }
     }
 
+    [HarmonyPatch( typeof( JoinScreen ), "Awake" )]
+    internal static class JoinScreen_Awake_Patch
+    {
+        private static void Postfix( JoinScreen __instance )
+        {
+            InputSimulator.recordedJoinScreen = __instance;
+        }
+    }
+
+    [HarmonyPatch( typeof( HeroSelectController ), "Awake" )]
+    internal static class HeroSelectController_Awake_Patch
+    {
+        private static void Postfix( HeroSelectController __instance )
+        {
+            InputSimulator.recordedHeroSelect = __instance;
+        }
+    }
+
     [HarmonyPatch( typeof( Utility.SceneLoader ), "LoadSceneAsync", new Type[] { typeof( string ) } )]
     internal static class SceneLoader_LoadSceneAsync_Patch
     {
