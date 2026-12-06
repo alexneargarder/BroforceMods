@@ -1,0 +1,36 @@
+name: Bug report
+description: Report something that doesn't work in one of these mods or bros.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: mod
+    attributes:
+      label: Which mod?
+      options:
+        - Utility Mod
+        - Swap Bros Mod
+        - Randomizer Mod
+        - Control Enemies Mod
+        - IronBro Multiplayer Mod
+        - Unity Inspector Mod
+        - BroforceDevTools
+        - Brostbuster
+        - Captain Ameribro
+        - Drunken Broster
+        - Furibrosa
+        - Mission Impossibro
+        - RJBrocready
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod version
+      description: "Shown next to it in r2modman. In game, open Unity Mod Manager with Ctrl+F10: a mod's version is in the Mods tab, a bro's in the Custom Bros tab of BroMaker's settings."
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, what you expected instead, and the steps that make it happen.
+    validations:
+      required: true
