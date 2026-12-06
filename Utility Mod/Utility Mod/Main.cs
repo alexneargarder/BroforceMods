@@ -102,6 +102,37 @@ namespace Utility_Mod
             "MuscleTemple_4"
         };
 
+        // WM_Intro is also chinaWestTerrain's campaign, but that territory never unlocks
+        internal static readonly string[] campaignTerritoryNames = new string[]
+        {
+            "vietnamTerrain",
+            "cambodiaTerrain",
+            "indonesiaTerrain",
+            "hongkongTerrain",
+            "indiaTerrain",
+            "philippinesTerrain",
+            "southKoreaTerrain",
+            "newGuineaTerrain",
+            "kazakhstanTerrain",
+            "ukraineTerrain",
+            "panamaTerrain",
+            "congoTerrain",
+            "hawaiiTerrain",
+            "amazonTerrain",
+            "hellTerrain",
+            "usaTerrain",
+            "ellenChallengeTerrain",
+            "ammoChallengeTerrain",
+            "dashChallengeTerrain",
+            "mechChallengeTerrain",
+            "macbroverChallengeTerrain",
+            "timebroChallengeTerrain",
+            "chinaEastTerrainMuscle",
+            "australiaTerrainMuscle",
+            "afghanistanTerrainMuscle",
+            "chileTerrainMuscle"
+        };
+
         public static Dropdown controllerDropdown;
 
         public static string[] controllerList = new string[]
@@ -120,6 +151,8 @@ namespace Utility_Mod
         public static bool loadedLevel = false;
 
         public static bool goToLevelWithoutSave = false;
+
+        public static bool goToLevelCreditBlocked = false;
 
         public static bool TimeIsStopped => Time.timeScale == 0f;
 
@@ -3254,6 +3287,50 @@ namespace Utility_Mod
             settings.levelNum = levelIndex;
         }
 
+        internal static bool IsTerritoryOpen( WorldMapProgress progress, string territoryName )
+        {
+            TerritoryProgress territory = progress == null ? null : progress.GetTerritoryProgress( territoryName );
+            if ( territory == null )
+            {
+                return false;
+            }
+
+            switch ( territory.state )
+            {
+                case TerritoryState.TerroristBase:
+                case TerritoryState.Infested:
+                case TerritoryState.TerroristBurning:
+                case TerritoryState.Hell:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        internal static bool GoToLevelCreditBlocked()
+        {
+            if ( !LevelSelectionController.IsInWorldMapCampaign() || LevelSelectionController.IsCustomCampaign() || GameState.Instance.currentWorldmapSave == null )
+            {
+                return false;
+            }
+
+            if ( Connect.IsOffline || Connect.IsHost )
+            {
+                return goToLevelCreditBlocked;
+            }
+
+            // Clients run the level-finish writes on the host's synced save but never see the host's jump
+            int campaignIndex = Array.FindIndex( actualCampaignNames, name => string.Equals( name, GameState.Instance.campaignName, StringComparison.OrdinalIgnoreCase ) );
+            if ( campaignIndex < 0 )
+            {
+                return false;
+            }
+
+            string territory = campaignTerritoryNames[campaignIndex];
+            WorldMapProgress progress = WorldMapProgressController.currentProgress;
+            return progress != null && !string.Equals( progress.currentTerritoryName, territory, StringComparison.OrdinalIgnoreCase ) && !IsTerritoryOpen( progress, territory );
+        }
+
         public static void GoToLevel( int campaignIndex, int levelIndex, string customCampaignName = null, bool customCampaignIsPublished = false )
         {
             bool isCustomCampaign = !string.IsNullOrEmpty( customCampaignName );
@@ -3310,6 +3387,7 @@ namespace Utility_Mod
 
             LevelSelectionController.ResetLevelAndGameModeToDefault();
             GameState.Instance.ResetToDefault();
+            goToLevelCreditBlocked = false;
 
             if ( isCustomCampaign )
             {
@@ -3330,18 +3408,30 @@ namespace Utility_Mod
             else
             {
                 // Built-in campaign setup
-                if ( campaignIndex >= 0 && campaignIndex < actualCampaignNames.Length )
+                if ( campaignIndex < 0 || campaignIndex >= actualCampaignNames.Length )
                 {
-                    GameState.Instance.campaignName = actualCampaignNames[campaignIndex];
-                    LevelSelectionController.CurrentLevelNum = levelIndex;
+                    campaignIndex = 0;
+                    levelIndex = 0;
                 }
-                else
-                {
-                    GameState.Instance.campaignName = actualCampaignNames[0];
-                    LevelSelectionController.CurrentLevelNum = 0;
-                }
+                GameState.Instance.campaignName = actualCampaignNames[campaignIndex];
+                LevelSelectionController.CurrentLevelNum = levelIndex;
                 GameState.Instance.returnToWorldMap = GameState.Instance.currentWorldmapSave != null;
                 goToLevelWithoutSave = GameState.Instance.currentWorldmapSave == null;
+
+                if ( GameState.Instance.currentWorldmapSave != null )
+                {
+                    string territory = campaignTerritoryNames[campaignIndex];
+                    if ( IsTerritoryOpen( WorldMapProgressController.currentProgress, territory ) )
+                    {
+                        WorldMapProgressController.SetCurrentTerritoryName( territory );
+                        WorldMapProgressController.SaveProgress( true );
+                        WorldMapProgressController.SavePreviousProgress();
+                    }
+                    else
+                    {
+                        goToLevelCreditBlocked = true;
+                    }
+                }
             }
 
             GameState.Instance.loadMode = MapLoadMode.Campaign;

@@ -631,6 +631,7 @@ namespace Utility_Mod
             {
                 // Runs while the mod is disabled too, or a level jump's flag outlives the jump
                 Main.goToLevelWithoutSave = false;
+                Main.goToLevelCreditBlocked = false;
 
                 if ( !Main.enabled || !Main.settings.quickMainMenu )
                 {
@@ -710,6 +711,33 @@ namespace Utility_Mod
                 }
 
                 return true;
+            }
+        }
+
+        [HarmonyPatch( typeof( WorldMapProgressController ), "Awake" )]
+        static class WorldMapProgressController_Awake_Patch
+        {
+            public static void Prefix()
+            {
+                Main.goToLevelCreditBlocked = false;
+            }
+        }
+
+        [HarmonyPatch( typeof( WorldMapProgressController ), "SetCurrentTerritoryStartLevel" )]
+        static class WorldMapProgressController_SetCurrentTerritoryStartLevel_Patch
+        {
+            public static bool Prefix()
+            {
+                return !Main.enabled || !Main.GoToLevelCreditBlocked();
+            }
+        }
+
+        [HarmonyPatch( typeof( WorldMapProgressController ), "FinishCampaign" )]
+        static class WorldMapProgressController_FinishCampaign_Patch
+        {
+            public static bool Prefix()
+            {
+                return !Main.enabled || !Main.GoToLevelCreditBlocked();
             }
         }
 
