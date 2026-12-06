@@ -419,6 +419,23 @@ namespace Utility_Mod
             }
         }
 
+        [HarmonyPatch( typeof( HeroLevelExitPortal ), "Update" )]
+        static class HeroLevelExitPortal_Update_Patch
+        {
+            static HeroLevelExitPortal openSentFor;
+
+            static void Postfix( HeroLevelExitPortal __instance, bool ___opened )
+            {
+                if ( !Main.enabled || !Main.settings.disableEnemySpawn || Map.isEditing || ___opened || __instance == openSentFor )
+                {
+                    return;
+                }
+
+                openSentFor = __instance;
+                Networking.Networking.RPC( PID.TargetAll, (RpcSignature)Delegate.CreateDelegate( typeof( RpcSignature ), __instance, AccessTools.Method( typeof( HeroLevelExitPortal ), "OpenPortal" ) ) );
+            }
+        }
+
         [HarmonyPatch( typeof( Map ), "PlaceDoodad" )]
         static class Map_PlaceDoodad
         {
