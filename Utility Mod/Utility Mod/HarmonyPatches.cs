@@ -41,10 +41,13 @@ namespace Utility_Mod
             }
         }
 
-        static IEnumerator ReplayLevelEditsDelayed()
+        static IEnumerator ReplayLevelEditsDelayed( Map map )
         {
             // Wait a bit to ensure level is fully loaded
             yield return new WaitForSeconds( 0.5f );
+
+            if ( map == null || map != Map.Instance )
+                yield break;
 
             // Replay the edits
             ContextMenuManager.ReplayLevelEdits();
@@ -263,8 +266,6 @@ namespace Utility_Mod
         {
             public static void Prefix()
             {
-                lastReplayedLevelKey = "";
-
                 if ( ContextMenuManager.Instance != null )
                 {
                     ContextMenuManager.Instance.CancelActiveInteractions();
@@ -585,7 +586,7 @@ namespace Utility_Mod
                             // Otherwise use the delayed replay for normal spawns
                             if ( ContextMenuManager.Instance != null )
                             {
-                                ContextMenuManager.Instance.StartCoroutine( ReplayLevelEditsDelayed() );
+                                ContextMenuManager.Instance.StartCoroutine( ReplayLevelEditsDelayed( Map.Instance ) );
                             }
                         }
                     }
@@ -983,6 +984,7 @@ namespace Utility_Mod
         {
             static void Postfix()
             {
+                lastReplayedLevelKey = "";
                 Helicopter_Leave_Patch.attachCalled = false;
                 HeroController_Update_Patch.playerArrived = false;
                 Main.helicopter = null;

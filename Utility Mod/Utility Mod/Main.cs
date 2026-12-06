@@ -3488,8 +3488,22 @@ namespace Utility_Mod
             return Vector3.zero;
         }
 
+        internal static void GetEditorMapPosition( out string file, out int index )
+        {
+            Campaign campaign = LevelEditorGUI.campaign;
+            int mapIndex = campaign != null ? Array.IndexOf( campaign.levels, Map.MapData ) : -1;
+            file = mapIndex >= 0 && !string.IsNullOrEmpty( campaign.name ) ? campaign.name : PlayerOptions.Instance.LastCustomLevel;
+            index = mapIndex < 0 ? 0 : mapIndex;
+        }
+
         public static string GetCurrentLevelKey()
         {
+            if ( LevelEditorGUI.levelEditorActive )
+            {
+                GetEditorMapPosition( out string file, out int index );
+                return $"{file}#{index}";
+            }
+
             return $"{GameState.Instance.campaignName}_{GameState.Instance.levelNumber}";
         }
 

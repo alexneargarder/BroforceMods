@@ -150,6 +150,12 @@ namespace Utility_Mod
 
         private string GetFormattedTitle()
         {
+            if ( LevelEditorGUI.levelEditorActive )
+            {
+                Main.GetEditorMapPosition( out string file, out int index );
+                return $"{file} - Level {index + 1}";
+            }
+
             if ( GameState.Instance == null )
             {
                 return "No Level";
