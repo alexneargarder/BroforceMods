@@ -51,6 +51,7 @@ namespace Utility_Mod
 
         private MenuContext openMenuContext = MenuContext.NoLevel;
         internal Map contextMap;
+        private bool mapLookupFailed;
         private static MethodInfo unpauseGameObjects;
 
         private static ContextMenuManager instance;
@@ -103,6 +104,7 @@ namespace Utility_Mod
             builder = new ContextMenuBuilder( this );
             modes = new ContextMenuModes( this );
             ui = new ContextMenuUI( this );
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += ( scene, mode ) => mapLookupFailed = false;
         }
 
         void OnDestroy()
@@ -436,21 +438,22 @@ namespace Utility_Mod
 
         private Map FindMap()
         {
-            if ( contextMap == null )
+            if ( contextMap == null && !mapLookupFailed )
             {
                 contextMap = Map.Instance;
-            }
-            // Map.Instance falls back to FindObjectOfType, which skips the map an offline pause deactivates.
-            if ( contextMap == null )
-            {
-                foreach ( Map map in Resources.FindObjectsOfTypeAll<Map>() )
+                // Map.Instance falls back to FindObjectOfType, which skips the map an offline pause deactivates.
+                if ( contextMap == null )
                 {
-                    if ( map.gameObject.scene.IsValid() )
+                    foreach ( Map map in Resources.FindObjectsOfTypeAll<Map>() )
                     {
-                        contextMap = map;
-                        break;
+                        if ( map.gameObject.scene.IsValid() )
+                        {
+                            contextMap = map;
+                            break;
+                        }
                     }
                 }
+                mapLookupFailed = contextMap == null;
             }
             return contextMap;
         }

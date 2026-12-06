@@ -437,7 +437,7 @@ namespace Utility_Mod
             if ( !enabled ) return;
 
             // Update current character reference
-            if ( HeroController.Instance != null && HeroController.players != null && HeroController.players[0] != null )
+            if ( HeroController.InstanceExists && HeroController.players != null && HeroController.players[0] != null )
             {
                 currentCharacter = HeroController.players[0].character;
             }
@@ -553,12 +553,12 @@ namespace Utility_Mod
 
             if ( settings.quickLoadScene )
             {
-                if ( loadedScene && HeroController.Instance != null && HeroController.players != null && HeroController.players[0] != null )
+                if ( loadedScene && HeroController.InstanceExists && HeroController.players != null && HeroController.players[0] != null )
                 {
                     currentCharacter = HeroController.players[0].character;
                 }
             }
-            else if ( HeroController.Instance != null && HeroController.players != null && HeroController.players[0] != null )
+            else if ( HeroController.InstanceExists && HeroController.players != null && HeroController.players[0] != null )
             {
                 currentCharacter = HeroController.players[0].character;
             }
