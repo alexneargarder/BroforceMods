@@ -629,6 +629,9 @@ namespace Utility_Mod
         {
             public static void Prefix( MainMenu __instance )
             {
+                // Runs while the mod is disabled too, or a level jump's flag outlives the jump
+                Main.goToLevelWithoutSave = false;
+
                 if ( !Main.enabled || !Main.settings.quickMainMenu )
                 {
                     return;
@@ -687,6 +690,22 @@ namespace Utility_Mod
                 if ( Main.skipNextMenu )
                 {
                     Main.skipNextMenu = false;
+                    return false;
+                }
+
+                return true;
+            }
+        }
+
+        // Loading a campaign renames it to its stored spelling (WM_HELL becomes WM_Hell), so names match ignoring case
+        [HarmonyPatch( typeof( PlayerProgress ), "SetLastArcadeFinishedLevel" )]
+        static class PlayerProgress_SetLastArcadeFinishedLevel_Patch
+        {
+            public static bool Prefix()
+            {
+                if ( Main.enabled && Main.goToLevelWithoutSave
+                    && Array.Exists( Main.actualCampaignNames, name => string.Equals( name, GameState.Instance.campaignName, StringComparison.OrdinalIgnoreCase ) ) )
+                {
                     return false;
                 }
 

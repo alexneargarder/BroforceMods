@@ -119,6 +119,8 @@ namespace Utility_Mod
 
         public static bool loadedLevel = false;
 
+        public static bool goToLevelWithoutSave = false;
+
         public static bool TimeIsStopped => Time.timeScale == 0f;
 
         public static float levelStartedCounter = 0f;
@@ -3254,18 +3256,47 @@ namespace Utility_Mod
 
         public static void GoToLevel( int campaignIndex, int levelIndex, string customCampaignName = null, bool customCampaignIsPublished = false )
         {
+            bool isCustomCampaign = !string.IsNullOrEmpty( customCampaignName );
+
+            int saveSlot = -1;
+            WorldMapProgressSaveSlot[] saveSlots = PlayerProgress.Instance.saveSlots;
+            for ( int i = 0; i < saveSlots.Length; i++ )
+            {
+                if ( saveSlots[i] != null && !saveSlots[i].worldMapIsHardcoreCampaign )
+                {
+                    saveSlot = i;
+                    break;
+                }
+            }
+
+            if ( !isCustomCampaign && !Connect.IsOffline && saveSlot < 0 && !( HeroController.IsPlayerPlaying( 0 ) && GameState.Instance.currentWorldmapSave != null ) )
+            {
+                mod.Logger.Log( "Go to Level needs a campaign save to jump in an online game. Start or continue a campaign first." );
+                return;
+            }
+
             if ( !Main.settings.cameraShake )
             {
                 PlayerOptions.Instance.cameraShakeAmount = 0f;
             }
 
+            if ( !HeroController.IsPlayerPlaying( 0 ) || GameState.Instance.currentWorldmapSave == null )
+            {
+                // Setup save slot
+                if ( saveSlot >= 0 )
+                {
+                    PlayerProgress.currentWorldMapSaveSlot = saveSlot;
+                    GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[saveSlot];
+                }
+                else
+                {
+                    GameState.Instance.currentWorldmapSave = null;
+                }
+            }
+
             // Setup player 1 if they haven't yet joined (like if we're calling this function on the main menu
             if ( !HeroController.IsPlayerPlaying( 0 ) )
             {
-                // Setup save slot
-                PlayerProgress.currentWorldMapSaveSlot = 0;
-                GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[0];
-
                 int playerNumber = 0;
                 PID pid = PID.MyID;
                 string playerName = PlayerOptions.Instance.playerName;
@@ -3279,8 +3310,6 @@ namespace Utility_Mod
 
             LevelSelectionController.ResetLevelAndGameModeToDefault();
             GameState.Instance.ResetToDefault();
-
-            bool isCustomCampaign = !string.IsNullOrEmpty( customCampaignName );
 
             if ( isCustomCampaign )
             {
@@ -3296,6 +3325,7 @@ namespace Utility_Mod
 
                 LevelSelectionController.CurrentLevelNum = levelIndex;
                 GameState.Instance.returnToWorldMap = false;
+                goToLevelWithoutSave = false;
             }
             else
             {
@@ -3310,7 +3340,8 @@ namespace Utility_Mod
                     GameState.Instance.campaignName = actualCampaignNames[0];
                     LevelSelectionController.CurrentLevelNum = 0;
                 }
-                GameState.Instance.returnToWorldMap = true;
+                GameState.Instance.returnToWorldMap = GameState.Instance.currentWorldmapSave != null;
+                goToLevelWithoutSave = GameState.Instance.currentWorldmapSave == null;
             }
 
             GameState.Instance.loadMode = MapLoadMode.Campaign;
