@@ -2,7 +2,7 @@
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
 // Copyright (c) .NET Foundation. All rights reserved.
 // Licensed under the Apache License, Version 2.0. See License.txt in the project root for license information.
-// Modified from the original; see THIRD-PARTY-NOTICES.md.
+// Modified from the original.
 
 using System.Collections;
 using System.Collections.Generic;
@@ -12,7 +12,9 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
+using HarmonyLib;
 
 namespace System.Diagnostics
 {
@@ -24,12 +26,29 @@ namespace System.Diagnostics
         private static readonly FieldInfo InternalMethodNameField =
             typeof(StackFrame).GetField("internalMethodName", BindingFlags.Instance | BindingFlags.NonPublic);
 
+        private static readonly ConstructorInfo NativeFramesStackTraceConstructor = typeof(StackTrace).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic, null,
+            new[] { typeof(Exception), typeof(int), typeof(bool), typeof(bool) }, null);
+
+        private static readonly Dictionary<string, MethodBase> PatchedOriginals = new Dictionary<string, MethodBase>();
+
+        private static readonly Dictionary<Type, string> MonoTypeNames = new Dictionary<Type, string>
+        {
+            { typeof(void), "void" }, { typeof(bool), "bool" }, { typeof(char), "char" }, { typeof(sbyte), "sbyte" }, { typeof(byte), "byte" },
+            { typeof(short), "int16" }, { typeof(ushort), "uint16" }, { typeof(int), "int" }, { typeof(uint), "uint" }, { typeof(long), "long" },
+            { typeof(ulong), "ulong" }, { typeof(float), "single" }, { typeof(double), "double" }, { typeof(string), "string" },
+            { typeof(object), "object" }, { typeof(IntPtr), "intptr" }, { typeof(UIntPtr), "uintptr" }
+        };
+
         private static List<EnhancedStackFrame> GetFrames(Exception exception)
         {
             if (exception == null) return new List<EnhancedStackFrame>();
 
             const bool needFileInfo = true;
-            var stackTrace = new StackTrace(exception, needFileInfo);
+            // Mono's public constructor drops every frame without a method, a Harmony replacement's included.
+            var stackTrace = NativeFramesStackTraceConstructor != null
+                ? (StackTrace)NativeFramesStackTraceConstructor.Invoke(new object[] { exception, 0, needFileInfo, true })
+                : new StackTrace(exception, needFileInfo);
 
             return GetFrames(stackTrace);
         }
@@ -45,14 +64,28 @@ namespace System.Diagnostics
             {
                 var frame = stackFrames[i];
                 var method = frame.GetMethod();
-
-                // Mono returns a null method for (wrapper dynamic-method) frames; ShowInStackTrace would throw on it.
                 if (method == null)
                 {
-                    frames.Add(new EnhancedStackFrame(frame, GetEmittedMethodDisplayString(null, frame),
-                        frame.GetFileName(), frame.GetFileLineNumber(), frame.GetFileColumnNumber()));
-                    continue;
+                    var internalName = GetInternalMethodName(frame) ?? "";
+                    bool cached;
+                    lock (PatchedOriginals) cached = PatchedOriginals.TryGetValue(internalName, out method);
+                    if (!cached)
+                    {
+                        var match = Regex.Match(internalName,
+                            @"^\(wrapper dynamic-method\) MonoMod\.Utils\.DynamicMethodDefinition[.:](.+)_Patch\d+ ?\((.*)\)$");
+                        method = !match.Success ? null : Harmony.GetAllPatchedMethods().FirstOrDefault(m =>
+                        {
+                            if ((m.DeclaringType?.FullName + "." + m.Name).Replace("<>", "") != match.Groups[1].Value) return false;
+                            var types = m.GetParameters().Select(p => p.ParameterType);
+                            if (!m.IsStatic)
+                                types = new[] { AccessTools.IsStruct(m.DeclaringType) ? m.DeclaringType.MakeByRefType() : m.DeclaringType }.Concat(types);
+                            return string.Join(",", types.Select(MonoTypeName).ToArray()) == match.Groups[2].Value;
+                        });
+                        lock (PatchedOriginals) PatchedOriginals[internalName] = method;
+                    }
                 }
+
+                if (method == null) continue;
 
                 // Always show last stackFrame
                 if (!ShowInStackTrace(method) && i < stackFrames.Length - 1) continue;
@@ -60,13 +93,24 @@ namespace System.Diagnostics
                 var row = frame.GetFileLineNumber();
                 var column = frame.GetFileColumnNumber();
                 var methodInfo = IsEmitted(method)
-                    ? GetEmittedMethodDisplayString(method, frame)
+                    ? GetEmittedMethodDisplayString(method)
                     : GetMethodDisplayString(method);
                 var stackFrame = new EnhancedStackFrame(frame, methodInfo, fileName, row, column);
                 frames.Add(stackFrame);
             }
 
             return frames;
+
+            // Mono's own spelling of a parameter type in a wrapper frame's name.
+            string MonoTypeName(Type type)
+            {
+                if (type.IsByRef || type.IsPointer) return MonoTypeName(type.GetElementType()) + (type.IsByRef ? "&" : "*");
+                if (type.IsArray) return MonoTypeName(type.GetElementType()) + (type.GetArrayRank() > 1 ? "[" + type.GetArrayRank() + "]" : "[]");
+                if (type.IsGenericType && !type.IsGenericTypeDefinition)
+                    return MonoTypeName(type.GetGenericTypeDefinition()) + "<" +
+                           string.Join(", ", type.GetGenericArguments().Select(MonoTypeName).ToArray()) + ">";
+                return MonoTypeNames.TryGetValue(type, out var name) ? name : (type.FullName ?? type.Name).Replace('+', '/');
+            }
         }
 
         // Mono 2017.4 aborts natively inside GetMethodBody for Reflection.Emit methods, so
@@ -94,19 +138,12 @@ namespace System.Diagnostics
             }
         }
 
-        private static ResolvedMethod GetEmittedMethodDisplayString(MethodBase method, StackFrame frame)
+        private static ResolvedMethod GetEmittedMethodDisplayString(MethodBase method)
         {
-            if (method != null)
-                return new ResolvedMethod
-                {
-                    Name = method.Name,
-                    DeclaringType = method.DeclaringType
-                };
-
-            var internalName = GetInternalMethodName(frame);
             return new ResolvedMethod
             {
-                Name = string.IsNullOrEmpty(internalName) ? "<unknown method>" : internalName
+                Name = method.Name,
+                DeclaringType = method.DeclaringType
             };
         }
 
@@ -176,9 +213,14 @@ namespace System.Diagnostics
                 else
                 {
                     methodDisplayInfo.MethodBase = null;
+                    if (kind == GeneratedNameKind.McsLambdaMethod)
+                    {
+                        kind = GeneratedNameKind.None;
+                        subMethodName = null;
+                    }
                 }
 
-                methodDisplayInfo.IsLambda = kind == GeneratedNameKind.LambdaMethod;
+                methodDisplayInfo.IsLambda = kind == GeneratedNameKind.LambdaMethod || kind == GeneratedNameKind.McsLambdaMethod;
 
                 if (methodDisplayInfo.IsLambda && type != null)
                     if (methodName == ".cctor")
@@ -287,6 +329,12 @@ namespace System.Diagnostics
 
             methodName = generatedName.Substring(openBracketOffset + 1, closeBracketOffset - openBracketOffset - 1);
 
+            // mcs names a lambda in a closure class <>m__N and the class <Method>c__AnonStoreyN.
+            if (kind == GeneratedNameKind.McsLambdaMethod && methodName.Length == 0 && type != null &&
+                TryParseGeneratedName(type.Name, out var typeKind, out var typeOpen, out var typeClose) &&
+                typeKind == GeneratedNameKind.LambdaDisplayClass)
+                methodName = type.Name.Substring(typeOpen + 1, typeClose - typeOpen - 1);
+
             switch (kind)
             {
                 case GeneratedNameKind.LocalFunction:
@@ -305,6 +353,7 @@ namespace System.Diagnostics
                         break;
                     }
                 case GeneratedNameKind.LambdaMethod:
+                case GeneratedNameKind.McsLambdaMethod:
                     subMethodName = generatedName;
                     break;
 
@@ -493,6 +542,11 @@ namespace System.Diagnostics
                     if (c >= '1' && c <= '9' || c >= 'a' && c <= 'z') // Note '0' is not special.
                     {
                         kind = (GeneratedNameKind)c;
+                        var mcsOrdinal = closeBracketOffset + 4;
+                        if (kind == GeneratedNameKind.IteratorFinallyMethod && mcsOrdinal < name.Length &&
+                            string.CompareOrdinal(name, closeBracketOffset + 2, "__", 0, 2) == 0 &&
+                            name.Skip(mcsOrdinal).All(Uri.IsHexDigit))
+                            kind = GeneratedNameKind.McsLambdaMethod;
                         return true;
                     }
                 }
@@ -765,7 +819,10 @@ namespace System.Diagnostics
             BaseMethodWrapper = 'n',
             AsyncBuilderField = 't',
             DynamicCallSiteContainerType = 'o',
-            DynamicCallSiteField = 'p'
+            DynamicCallSiteField = 'p',
+
+            // mcs's <Method>m__N lambda, N in hex, which Roslyn's parse reads as IteratorFinallyMethod.
+            McsLambdaMethod = 'M'
         }
     }
 }

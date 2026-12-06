@@ -18,5 +18,5 @@
 ## Demystify
 
 - Never read the IL of a method from a Reflection.Emit module (`DynamicMethod`, `ModuleBuilder`/`AssemblyBuilder`, or an assembly with no file `Location`): Mono aborts natively in `GetMethodBody`.
-- Every file in `Demystify/` except `DemystifyPatcher` and `InteropHelper` is Ben.Demystifier code (Apache 2.0); the BepInEx.Debug (LGPL-3.0) and FPSCounter (Apache 2.0) ports are also third-party. A modified ported file carries the header `// Modified from the original; see THIRD-PARTY-NOTICES.md.` and is listed with its change in `_ModContent/THIRD-PARTY-NOTICES.md`.
+- Every file in `Demystify/` except `DemystifyPatcher` and `InteropHelper` is Ben.Demystifier code (Apache 2.0); the BepInEx.Debug (LGPL-3.0) and FPSCounter (Apache 2.0) ports are also third-party. A ported file changed from its original carries `// Modified from the original.` (a BepInEx.Debug one `// Modified from the original in <Month YYYY>.`) on the line after its copyright and license header lines, or as its first line when it has none; a newly ported BepInEx.Debug or FPSCounter file joins its upstream's file list in `_ModContent/THIRD-PARTY-NOTICES.md`.
 - Ported files are in the root `Makefile`'s `CLEANUP_EXCLUDE`; add a newly ported file there.

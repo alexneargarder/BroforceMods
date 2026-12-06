@@ -1,3 +1,4 @@
+// Modified from the original in September 2026.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;

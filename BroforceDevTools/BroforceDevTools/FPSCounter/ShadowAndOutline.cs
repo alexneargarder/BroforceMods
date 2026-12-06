@@ -1,4 +1,4 @@
-﻿// Modified from the original; see THIRD-PARTY-NOTICES.md.
+﻿// Modified from the original.
 using UnityEngine;
 
 namespace BroforceDevTools.FPSCounter

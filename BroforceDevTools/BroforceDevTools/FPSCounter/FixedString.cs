@@ -1,4 +1,5 @@
-﻿// Modified from the original; see THIRD-PARTY-NOTICES.md.
+﻿// Copyright (c) Gavin Pugh 2010 - Released under the zlib license: http://www.opensource.org/licenses/zlib-license.php
+// Modified from the original.
 using System;
 using System.Reflection;
 using System.Text;
