@@ -65,6 +65,8 @@ namespace Brostbuster
         [SaveableSetting]
         public static List<int> enabledVariants = new List<int>() { 0, 1, 2, 3 };
 
+        private static readonly List<Brostbuster> allBrostbusters = new List<Brostbuster>();
+
         #region General
         public override void PreloadAssets()
         {
@@ -185,6 +187,7 @@ namespace Brostbuster
             this.deduplicateVariants = true;
             this.useCustomMelee = true;
             base.Awake();
+            allBrostbusters.Add( this );
 
             protonLine1 = new GameObject( "ProtonLine1", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
             protonLine1.transform.parent = this.transform;
@@ -211,6 +214,12 @@ namespace Brostbuster
             this.trapPrefab = CustomGrenade.CreatePrefab<GhostTrap>();
 
             this.slimerPrefab = CustomProjectile.CreatePrefab<Slimer>();
+        }
+
+        protected override void OnDestroy()
+        {
+            allBrostbusters.Remove( this );
+            base.OnDestroy();
         }
 
         protected override void Update()
@@ -606,13 +615,14 @@ namespace Brostbuster
             }
 
             // Check for streams crossing
-            Brostbuster[] activeBros = FindObjectsOfType<Brostbuster>();
-            if ( activeBros.Length > 1 )
+            if ( allBrostbusters.Count > 1 )
             {
                 try
                 {
-                    foreach ( Brostbuster bro in activeBros )
+                    foreach ( Brostbuster bro in allBrostbusters )
                     {
+                        if ( !bro.gameObject.activeInHierarchy ) continue;
+
                         // Check both are firing and are around the same y level
                         if ( bro.fire && bro.playedBeamStartup && Tools.FastAbsWithinRange( base.Y - bro.Y, 10 ) )
                         {
