@@ -1,6 +1,6 @@
 # Unity Inspector Mod
 
-The game-side half of [unity-inspector-mcp](https://github.com/alexneargarder/unity-inspector-mcp): a TCP server (port setting `serverPort`) the Node.js MCP server connects to. The script-author contract is in [unity-inspector-mcp's root `AGENTS.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/AGENTS.md), which also indexes the per-tool reply contracts.
+The game-side half of [unity-inspector-mcp](https://github.com/alexneargarder/unity-inspector-mcp): a TCP server (port setting `serverPort`) the Node.js MCP server connects to. The script-author contract is in [unity-inspector-mcp's `scripts/csharp/README.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/scripts/csharp/README.md), and the reply fields a mod change must keep are in [its `.claude/rules/tool-behavior.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/.claude/rules/tool-behavior.md).
 
 Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `SpawnTrace`, the compiler patches), and `OnToggle` starts and stops the server instead of setting `enabled`.
 
