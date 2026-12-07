@@ -287,14 +287,14 @@ namespace Unity_Inspector_Mod
         }
 
         private const int PingMainThreadBudgetMs = 1000;
-        private const int MainThreadBudgetMs = 5000;
+        private const int GameStateBudgetMs = 5000;
 
         private object HandlePing( JObject parameters )
         {
             int? frame = null;
             try
             {
-                MainThreadDispatcher.EnqueueAndWait( () => { frame = Time.frameCount; }, PingMainThreadBudgetMs );
+                MainThreadDispatcher.EnqueueAndWaitProbe( () => { frame = Time.frameCount; }, PingMainThreadBudgetMs );
             }
             catch ( Exception )
             {
@@ -306,7 +306,7 @@ namespace Unity_Inspector_Mod
         private static object OnMainThread( Func<object> read )
         {
             object result = null;
-            MainThreadDispatcher.EnqueueAndWait( () => { result = read(); }, MainThreadBudgetMs );
+            MainThreadDispatcher.EnqueueAndWait( () => { result = read(); } );
             return result;
         }
 
@@ -468,7 +468,7 @@ namespace Unity_Inspector_Mod
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
                     result = ListEnemiesOnMainThread();
-                }, 5000 );
+                } );
 
                 return result;
             }
@@ -642,7 +642,7 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var result = CodeExecutor.Execute( code );
+                object result = CodeExecutor.Execute( code, ReadBool( parameters, "runToEnd" ) ?? false );
                 return result;
             }
             catch ( Exception ex ) when ( !MainThreadDispatcher.IsStall( ex ) )
@@ -983,7 +983,9 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                return OnMainThread( read );
+                object result = null;
+                MainThreadDispatcher.EnqueueAndWaitProbe( () => { result = read(); }, GameStateBudgetMs );
+                return result;
             }
             catch ( TimeoutException ex )
             {
@@ -1087,16 +1089,16 @@ namespace Unity_Inspector_Mod
                             targets = array.Select( t => t.ToString() ).ToArray();
                         }
 
-                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Start( targets, client ); }, 5000 );
+                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Start( targets, client ); } );
                         return result;
 
                     case "read":
                         long since = ReadLong( parameters, "since", long.MinValue, long.MaxValue ) ?? 0;
-                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Read( since ); }, 5000 );
+                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Read( since ); } );
                         return result;
 
                     case "stop":
-                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Stop(); }, 5000 );
+                        MainThreadDispatcher.EnqueueAndWait( () => { result = SpawnTrace.Stop(); } );
                         return result;
 
                     default:

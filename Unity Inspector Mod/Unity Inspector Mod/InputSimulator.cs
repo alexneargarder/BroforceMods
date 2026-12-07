@@ -352,11 +352,12 @@ namespace Unity_Inspector_Mod
             }
 
             bool finished;
-            if ( Lockstep.RunUntil( () => call.Done || call.Canceled, MaxPlanMs * 2, out finished ) && finished )
+            int rate = System.Math.Max( Lockstep.FrameRate, members.Max( m => m.Rate ) );
+            if ( Lockstep.RunUntil( () => call.Done || call.Canceled, MaxPlanMs * 2 / 1000 * rate, 0, out finished ) && finished )
             {
-                return new JObject { ["pending"] = true, ["planId"] = call.Id, ["remainingMs"] = 0 };
+                return new JObject { ["pending"] = true, ["planId"] = call.Id, ["started"] = true, ["remainingMs"] = 0 };
             }
-            return new JObject { ["pending"] = true, ["planId"] = call.Id, ["remainingMs"] = System.Math.Round( call.EstimatedMs ) };
+            return new JObject { ["pending"] = true, ["planId"] = call.Id, ["started"] = call.StartFrame >= 0, ["remainingMs"] = System.Math.Round( call.EstimatedMs ) };
         }
 
         private static string Prepare( Plan plan, int player )
@@ -439,7 +440,7 @@ namespace Unity_Inspector_Mod
                 {
                     double elapsed = plan.Rate > 0 && plan.StartFrame >= 0 ? ( driverFrame - plan.StartFrame ) * 1000.0 / plan.Rate : plan.Clock.Elapsed.TotalMilliseconds;
                     double remaining = System.Math.Max( 0, plan.EstimatedMs - elapsed );
-                    return new JObject { ["pending"] = true, ["planId"] = plan.Id, ["remainingMs"] = System.Math.Round( remaining ) };
+                    return new JObject { ["pending"] = true, ["planId"] = plan.Id, ["started"] = plan.StartFrame >= 0, ["remainingMs"] = System.Math.Round( remaining ) };
                 }
 
                 plans.Remove( plan.Id );

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using UnityEngine;
 
@@ -14,10 +16,13 @@ namespace Unity_Inspector_Mod
 
         private static readonly Stopwatch clock = Stopwatch.StartNew();
         private static long lastFrameMs = -1;
+        private static long lastDrainMs = -1;
         private static long actionStartedMs = -1;
         private static volatile string actionLabel;
         private static readonly object frameSignal = new object();
         private static int updatedFrame = -1;
+        internal static volatile int finishedFrame = -1;
+        internal static volatile string finishedScene;
 
         private const int StatePending = 0;
         private const int StateRunning = 1;
@@ -29,13 +34,15 @@ namespace Unity_Inspector_Mod
 
         public const int StopGraceMs = 2000;
         private const int CleanupGraceMs = 500;
+        public const int NoFrameLimitMs = 60000;
 
         // Windows gives the main thread 1MB of stack.
         public const int StackLimitBytes = 512 * 1024;
         private const int UnwindAllowanceBytes = 64 * 1024;
 
         private static volatile int stopState;
-        private static long armedAtMs;
+        internal static volatile bool stoppedOnClose;
+        private static long armedAtRunMs;
         private static long abortFirstRaisedMs;
         private static long abortRaisedMs;
         private static long abortRaisedStack;
@@ -45,12 +52,19 @@ namespace Unity_Inspector_Mod
         private static long runawayStack;
         private static long runawayRaisedMs;
 
+        private const uint ThreadQueryInformation = 0x0040;
+        private static IntPtr cpuThread;
+        private static string cpuStatPath;
+        internal static volatile bool cpuClock;
+        private static long lastCpuMs;
+
         private sealed class PendingAction
         {
             public int State;
             public volatile bool Completed;
             public Exception Error;
             public long StartedMs = -1;
+            public long StartedRunMs = -1;
         }
 
         public static MainThreadDispatcher Instance
@@ -80,11 +94,86 @@ namespace Unity_Inspector_Mod
         private void Awake()
         {
             mainThreadId = Thread.CurrentThread.ManagedThreadId;
+            StartCoroutine( TrackFrameEnds() );
+            try
+            {
+                if ( Environment.OSVersion.Platform == PlatformID.Win32NT )
+                {
+                    cpuThread = OpenThread( ThreadQueryInformation, false, GetCurrentThreadId() );
+                }
+                else
+                {
+                    string self = File.ReadAllText( "/proc/thread-self/stat" );
+                    cpuStatPath = "/proc/self/task/" + self.Substring( 0, self.IndexOf( ' ' ) ) + "/stat";
+                }
+                lastCpuMs = ReadCpuMs();
+                cpuClock = lastCpuMs > 0;
+            }
+            catch ( Exception )
+            {
+                cpuClock = false;
+            }
         }
 
-        private static long Now()
+        private static System.Collections.IEnumerator TrackFrameEnds()
+        {
+            WaitForEndOfFrame end = new WaitForEndOfFrame();
+            while ( true )
+            {
+                yield return end;
+                finishedFrame = Time.frameCount;
+                finishedScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            }
+        }
+
+        internal static long Now()
         {
             return clock.ElapsedMilliseconds;
+        }
+
+        [DllImport( "kernel32.dll" )]
+        private static extern uint GetCurrentThreadId();
+
+        [DllImport( "kernel32.dll" )]
+        private static extern IntPtr OpenThread( uint access, bool inherit, uint threadId );
+
+        [DllImport( "kernel32.dll" )]
+        private static extern bool GetThreadTimes( IntPtr thread, out long creation, out long exit, out long kernel, out long user );
+
+        private static long ReadCpuMs()
+        {
+            if ( cpuThread != IntPtr.Zero )
+            {
+                long creation, exit, kernel, user;
+                if ( !GetThreadTimes( cpuThread, out creation, out exit, out kernel, out user ) )
+                {
+                    throw new IOException( "GetThreadTimes failed" );
+                }
+                return ( kernel + user ) / 10000;
+            }
+
+            string stat = File.ReadAllText( cpuStatPath );
+            string[] fields = stat.Substring( stat.LastIndexOf( ')' ) + 2 ).Split( ' ' );
+            // utime and stime, fields 14 and 15, count USER_HZ ticks, which Linux fixes at 100 per second.
+            return ( long.Parse( fields[11] ) + long.Parse( fields[12] ) ) * 10;
+        }
+
+        internal static long RunClockMs()
+        {
+            if ( !cpuClock )
+            {
+                return Now();
+            }
+            try
+            {
+                long ms = ReadCpuMs();
+                Interlocked.Exchange( ref lastCpuMs, ms );
+                return ms;
+            }
+            catch ( Exception )
+            {
+                return Interlocked.Read( ref lastCpuMs );
+            }
         }
 
         public unsafe void Update()
@@ -120,6 +209,7 @@ namespace Unity_Inspector_Mod
             byte marker;
             stackTop = (long)&marker;
 
+            Interlocked.Exchange( ref lastDrainMs, Now() );
             Action[] batch;
             lock ( executionQueue )
             {
@@ -133,6 +223,7 @@ namespace Unity_Inspector_Mod
 
             foreach ( var action in batch )
             {
+                Interlocked.Exchange( ref lastDrainMs, Now() );
                 Interlocked.Exchange( ref actionStartedMs, Now() );
                 try
                 {
@@ -173,6 +264,22 @@ namespace Unity_Inspector_Mod
                     Monitor.Wait( executionQueue, timeoutMs );
                 }
             }
+        }
+
+        internal static int LatestFrame
+        {
+            get
+            {
+                lock ( frameSignal )
+                {
+                    return updatedFrame;
+                }
+            }
+        }
+
+        internal static bool NoFrameSince( long startMs )
+        {
+            return Now() - System.Math.Max( startMs, Interlocked.Read( ref lastFrameMs ) ) > NoFrameLimitMs;
         }
 
         internal static void WaitForFrameAfter( int frame, int timeoutMs )
@@ -220,18 +327,22 @@ namespace Unity_Inspector_Mod
             return ( ms / 1000.0 ).ToString( "0.#", System.Globalization.CultureInfo.InvariantCulture ) + "s";
         }
 
-        public static void EnqueueAndWait( Action action, int timeoutMs = 5000 )
+        public static void EnqueueAndWait( Action action )
         {
-            Wait( action, timeoutMs, -1, -1, null );
+            Wait( action, -1, -1, -1, null, true );
         }
 
-        public static void EnqueueAndWaitStoppable( Action action, int timeoutMs, int runBudgetMs, int ceilingMs,
-            string label )
+        public static void EnqueueAndWaitProbe( Action action, int timeoutMs )
         {
-            Wait( action, timeoutMs, runBudgetMs, ceilingMs, label );
+            Wait( action, timeoutMs, -1, -1, null, true );
         }
 
-        private static void Wait( Action action, int timeoutMs, int runBudgetMs, int ceilingMs, string label )
+        public static void EnqueueAndWaitStoppable( Action action, int runBudgetMs, int ceilingMs, string label, bool stopOnClose )
+        {
+            Wait( action, -1, runBudgetMs, ceilingMs, label, stopOnClose );
+        }
+
+        private static void Wait( Action action, int probeMs, int runBudgetMs, int ceilingMs, string label, bool stopOnClose )
         {
             if ( action == null )
             {
@@ -246,6 +357,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
+            bool stoppable = runBudgetMs >= 0;
             var pending = new PendingAction();
             long enqueuedMs = Now();
 
@@ -256,6 +368,10 @@ namespace Unity_Inspector_Mod
                     return;
                 }
 
+                if ( stoppable )
+                {
+                    Interlocked.Exchange( ref pending.StartedRunMs, RunClockMs() );
+                }
                 Interlocked.Exchange( ref pending.StartedMs, Now() );
                 if ( label != null )
                 {
@@ -281,20 +397,26 @@ namespace Unity_Inspector_Mod
 
             Enqueue( wrapper );
 
-            bool stoppable = runBudgetMs >= 0;
             bool started = false;
             int requestedSequence = -1;
-            long requestedAtMs = 0;
+            long requestedAtRunMs = 0;
 
             while ( !pending.Completed )
             {
                 long now = Now();
-                if ( !started && now - enqueuedMs > timeoutMs )
+                long startedAt = Interlocked.Read( ref pending.StartedMs );
+                started |= startedAt >= 0;
+                bool closed = false;
+                // A lockstep hold finishes no frame but still drains the queue.
+                long progressMs = System.Math.Max( enqueuedMs, System.Math.Max( Interlocked.Read( ref lastFrameMs ), Interlocked.Read( ref lastDrainMs ) ) );
+                if ( !started && ( probeMs >= 0
+                        ? now - enqueuedMs > probeMs
+                        : now - progressMs > NoFrameLimitMs || ( stopOnClose && ( closed = ClientHandler.ServingClosed() ) ) ) )
                 {
                     if ( Interlocked.CompareExchange( ref pending.State, StateAbandoned, StatePending ) == StatePending )
                     {
-                        var stall = Stall();
-                        throw new TimeoutException( $"Main thread action timed out after {timeoutMs}ms" +
+                        string stall = closed ? "the connection that sent it closed" : Stall();
+                        throw new TimeoutException( ( probeMs >= 0 ? $"Main thread action timed out after {probeMs}ms" : "Main thread action did not start" ) +
                                                     ( stall != null ? ": " + stall : "" ) );
                     }
 
@@ -303,41 +425,39 @@ namespace Unity_Inspector_Mod
 
                 if ( !stoppable )
                 {
-                    if ( started && now - enqueuedMs > timeoutMs * 2 )
+                    if ( startedAt >= 0 && ClientHandler.ServingClosed() )
                     {
                         throw new MainThreadActionRunningException(
-                            $"Main thread action started but has not finished after {timeoutMs * 2}ms - the main thread is not advancing" );
+                            $"Main thread action was still running after {Seconds( now - startedAt )} when the connection that sent it closed" );
                     }
                 }
-                else
+                else if ( startedAt >= 0 )
                 {
-                    long startedAt = Interlocked.Read( ref pending.StartedMs );
-                    if ( startedAt >= 0 )
-                    {
-                        started = true;
+                    started = true;
 
-                        int sequence = Thread.VolatileRead( ref armSequence );
-                        if ( stopState == StopArmed && sequence != requestedSequence &&
-                             now - Interlocked.Read( ref armedAtMs ) >= runBudgetMs &&
-                             Interlocked.CompareExchange( ref stopState, StopRequested, StopArmed ) == StopArmed )
+                    long ran = RunClockMs();
+                    int sequence = Thread.VolatileRead( ref armSequence );
+                    bool overBudget = ran - Interlocked.Read( ref armedAtRunMs ) >= runBudgetMs;
+                    if ( stopState == StopArmed && sequence != requestedSequence && ( overBudget || ( stopOnClose && ClientHandler.ServingClosed() ) ) )
+                    {
+                        stoppedOnClose = !overBudget;
+                        if ( Interlocked.CompareExchange( ref stopState, StopRequested, StopArmed ) == StopArmed )
                         {
                             requestedSequence = sequence;
-                            requestedAtMs = now;
+                            requestedAtRunMs = ran;
                         }
+                    }
 
-                        bool stopMissed = requestedSequence >= 0 && stopState == StopRequested &&
-                                          now - requestedAtMs >= StopGraceMs;
-                        if ( stopMissed || now - startedAt >= ceilingMs )
-                        {
-                            throw new MainThreadActionRunningException(
-                                "still running after " + Seconds( now - startedAt ) +
-                                ( stopMissed
-                                    ? ", and the stop requested at " + Seconds( runBudgetMs ) +
-                                      " did not reach it: it is inside a game, engine or library call, or " +
-                                      "a loop not compiled by the script system"
-                                    : "" ) +
-                                "; the game's main thread is held until it returns" );
-                        }
+                    bool stopMissed = requestedSequence >= 0 && stopState == StopRequested && ran - requestedAtRunMs >= StopGraceMs;
+                    if ( stopMissed || ran - Interlocked.Read( ref pending.StartedRunMs ) >= ceilingMs )
+                    {
+                        throw new MainThreadActionRunningException( "still running after " + Seconds( now - startedAt ) +
+                                                                    ( stopMissed
+                                                                        ? ", and the stop requested once it had run " + Seconds( runBudgetMs ) +
+                                                                          ( cpuClock ? " of CPU time" : "" ) +
+                                                                          " did not reach it: it is inside a game, engine or library call, or " +
+                                                                          "a loop not compiled by the script system"
+                                                                        : "" ) + "; the game's main thread is held until it returns" );
                     }
                 }
 
@@ -366,8 +486,9 @@ namespace Unity_Inspector_Mod
 
             bool finished = true;
             stoppableDepth++;
-            Interlocked.Exchange( ref armedAtMs, Now() );
+            Interlocked.Exchange( ref armedAtRunMs, RunClockMs() );
             Interlocked.Increment( ref armSequence );
+            stoppedOnClose = false;
             stopState = StopArmed;
             try
             {

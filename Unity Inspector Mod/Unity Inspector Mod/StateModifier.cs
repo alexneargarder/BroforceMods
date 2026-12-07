@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Threading;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using RocketLib.Collections;
@@ -15,12 +14,9 @@ namespace Unity_Inspector_Mod
 {
     public static class StateModifier
     {
-        private const int NextFrameWaitMs = 1000;
-
         private sealed class ModifyOutcome
         {
             public object Failure;
-            public int MainThreadId;
             public Component Component;
             public JObject Reply;
             public readonly List<string> Modified = new List<string>();
@@ -40,14 +36,14 @@ namespace Unity_Inspector_Mod
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
                     outcome = ModifyComponentOnMainThread( gameObjectPath, instanceId, componentType, properties );
-                }, 5000 );
+                } );
 
                 if ( outcome.Failure != null )
                 {
                     return outcome.Failure;
                 }
 
-                if ( outcome.ReadBack.Count > 0 && outcome.MainThreadId != System.Threading.Thread.CurrentThread.ManagedThreadId )
+                if ( outcome.ReadBack.Count > 0 && !MainThreadDispatcher.OnMainThread )
                 {
                     List<object> reverted = CheckNextFrame( outcome );
                     outcome.Reply["nextFrameChecked"] = reverted != null;
@@ -68,7 +64,7 @@ namespace Unity_Inspector_Mod
 
         private static ModifyOutcome ModifyComponentOnMainThread( string gameObjectPath, int? instanceId, string componentType, JObject properties )
         {
-            var outcome = new ModifyOutcome { MainThreadId = System.Threading.Thread.CurrentThread.ManagedThreadId };
+            ModifyOutcome outcome = new ModifyOutcome();
 
             if ( properties == null || properties.Count == 0 )
             {
@@ -175,7 +171,7 @@ namespace Unity_Inspector_Mod
             {
                 if ( Lockstep.RunFrames( 1 ) )
                 {
-                    MainThreadDispatcher.EnqueueAndWait( () => { reverted = FindReverted( outcome.Component, outcome.ReadBack ); }, NextFrameWaitMs );
+                    MainThreadDispatcher.EnqueueAndWait( () => { reverted = FindReverted( outcome.Component, outcome.ReadBack ); } );
                     return reverted;
                 }
 
@@ -186,14 +182,20 @@ namespace Unity_Inspector_Mod
                         reverted = found;
                         done.Set();
                     } ) );
-                }, NextFrameWaitMs );
+                } );
             }
             catch ( Exception )
             {
                 return null;
             }
 
-            return done.WaitOne( NextFrameWaitMs ) ? reverted : null;
+            bool read = false;
+            long readWaitMs = MainThreadDispatcher.Now();
+            while ( !read && !MainThreadDispatcher.NoFrameSince( readWaitMs ) && !ClientHandler.ServingClosed() )
+            {
+                read = done.WaitOne( 100 );
+            }
+            return read ? reverted : null;
         }
 
         private static System.Collections.IEnumerator ReadAfterNextFrame( Component component, Dictionary<string, object> written, Action<List<object>> report )
@@ -919,7 +921,7 @@ namespace Unity_Inspector_Mod
                 }
 
                 object result = null;
-                MainThreadDispatcher.EnqueueAndWait( () => { result = TeleportOnMainThread( x, y, z, playerNum ); }, 5000 );
+                MainThreadDispatcher.EnqueueAndWait( () => { result = TeleportOnMainThread( x, y, z, playerNum ); } );
                 return result;
             }
             catch ( Exception ex ) when ( !MainThreadDispatcher.IsStall( ex ) )
@@ -1050,7 +1052,7 @@ namespace Unity_Inspector_Mod
                 }
 
                 object result = null;
-                MainThreadDispatcher.EnqueueAndWait( () => { result = SetPlayerHealthOnMainThread( health, playerNum ); }, 5000 );
+                MainThreadDispatcher.EnqueueAndWait( () => { result = SetPlayerHealthOnMainThread( health, playerNum ); } );
                 return result;
             }
             catch ( Exception ex ) when ( !MainThreadDispatcher.IsStall( ex ) )
@@ -1252,7 +1254,7 @@ namespace Unity_Inspector_Mod
                     {
                         setting.Write( previous );
                     }
-                }, 5000 );
+                } );
 
                 if ( !ignoreSuppression )
                 {
@@ -1841,20 +1843,32 @@ namespace Unity_Inspector_Mod
                     {
                         reply["gameTimeEffect"] = effect;
                     }
-                }, 5000 );
+                } );
 
                 float settled = expected;
-                var watch = System.Diagnostics.Stopwatch.StartNew();
                 // TimeController and HeroController rewrite timeScale in their own Update, which can run before or after the write's frame.
                 bool readBack = false;
-                if ( Lockstep.RunFrames( SpeedSettleFrames ) )
+                if ( MainThreadDispatcher.OnMainThread )
                 {
-                    MainThreadDispatcher.EnqueueAndWait( () => { settled = Time.timeScale; }, 2000 );
+                    settled = Time.timeScale;
+                    readBack = true;
+                }
+                else if ( Lockstep.RunFrames( SpeedSettleFrames ) )
+                {
+                    MainThreadDispatcher.EnqueueAndWait( () => { settled = Time.timeScale; } );
                     readBack = true;
                 }
                 int previousFrame = -1;
-                while ( !readBack && watch.ElapsedMilliseconds < SpeedSettleMs )
+                bool stalled = false;
+                long settleWaitMs = MainThreadDispatcher.Now();
+                while ( !readBack )
                 {
+                    stalled = MainThreadDispatcher.NoFrameSince( settleWaitMs );
+                    if ( stalled || ClientHandler.ServingClosed() )
+                    {
+                        break;
+                    }
+
                     int frame = 0;
                     try
                     {
@@ -1862,7 +1876,7 @@ namespace Unity_Inspector_Mod
                         {
                             frame = Time.frameCount;
                             settled = Time.timeScale;
-                        }, 2000 );
+                        } );
                     }
                     catch ( TimeoutException )
                     {
@@ -1872,7 +1886,7 @@ namespace Unity_Inspector_Mod
                     if ( !readBack && frame == previousFrame )
                     {
                         // A lockstep hold runs queued actions with no frame between them.
-                        MainThreadDispatcher.WaitForFrameAfter( frame, (int)System.Math.Max( 0, SpeedSettleMs - watch.ElapsedMilliseconds ) );
+                        MainThreadDispatcher.WaitForFrameAfter( frame, 1000 );
                     }
                     previousFrame = frame;
                 }
@@ -1882,7 +1896,7 @@ namespace Unity_Inspector_Mod
                 {
                     reply["success"] = false;
                     reply["mainThreadAnswered"] = false;
-                    reply["error"] = $"timeScale was written, but no later frame ran within {SpeedSettleMs}ms to read it back - the main thread is busy";
+                    reply["error"] = "timeScale was written, but no later frame ran to read it back" + ( stalled ? ": " + MainThreadDispatcher.Stall() : "" );
                 }
                 else if ( settled != expected )
                 {
@@ -1900,7 +1914,6 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        public const int SpeedSettleMs = 1000;
         public const int SpeedSettleFrames = 2;
 
         private static FieldInfo TimescaleWhenPausedField()
@@ -2102,7 +2115,7 @@ namespace Unity_Inspector_Mod
                         GameState.Instance.sessionID = Connect.GetIncrementedSessionID().AsByte;
 
                         GameModeController.LoadNextScene( GameState.Instance );
-                    }, 3000 );
+                    } );
                 }
                 catch ( Exception ex )
                 {
@@ -2151,12 +2164,13 @@ namespace Unity_Inspector_Mod
             }
 
             string campaign = CampaignNames[campaignIndex];
-            string pending = AwaitLevelInPlay( () => LevelPending( fromMap, campaign, levelIndex ), reply );
+            string waited;
+            string pending = AwaitLevelInPlay( () => LevelPending( fromMap, campaign, levelIndex ), reply, out waited );
 
             if ( pending != null )
             {
                 reply["success"] = false;
-                reply["error"] = $"{campaign} level {levelIndex + 1} was requested but was not in play after {LevelArrivalBudgetMs / 1000}s: {pending}";
+                reply["error"] = $"{campaign} level {levelIndex + 1} was requested but was not in play {waited}: {pending}";
                 reply["reason"] = "not-loaded";
                 reply.Remove( "message" );
                 return reply;
@@ -2167,11 +2181,22 @@ namespace Unity_Inspector_Mod
         }
 
         public const int LevelArrivalBudgetMs = 60000;
+        public const int LevelArrivalFrames = LevelArrivalBudgetMs / 1000 * Lockstep.FrameRate;
         public const int LevelArrivalCheckMs = 1000;
 
-        private static string AwaitLevelInPlay( Func<string> pending, JObject reply )
+        private static string AwaitLevelInPlay( Func<string> pending, JObject reply, out string waited )
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
+            int startFrame = MainThreadDispatcher.LatestFrame;
+            Func<string> span = () => $"after {System.Math.Round( watch.Elapsed.TotalSeconds )}s and {MainThreadDispatcher.LatestFrame - startFrame} frames";
+            waited = null;
+            if ( MainThreadDispatcher.OnMainThread )
+            {
+                waited = "yet";
+                reply["loaded"] = false;
+                reply["scene"] = SceneManager.GetActiveScene().name;
+                return "a level loads only as frames pass, and this command was called on the main thread, where no frame passes until the call returns";
+            }
             string last = "the main thread never answered";
             bool answered = false;
 
@@ -2185,7 +2210,7 @@ namespace Unity_Inspector_Mod
                     seenPause = PauseController.pauseStatus;
                     seenScene = SceneManager.GetActiveScene().name;
                     return seen == null;
-                }, LevelArrivalBudgetMs, out arrived ) )
+                }, LevelArrivalFrames, LevelArrivalBudgetMs, out arrived ) )
             {
                 if ( arrived || seen == null )
                 {
@@ -2201,10 +2226,12 @@ namespace Unity_Inspector_Mod
                 }
                 reply["loaded"] = false;
                 reply["scene"] = seenScene;
+                waited = span();
                 return seen;
             }
 
             int checkedFrame = -1;
+            long arrivalWaitMs = MainThreadDispatcher.Now();
             while ( true )
             {
                 string observed = null;
@@ -2217,7 +2244,7 @@ namespace Unity_Inspector_Mod
                         frame = Time.frameCount;
                         observed = pending();
                         pause = PauseController.pauseStatus;
-                    }, LevelArrivalCheckMs );
+                    } );
                     answered = true;
                     if ( observed == null )
                     {
@@ -2243,16 +2270,18 @@ namespace Unity_Inspector_Mod
                     answered = false;
                     last = "the main thread was busy, as it is while a scene loads";
                 }
-                catch ( MainThreadDispatcher.MainThreadActionRunningException )
-                {
-                    answered = false;
-                    last = "the main thread is not advancing";
-                }
 
-                if ( watch.ElapsedMilliseconds >= LevelArrivalBudgetMs )
+                bool stalled = MainThreadDispatcher.NoFrameSince( arrivalWaitMs );
+                bool exhausted = watch.ElapsedMilliseconds >= LevelArrivalBudgetMs && MainThreadDispatcher.LatestFrame - startFrame >= LevelArrivalFrames;
+                if ( stalled || exhausted || ClientHandler.ServingClosed() )
                 {
+                    if ( stalled )
+                    {
+                        last = MainThreadDispatcher.Stall() ?? last;
+                    }
+                    waited = span();
                     reply["loaded"] = false;
-                    reply["scene"] = SceneManager.GetActiveScene().name;
+                    reply["scene"] = MainThreadDispatcher.finishedScene;
                     if ( !answered )
                     {
                         reply["mainThreadAnswered"] = false;
@@ -2524,7 +2553,7 @@ namespace Unity_Inspector_Mod
                     {
                         swap();
                     }
-                }, 5000 );
+                } );
 
                 JObject reply = JObject.FromObject( result );
                 if ( ignoredUnlocks != null )
@@ -2537,12 +2566,22 @@ namespace Unity_Inspector_Mod
                     return reply;
                 }
 
-                string within = $"{SwapConfirmFrames} frames";
-                if ( !Lockstep.RunFrames( SwapConfirmFrames ) )
+                int confirmed = SwapConfirmFrames;
+                if ( MainThreadDispatcher.OnMainThread )
                 {
-                    Thread.Sleep( SwapConfirmDelayMs );
-                    within = $"{SwapConfirmDelayMs}ms";
+                    confirmed = 0;
                 }
+                else if ( !Lockstep.RunFrames( SwapConfirmFrames ) )
+                {
+                    int start = MainThreadDispatcher.LatestFrame;
+                    long confirmWaitMs = MainThreadDispatcher.Now();
+                    while ( ( confirmed = MainThreadDispatcher.LatestFrame - start ) < SwapConfirmFrames && !MainThreadDispatcher.NoFrameSince( confirmWaitMs ) &&
+                            !ClientHandler.ServingClosed() )
+                    {
+                        MainThreadDispatcher.WaitForFrameAfter( start + confirmed, 1000 );
+                    }
+                }
+                string within = $"{confirmed} frames";
 
                 string undone = null;
                 string currentBro = null;
@@ -2584,7 +2623,7 @@ namespace Unity_Inspector_Mod
                     {
                         undone = "the swapped-in bro died";
                     }
-                }, SwapConfirmBudgetMs );
+                } );
 
                 if ( undone != null )
                 {
@@ -2603,9 +2642,7 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        public const int SwapConfirmDelayMs = 500;
         public const int SwapConfirmFrames = 15;
-        public const int SwapConfirmBudgetMs = 2000;
 
         private static string BroErrorReason( Exception ex )
         {
@@ -2741,7 +2778,7 @@ namespace Unity_Inspector_Mod
                     }
 
                     result = reply;
-                }, 5000 );
+                } );
 
                 return result;
             }
@@ -2808,7 +2845,7 @@ namespace Unity_Inspector_Mod
                         allExpendabros = expendabros.ToArray(),
                         allUnfinished = unfinished.ToArray()
                     };
-                }, 5000 );
+                } );
 
                 return result;
             }
@@ -2875,7 +2912,7 @@ namespace Unity_Inspector_Mod
                         success = true,
                         scene = sceneName
                     } );
-                }, 5000 );
+                } );
 
                 JObject reply = result as JObject;
                 if ( reply == null )
@@ -2883,11 +2920,12 @@ namespace Unity_Inspector_Mod
                     return result;
                 }
 
-                string pending = AwaitLevelInPlay( () => LevelPending( fromMap, null, 0 ), reply );
+                string waited;
+                string pending = AwaitLevelInPlay( () => LevelPending( fromMap, null, 0 ), reply, out waited );
                 if ( pending != null )
                 {
                     reply["success"] = false;
-                    reply["error"] = $"The restart was requested but the level was not in play again after {LevelArrivalBudgetMs / 1000}s: {pending}";
+                    reply["error"] = $"The restart was requested but the level was not in play again {waited}: {pending}";
                     reply["reason"] = "not-loaded";
                 }
 

@@ -60,7 +60,6 @@ namespace Unity_Inspector_Mod
             public int DestroyedComponents;
         }
 
-        private const int StartBudgetMs = 10000;
         private const int UserCodeBudgetMs = 15000;
         private const int CeilingMs = 45000;
 
@@ -84,7 +83,7 @@ namespace Unity_Inspector_Mod
                     {
                         phase = null;
                     }
-                }, StartBudgetMs, UserCodeBudgetMs, CeilingMs, what );
+                }, UserCodeBudgetMs, CeilingMs, what, true );
                 return reply;
             }
             catch ( TimeoutException ex )
@@ -350,8 +349,9 @@ namespace Unity_Inspector_Mod
 
                 if ( !finished )
                 {
-                    teardown.Warnings.Add( "Unload() was stopped: it was still running after " +
-                                           UserCodeBudgetMs / 1000 + "s" );
+                    teardown.Warnings.Add( "Unload() was stopped: " + ( MainThreadDispatcher.stoppedOnClose
+                        ? "the connection that asked for it closed"
+                        : "it was still running after " + UserCodeBudgetMs / 1000 + "s" + ( MainThreadDispatcher.cpuClock ? " of CPU time" : "" ) ) );
                 }
                 else if ( unloadError != null )
                 {
@@ -503,8 +503,8 @@ namespace Unity_Inspector_Mod
                     success = false,
                     loaded = true,
                     scriptName = name,
-                    error = "Main() was stopped: it was still running after " + UserCodeBudgetMs / 1000 +
-                            "s, so it was ended at its next loop iteration or method call." + StaysLoaded,
+                    error = "Main() was stopped: it was still running after " + UserCodeBudgetMs / 1000 + "s" + ( MainThreadDispatcher.cpuClock ? " of CPU time" : "" ) +
+                            ", so it was ended at its next loop iteration or method call." + StaysLoaded,
                     output
                 }, warnings );
             }

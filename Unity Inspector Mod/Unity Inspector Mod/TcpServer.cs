@@ -14,7 +14,7 @@ namespace Unity_Inspector_Mod
 {
     public class TcpServer
     {
-        internal const int Protocol = 1;
+        internal const int Protocol = 2;
         private const int MaxAwaitingHello = 16;
 
         private Socket listener;
@@ -294,20 +294,17 @@ namespace Unity_Inspector_Mod
 
             SpawnTrace.ReleaseOwner( client );
             InputSimulator.ReleaseOwner( client );
-            Lockstep.ReleaseOwner( client );
         }
 
         internal string ProcessMessage( string message, ClientHandler client )
         {
             Lockstep.Touch( client );
-            Lockstep.Serve( client );
             try
             {
                 return messageHandler.HandleMessage( message, client );
             }
             finally
             {
-                Lockstep.Serve( null );
                 Lockstep.Touch( client );
             }
         }
@@ -317,6 +314,7 @@ namespace Unity_Inspector_Mod
     {
         private const int HelloTimeoutMs = 5000;
         private const int HelloMaxChars = 4096;
+        private const int ProgressMs = 2000;
         private const int HelloWaiting = 0;
         private const int HelloDone = 1;
         private const int HelloTimedOut = 2;
@@ -332,6 +330,10 @@ namespace Unity_Inspector_Mod
         private readonly StreamWriter writer;
         private volatile bool isConnected;
         private int helloState = HelloWaiting;
+        private readonly object writeLock = new object();
+        private object unanswered;
+
+        [ThreadStatic] internal static ClientHandler serving;
 
         public string Remote => remote;
         public bool Connected => isConnected;
@@ -357,6 +359,7 @@ namespace Unity_Inspector_Mod
 
         private void ReceiveMessages()
         {
+            serving = this;
             bool accepted;
             try
             {
@@ -381,15 +384,70 @@ namespace Unity_Inspector_Mod
                     string message = reader.ReadLine();
                     if ( message != null )
                     {
-                        string response = server.ProcessMessage( message, this );
-
+                        object request = new object();
+                        Timer progress = null;
+                        JToken id = null;
                         try
                         {
-                            writer.WriteLine( AsciiOnly( response ) );
+                            id = MessageHandler.ParseRequest( message )["id"];
                         }
-                        catch ( Exception ex ) when ( ex is IOException || ex is ObjectDisposedException )
+                        catch ( Exception )
                         {
-                            break;
+                        }
+                        if ( id != null && id.Type != JTokenType.Null )
+                        {
+                            string echoed = id.ToString();
+                            lock ( writeLock )
+                            {
+                                unanswered = request;
+                            }
+                            progress = new Timer( _ =>
+                            {
+                                string line = new JObject
+                                {
+                                    ["id"] = echoed,
+                                    ["progress"] = new JObject
+                                        { ["cpuMs"] = MainThreadDispatcher.RunClockMs(), ["frame"] = Lockstep.Held ? Lockstep.heldFrame : MainThreadDispatcher.finishedFrame }
+                                }.ToString( Formatting.None );
+                                try
+                                {
+                                    lock ( writeLock )
+                                    {
+                                        if ( unanswered == request )
+                                        {
+                                            writer.WriteLine( AsciiOnly( line ) );
+                                        }
+                                    }
+                                }
+                                catch ( Exception ex ) when ( ex is IOException || ex is ObjectDisposedException )
+                                {
+                                }
+                            }, null, ProgressMs, ProgressMs );
+                        }
+                        try
+                        {
+                            string response = server.ProcessMessage( message, this );
+
+                            try
+                            {
+                                lock ( writeLock )
+                                {
+                                    unanswered = null;
+                                    writer.WriteLine( AsciiOnly( response ) );
+                                }
+                            }
+                            catch ( Exception ex ) when ( ex is IOException || ex is ObjectDisposedException )
+                            {
+                                break;
+                            }
+                        }
+                        finally
+                        {
+                            lock ( writeLock )
+                            {
+                                unanswered = null;
+                            }
+                            progress?.Dispose();
                         }
                     }
                     else
@@ -598,7 +656,10 @@ namespace Unity_Inspector_Mod
         {
             try
             {
-                writer.WriteLine( AsciiOnly( reply.ToString( Formatting.None ) ) );
+                lock ( writeLock )
+                {
+                    writer.WriteLine( AsciiOnly( reply.ToString( Formatting.None ) ) );
+                }
                 return true;
             }
             catch ( Exception ex )
@@ -609,6 +670,30 @@ namespace Unity_Inspector_Mod
                 }
                 return false;
             }
+        }
+
+        // A receive thread inside a request reads nothing, so its peer's close shows only to this poll
+        internal static bool ServingClosed()
+        {
+            ClientHandler client = serving;
+            if ( client == null )
+            {
+                return false;
+            }
+            bool closed;
+            try
+            {
+                closed = client.socket.Poll( 0, SelectMode.SelectRead ) && client.socket.Available == 0;
+            }
+            catch ( Exception ex ) when ( ex is SocketException || ex is ObjectDisposedException )
+            {
+                closed = true;
+            }
+            if ( closed )
+            {
+                client.Disconnect();
+            }
+            return !client.isConnected;
         }
 
         public void Disconnect()

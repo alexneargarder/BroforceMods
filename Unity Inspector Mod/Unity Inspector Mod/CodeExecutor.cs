@@ -206,7 +206,6 @@ namespace Unity_Inspector_Mod
             return false;
         }
 
-        private const int MainThreadBudgetMs = 9000;
         private const int RunBudgetMs = 9000;
         private const int CeilingMs = 18000;
 
@@ -480,21 +479,19 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        public static object Execute( string code )
+        public static object Execute( string code, bool runToEnd )
         {
             object reply = null;
             try
             {
-                MainThreadDispatcher.EnqueueAndWaitStoppable( () => reply = ExecuteOnMainThread( code ),
-                    MainThreadBudgetMs, RunBudgetMs, CeilingMs, "an execute_code call" );
+                MainThreadDispatcher.EnqueueAndWaitStoppable( () => reply = ExecuteOnMainThread( code ), RunBudgetMs, CeilingMs, "an execute_code call", !runToEnd );
                 return reply;
             }
             catch ( TimeoutException tex )
             {
                 Main.Log( $"Code execution did not start: {tex.Message}" );
-                throw new TimeoutException( "The game's main thread did not pick the code up within " + MainThreadBudgetMs / 1000 +
-                                            "s (" + tex.Message + "). The code did not run, and can be sent again once the main " +
-                                            "thread is free." );
+                throw new TimeoutException( "The game's main thread did not pick the code up (" + tex.Message +
+                                            "). The code did not run, and can be sent again once the main thread is free." );
             }
             catch ( MainThreadDispatcher.MainThreadActionRunningException rex )
             {
@@ -763,8 +760,8 @@ namespace Unity_Inspector_Mod
 
         private static object Stopped( Attempt attempt )
         {
-            string error = "Stopped: the code was still running after " + RunBudgetMs / 1000 +
-                           "s, so it was ended at its next loop iteration or method call. What it changed before that stays changed.";
+            string error = "Stopped: the code was still running after " + RunBudgetMs / 1000 + "s" + ( MainThreadDispatcher.cpuClock ? " of CPU time" : "" ) +
+                           ", so it was ended at its next loop iteration or method call. What it changed before that stays changed.";
 
             StatementInfo info = null;
             if ( attempt != null && attempt.Statements != null &&

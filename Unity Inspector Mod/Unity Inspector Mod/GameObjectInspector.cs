@@ -1184,7 +1184,7 @@ namespace Unity_Inspector_Mod
 
         public static object QueryGameObjects( string namePattern, string componentType, bool includeInactive, int maxResults )
         {
-            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            long scanStartMs = MainThreadDispatcher.RunClockMs();
 
             GameObject[] allObjects;
 
@@ -1217,7 +1217,7 @@ namespace Unity_Inspector_Mod
 
             for ( int i = 0; i < allObjects.Length; i++ )
             {
-                if ( ( i & 63 ) == 0 && stopwatch.ElapsedMilliseconds > ScanBudgetMs )
+                if ( ( i & 63 ) == 0 && MainThreadDispatcher.RunClockMs() - scanStartMs > ScanBudgetMs )
                 {
                     scanTruncated = true;
                     break;

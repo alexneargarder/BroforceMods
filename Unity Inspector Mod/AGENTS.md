@@ -8,16 +8,20 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 
 - UMM activates a loaded mod through `OnToggle(true)`, which starts the server when `autoStartServer` is on; `Load` starts nothing.
 - A connection is served one request per line, each read, run and answered in turn, after a token hello.
+- Only `ClientHandler.ServingClosed()` notices a client's close during a request, so a wait that ends on that close polls it on every pass. A started stoppable action's wait polls it only while `RunStoppable` has user code armed: a close during the compile or install around it is acted on once user code next runs, or never.
 - The hello's 5s deadline is a `System.Threading.Timer` that shuts the socket down: `ReceiveTimeout` is no deadline on this Mono.
 - Replies go out ASCII-only (`AsciiOnly`): Mono's `StreamWriter` encodes each 1024-character block separately and would split a surrogate pair.
+- Every write to a connection takes its `writeLock`. While a request with an id is unanswered, a timer writes `{"id":<id as the reply echoes it>,"progress":{"cpuMs":<RunClockMs>,"frame":<the held frame under lockstep, else finishedFrame>}}` 2s after the read and every 2s after; the MCP server's timeouts read these lines, so keep the format, and clear `unanswered` under the lock in the same hold as the reply write so no line follows it.
 - Timed-out and canceled commands drop their socket before the reply, so a write to a gone client and a client-reset read end the connection with nothing logged; a receive, hello-read or reply failure logs only while `isConnected` is set.
 - The token rotates on every `TcpServer.Start`. `Start` binds, writes `unity-inspector-<port>.token`, then listens, all under `StartLock` on a `.lock` file beside it, since Mono binds with `SO_REUSEADDR` and two games could both bind; a failed bind writes nothing, and `Stop` deletes only a file its server wrote.
 - The token file is 0600 from creation: a 077 `umask` on Unix and macOS; under wine, `CreateFileW` with descriptor `O:OWD:P(A;;FRFW;;;OW)`, which wine maps to 0600.
 
 ## Main thread
 
-- `MainThreadDispatcher`'s GameObject is tagged `Unpausable`: the game's pause deactivates every other object, and its `Update` and lockstep's hold alone drain the queue. Time everything with `Stopwatch`.
-- An `EnqueueAndWait` that timed out means the action did not run and never will; an action that started is waited out one more budget, then throws `MainThreadActionRunningException`.
+- `MainThreadDispatcher`'s GameObject is tagged `Unpausable`: the game's pause deactivates every other object, and its `Update` and lockstep's hold alone drain the queue. Time every wall-time wait with `Stopwatch`.
+- An `EnqueueAndWait` waits for its action to start until `NoFrameLimitMs` passes with no finished frame and no queue drain since it was queued, or until its connection closes, then abandons it, so it never runs; an `EnqueueAndWaitStoppable` call with `stopOnClose` false (`runToEnd`) is not abandoned on close. Only the probes, `ping` and `game_state`'s read, use `EnqueueAndWaitProbe`'s wall bound. A started action is waited out until it returns; an `EnqueueAndWait` one also until its connection closes, and a stoppable one until its CPU ceiling or stop grace runs out, each throwing `MainThreadActionRunningException`.
+- A bound counts what it exists to catch: runaway user code and `query_gameobjects`' scan in the main thread's CPU time (`RunClockMs`); a game state that never comes, and an observation window, in frames. Wall time bounds only what neither CPU time nor frames can measure.
+- On the main thread no frame passes until the call returns, so a frame wait there never waits: a confirmation reads once at once, and a command that needs frames to complete fails at once, saying so.
 - A stop requested by `EnqueueAndWaitStoppable` lands at `StopPoint()`, which compiled user code calls before every backward branch and at every method entry. It aborts the main thread from the main thread itself and `RunStoppable` resets the abort; never abort the main thread from another thread.
 - UMM's `Logger` is unsynchronized: log through `Main.Log`, which queues off-main-thread lines for `MainThreadDispatcher.Update` to drain in order.
 
@@ -32,7 +36,7 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 ## Lockstep
 
 - While lockstep steps (`Lockstep.cs`), the game holds at the end of a frame and no queued action runs mid-frame; only the connection that began it may run frames.
-- A command that waits on frames counts them through `Lockstep.RunFrames` or `Lockstep.RunUntil`, which return false with lockstep off or on the main thread, where it waits in real time, and is listed in `MessageHandler.frameCommands`.
+- A command that waits on frames counts them through `Lockstep.RunFrames` or `Lockstep.RunUntil`, which return false with lockstep off or on the main thread, and is listed in `MessageHandler.frameCommands`.
 - A coroutine started during the hold resumes only after the next advance: do end-of-frame work in the hold itself when `Lockstep.Held` reads true, as `take_screenshot` does.
 
 ## Inspection and state
@@ -92,4 +96,5 @@ Script teardown unpatches per method by owner, never `UnpatchAll`, which reads t
 - `as declarations` is offered only when the input starts with `using`, a type-declaration keyword or modifier, or `[`: an unwrapped fallback would hoist an ordinary statement's locals into the session.
 - A compiler internal failure tears the Evaluator down; it is rebuilt then, after a declarations compile that declared a generic method or class or was refused, and before any compile that could reach an unloaded script's types through input naming them or a recorded `using`. A rebuild re-imports `LatestEvalTypes()` and replays the session's `using`s, dropping an alias that no longer compiles for good and leaving out any other until a rebuild where it compiles again; a loading script that declares its names forces one.
 - At the start of a `Single` scene load, `RebuildIfDue` rebuilds the Evaluator once a script unload or a replaced declaration has happened since its last build, dropping its import of each unloaded script assembly and each replaced declaration; the assemblies themselves stay loaded. A load started from `execute_code`'s code or a script's `Main` or `Unload` skips it, leaving it to the next load. Call `RebuildIfDue` nowhere else.
-- The whole call is one `EnqueueAndWaitStoppable` action, given up before the MCP server's `execute_code` timeout so the mod reports first.
+- The whole call is one `EnqueueAndWaitStoppable` action; the MCP server's `execute_code` timeouts mirror its run budget and ceiling, so change them together.
+- `runToEnd: true` exempts a call from the stop on its connection's close, `Unload()`s it runs included.

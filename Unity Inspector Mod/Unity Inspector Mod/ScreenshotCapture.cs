@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -26,8 +25,6 @@ namespace Unity_Inspector_Mod
     public static class ScreenshotCapture
     {
         private const int KeptScreenshots = 50;
-        private const int LockWaitMs = 2000;
-        private const int CaptureWaitMs = 3000;
 
         private const int CapturePending = 0;
         private const int CaptureRunning = 1;
@@ -52,9 +49,29 @@ namespace Unity_Inspector_Mod
 
         public static ScreenshotResult TakeScreenshot( JToken highlight )
         {
-            if ( !System.Threading.Monitor.TryEnter( captureLock, LockWaitMs ) )
+            bool onMainThread = MainThreadDispatcher.OnMainThread;
+            if ( onMainThread && ( !Lockstep.Held || ( highlight != null && highlight.Type != JTokenType.Null ) ) )
             {
-                throw new ScreenshotBusyException( $"Another take_screenshot was still capturing after {LockWaitMs}ms - try again" );
+                throw new ScreenshotBusyException(
+                    ( Lockstep.Held ? "A highlighted take_screenshot needs a frame to pass to draw its outline" : "take_screenshot needs a frame to end" ) +
+                    ", and this call was made on the main thread, where no frame passes until it returns" );
+            }
+
+            long lockWaitMs = MainThreadDispatcher.Now();
+            while ( !Monitor.TryEnter( captureLock, onMainThread ? 0 : 100 ) )
+            {
+                if ( onMainThread )
+                {
+                    throw new ScreenshotBusyException( "Another take_screenshot was still capturing, and this call was made on the main thread, which that capture waits for" );
+                }
+                if ( ClientHandler.ServingClosed() )
+                {
+                    throw new ScreenshotBusyException( "Another take_screenshot was still capturing when this connection closed" );
+                }
+                if ( MainThreadDispatcher.NoFrameSince( lockWaitMs ) )
+                {
+                    throw new ScreenshotBusyException( "Another take_screenshot was still capturing: " + MainThreadDispatcher.Stall() );
+                }
             }
 
             try
@@ -137,7 +154,7 @@ namespace Unity_Inspector_Mod
                         width = bounds.size.x,
                         height = bounds.size.y
                     };
-                }, 3000 );
+                } );
             }
             catch ( Exception ex )
             {
@@ -366,7 +383,6 @@ namespace Unity_Inspector_Mod
                 var randomId = Guid.NewGuid().ToString( "N" ).Substring( 0, 8 );
                 var path = Path.Combine( screenshotDirectory, $"screenshot_{timestamp}_{randomId}.png" );
 
-                Stopwatch clock = Stopwatch.StartNew();
                 FrameCapture frame = new FrameCapture();
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
@@ -378,18 +394,22 @@ namespace Unity_Inspector_Mod
                     {
                         MainThreadDispatcher.Instance.StartCoroutine( CaptureAtFrameEnd( path, frame ) );
                     }
-                }, CaptureWaitMs );
+                } );
 
                 using ( frame.Finished )
                 {
-                    int remaining = (int)System.Math.Max( 0, CaptureWaitMs - clock.ElapsedMilliseconds );
-                    if ( !frame.Finished.WaitOne( remaining ) )
+                    bool ended = false;
+                    long frameWaitMs = MainThreadDispatcher.Now();
+                    while ( !ended && !MainThreadDispatcher.NoFrameSince( frameWaitMs ) && !ClientHandler.ServingClosed() )
+                    {
+                        ended = frame.Finished.WaitOne( 100 );
+                    }
+                    if ( !ended )
                     {
                         if ( Interlocked.CompareExchange( ref frame.State, CaptureAbandoned, CapturePending ) == CapturePending )
                         {
                             string stall = MainThreadDispatcher.Stall();
-                            throw new TimeoutException( $"The frame this screenshot was waiting for had not ended after {CaptureWaitMs}ms" +
-                                                        ( stall != null ? ": " + stall : "" ) + " - try again" );
+                            throw new TimeoutException( "The frame this screenshot was waiting for had not ended" + ( stall != null ? ": " + stall : "" ) + " - try again" );
                         }
 
                         frame.Finished.WaitOne();

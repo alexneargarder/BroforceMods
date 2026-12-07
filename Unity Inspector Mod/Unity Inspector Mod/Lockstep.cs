@@ -11,8 +11,8 @@ namespace Unity_Inspector_Mod
         public const int FrameRate = 30;
         public const int MaxAdvanceFrames = 3600;
         public const int IdleLimitMs = 120000;
-        private const int NoFrameLimitMs = 60000;
-        private const int ActionBudgetMs = 5000;
+        private const string OwnerClosed = "the connection that began it closed";
+        private const string OnMainThreadNote = ", and this call was made on the main thread, where no frame passes until it returns";
 
         private static readonly Stopwatch clock = Stopwatch.StartNew();
         private static readonly object holdSignal = new object();
@@ -28,13 +28,13 @@ namespace Unity_Inspector_Mod
         private static volatile string endedBecause;
         private static long frameEndMs;
 
-        [ThreadStatic] private static object caller;
         private static long lastOwnerMs;
         private static long heldSinceMs;
 
         private static int savedCaptureFramerate;
         private static int remaining;
         private static Func<bool> until;
+        private static int untilFramesLeft;
         private static long untilDeadlineMs;
         private static bool resume;
         private static bool loopRunning;
@@ -67,26 +67,6 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        public static void Serve( object client )
-        {
-            caller = client;
-        }
-
-        public static void ReleaseOwner( object client )
-        {
-            if ( client == null || client != owner )
-            {
-                return;
-            }
-            MainThreadDispatcher.Enqueue( () =>
-            {
-                if ( owner == client )
-                {
-                    Finish( "the connection that began it closed" );
-                }
-            } );
-        }
-
         public static void Release( string reason )
         {
             if ( MainThreadDispatcher.OnMainThread )
@@ -106,12 +86,18 @@ namespace Unity_Inspector_Mod
             int gen = 0;
             int frame = -1;
             int previous = 0;
+            bool onMainThread = MainThreadDispatcher.OnMainThread;
 
             MainThreadDispatcher.EnqueueAndWait( () =>
             {
                 if ( active && owner != client && IsLive( owner ) )
                 {
                     refused = Refusal( $"lockstep is already begun by another connection ({Describe( owner )}); it ends when that connection sends end or closes" );
+                    return;
+                }
+                if ( !held && onMainThread )
+                {
+                    refused = Refusal( "lockstep begin needs a frame to end before it holds the game" + OnMainThreadNote );
                     return;
                 }
 
@@ -143,7 +129,7 @@ namespace Unity_Inspector_Mod
                     loopRunning = true;
                     MainThreadDispatcher.Instance.StartCoroutine( Loop() );
                 }
-            }, ActionBudgetMs );
+            } );
 
             if ( refused != null )
             {
@@ -162,6 +148,11 @@ namespace Unity_Inspector_Mod
 
         public static object Advance( object client, int frames )
         {
+            if ( MainThreadDispatcher.OnMainThread )
+            {
+                return Refusal( "lockstep advance needs frames to pass" + OnMainThreadNote );
+            }
+
             object refused = null;
             int seq = 0;
             int gen = 0;
@@ -173,10 +164,10 @@ namespace Unity_Inspector_Mod
                 {
                     return;
                 }
-                Request( frames, null, 0 );
+                Request( frames, null, 0, 0 );
                 seq = holdSeq;
                 gen = generation;
-            }, ActionBudgetMs );
+            } );
 
             if ( refused != null )
             {
@@ -204,7 +195,7 @@ namespace Unity_Inspector_Mod
                 until = null;
                 resume = true;
                 result = new { success = true, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
-            }, ActionBudgetMs );
+            } );
             return result;
         }
 
@@ -225,22 +216,22 @@ namespace Unity_Inspector_Mod
                 }
                 Finish( null );
                 result = new { success = true, ended = true, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
-            }, ActionBudgetMs );
+            } );
             return result;
         }
 
         public static bool RunFrames( int frames )
         {
             bool met;
-            return Run( frames, null, 0, out met );
+            return Run( frames, null, 0, 0, out met );
         }
 
-        public static bool RunUntil( Func<bool> done, int guardMs, out bool met )
+        public static bool RunUntil( Func<bool> done, int guardFrames, int guardMs, out bool met )
         {
-            return Run( 0, done, guardMs, out met );
+            return Run( 0, done, guardFrames, guardMs, out met );
         }
 
-        private static bool Run( int frames, Func<bool> done, int guardMs, out bool met )
+        private static bool Run( int frames, Func<bool> done, int guardFrames, int guardMs, out bool met )
         {
             met = false;
             if ( !Stepping || MainThreadDispatcher.OnMainThread )
@@ -248,7 +239,7 @@ namespace Unity_Inspector_Mod
                 return false;
             }
 
-            object client = caller;
+            object client = ClientHandler.serving;
             bool started = false;
             int seq = 0;
             int gen = 0;
@@ -258,11 +249,11 @@ namespace Unity_Inspector_Mod
                 {
                     return;
                 }
-                Request( frames, done, guardMs );
+                Request( frames, done, guardFrames, guardMs );
                 seq = holdSeq;
                 gen = generation;
                 started = true;
-            }, ActionBudgetMs );
+            } );
 
             if ( !started )
             {
@@ -272,10 +263,11 @@ namespace Unity_Inspector_Mod
             return true;
         }
 
-        private static void Request( int frames, Func<bool> done, int guardMs )
+        private static void Request( int frames, Func<bool> done, int guardFrames, int guardMs )
         {
             remaining = frames;
             until = done;
+            untilFramesLeft = guardFrames;
             untilDeadlineMs = Now() + guardMs;
             untilMet = false;
             freeRun = false;
@@ -338,11 +330,12 @@ namespace Unity_Inspector_Mod
                     seenFrameEnd = frameEnd;
                     progressAt = Now();
                 }
-                else if ( Now() - progressAt > NoFrameLimitMs )
+                else if ( Now() - progressAt > MainThreadDispatcher.NoFrameLimitMs )
                 {
                     string stall = MainThreadDispatcher.Stall();
-                    throw new TimeoutException( $"Lockstep ran no frame for {NoFrameLimitMs / 1000}s" + ( stall != null ? ": " + stall : "" ) );
+                    throw new TimeoutException( $"Lockstep ran no frame for {MainThreadDispatcher.NoFrameLimitMs / 1000}s" + ( stall != null ? ": " + stall : "" ) );
                 }
+                ClientHandler.ServingClosed();
                 lock ( holdSignal )
                 {
                     if ( holdSeq == seq )
@@ -359,6 +352,10 @@ namespace Unity_Inspector_Mod
             while ( true )
             {
                 yield return end;
+                if ( active && !IsLive( owner ) )
+                {
+                    Finish( OwnerClosed );
+                }
                 if ( active )
                 {
                     try
@@ -376,7 +373,7 @@ namespace Unity_Inspector_Mod
                             {
                                 Main.Log( $"[Lockstep] A frame-count wait's check threw: {ex.Message}" );
                             }
-                            if ( !met && Now() < untilDeadlineMs )
+                            if ( !met && ( --untilFramesLeft > 0 || Now() < untilDeadlineMs ) )
                             {
                                 hold = false;
                             }
@@ -412,6 +409,11 @@ namespace Unity_Inspector_Mod
                                     MainThreadDispatcher.RunQueued();
                                     if ( !active || freeRun || resume )
                                     {
+                                        break;
+                                    }
+                                    if ( !IsLive( owner ) )
+                                    {
+                                        Finish( OwnerClosed );
                                         break;
                                     }
 
