@@ -2146,10 +2146,6 @@ namespace Utility_Mod
 
         static void ExecuteAction( string actionName, bool shiftHeld = false )
         {
-            if ( HeroController.Instance != null && HeroController.players != null && HeroController.players[0] != null )
-            {
-                currentCharacter = HeroController.players[0].character;
-            }
             switch ( actionName )
             {
                 // Level Controls
