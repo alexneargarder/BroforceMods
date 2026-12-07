@@ -1,7 +1,7 @@
 # Makefile.common - Shared build infrastructure for Broforce mods
 # Source: Broforce-Templates/Scripts/Makefile.common
 # Synced to repos via sync.py
-# Revision: 9
+# Revision: 10
 
 # Required variables (must be set before including this file):
 #   PROJECT_NAME  - Display name for help text
@@ -386,8 +386,8 @@ skip > 0 { c = substr($$0, 1, 1); if (c == "+" || c == "-") skip--; next }
 endef
 export _CHANGED_LINES_AWK
 
-# Splits jb's hunks into runs of corresponding lines by a token diff and keeps the runs on a changed line (an inserted or blank run also beside one or a deletion), then those they need: using-only runs,
-# less the usings jb added that OMIT names, the partners of a kept run's changed brackets, and every run of a /// block a kept run, changed line or inner deletion touches, as jb reflows it whole. Lines are joined, not terminated.
+# Splits jb's hunks into runs of corresponding lines by a token diff and keeps the runs on a changed line (an inserted or blank run also beside one or a deletion), then those they need: runs of using directives and blanks,
+# less added usings OMIT names and added aliases no other line names (one a kept jb line names is never tried: that line can compile without it, bound to another type), the partners of a kept run's changed brackets, and every run of a /// block a kept run, changed line or inner deletion touches, as jb reflows it whole. Line 1's BOM is held apart, as jb moves it onto a using it adds above. Lines are joined, not terminated.
 define _KEEP_HUNKS_AWK
 function take(l) { if (!(l in kept) && !(l in noop)) { kept[l] = 1; q[++nq] = l } }
 function skipchr(s, i, n, c) { while (i <= n) { c = substr(s, i++, 1); if (c == "\134") i++; else if (c == "'") break } return i }
@@ -397,7 +397,7 @@ function skipstr(s, i, n, verb, interp, c, d) {
     if (d) {
       if (c == "\"") i = skipstr(s, i + 1, n, 0, 0)
       else if (c == "'") i = skipchr(s, i + 1, n)
-      else { if (c == "{") d++; else if (c == "}") d--; i++ }
+      else { if (c == "{") d++; else if (c == "}") d--; hole = hole (d ? c : " "); i++ }
     } else if (interp && c == "{") { if (substr(s, i + 1, 1) == "{") i += 2; else { d = 1; i++ } }
     else if (c == "\"") { if (verb && substr(s, i + 1, 1) == "\"") i += 2; else return i + 1 }
     else i += (c == "\134" && !verb) ? 2 : 1
@@ -405,12 +405,12 @@ function skipstr(s, i, n, verb, interp, c, d) {
   if (verb) inv = 1
   return i
 }
-function brk(s, n, i, c, o, k) {
+function brk(s, t, n, i, c, o, k) {
   n = length(s); i = 1
   if (inv) { inv = 0; i = skipstr(s, 1, n, 1, 0) }
   while (i <= n) {
     if (incom) { k = index(substr(s, i), "*/"); if (!k) return o; i += k + 1; incom = 0; continue }
-    c = substr(s, i, 1); k = substr(s, i, 3)
+    c = substr(s, i, 1); k = substr(s, i, 3); hole = ""
     if (k ~ /^\/\//) return o
     if (k ~ /^\/[*]/) { incom = 1; i += 2 }
     else if (c == "\"") i = skipstr(s, i + 1, n, 0, 0)
@@ -418,14 +418,15 @@ function brk(s, n, i, c, o, k) {
     else if (k ~ /^(@\$$|\$$@)"/) i = skipstr(s, i + 3, n, 1, 1)
     else if (k ~ /^@"/) i = skipstr(s, i + 2, n, 1, 0)
     else if (k ~ /^\$$"/) i = skipstr(s, i + 2, n, 0, 1)
-    else { if (c ~ /[(){}]/) o = o c; i++ }
+    else { if (t || c ~ /[(){}]/) o = o c; i++; continue }
+    if (t) o = o " " hole " "
   }
   return o
 }
-function pairs(L, n, BT, PT, j, k, c, t) {
+function pairs(L, n, BT, PT, SA, j, k, c, t) {
   incom = inv = 0; sp["("] = sp["{"] = 0
   for (j = 1; j <= n; j++) {
-    BT[j] = brk(L[j])
+    SA[j] = incom inv; BT[j] = brk(L[j])
     for (k = 1; k <= length(BT[j]); k++) {
       c = substr(BT[j], k, 1)
       if (c == "(" || c == "{") stk[c, ++sp[c]] = j
@@ -442,8 +443,8 @@ function mates(PT, inc, a, b, j, m, i, x) {
       else if (x[i] in wh) { refine(wh[x[i]]); take(wl[x[i]]) }
   }
 }
-function isusing(s) { return s ~ /^(\357\273\277)?[ \t]*using [^(]*;/ }
-function usings(L, a, b, j) { for (j = a; j <= b; j++) if (!isusing(L[j])) return 0; return 1 }
+function isusing(s) { return s ~ /^[ \t]*using[ \t]+((static[ \t]+)?[^;=(]*|[A-Za-z_@][A-Za-z0-9_]*[ \t]*=[^;(]*);/ }
+function usings(L, a, b, bl, j) { for (j = a; j <= b; j++) if (!isusing(L[j]) && !(bl && L[j] ~ BL)) return 0; return 1 }
 function anyusing(L, a, b, j) { for (j = a; j <= b; j++) if (isusing(L[j])) return 1; return 0 }
 function nocr(s) { return substr(s, length(s)) == CR ? substr(s, 1, length(s) - 1) : s }
 function same(a, b, c, d, j) { if (b - a != d - c) return 0; for (j = a; j <= b; j++) if (nocr(w[j]) != nocr(cc[c + j - a])) return 0; return 1 }
@@ -523,18 +524,26 @@ function seeds(l, a, b, j, x, y) {
   if (a <= b && !blank(a, b, lcs[l], lce[l])) return 0
   return (x in chg) || (y in chg) || (x in gap) || (b in gap)
 }
-function nsname(s) {
-  sub(/^\357\273\277/, "", s)
-  if (s !~ /^[ \t]*using[ \t]+[A-Za-z_][A-Za-z0-9_. \t]*;[ \t\015]*$$/ || s ~ /^[ \t]*using[ \t]+static[ \t]/) return ""
-  sub(/^[ \t]*using[ \t]+/, "", s); sub(/;[ \t\015]*$$/, "", s); gsub(/[ \t]/, "", s)
-  return s ~ /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$$/ ? s : ""
+function ukey(s, t) {
+  if (!isusing(s)) return ""
+  sub(/^[ \t]*using[ \t]+/, "", s); sub(/[ \t]*;.*/, "", s)
+  if (sub(/^static[ \t]+/, "", s)) t = "static:"; else if (sub(/[ \t]*=.*/, "", s)) t = "="
+  gsub(/[ \t]/, "", s)
+  return t s
 }
-function emit(L, a, b, c, j) {
+function bare(L, j, SA, A, s, t, p) {
+  if (isusing(L[j])) return 0
+  incom = substr(SA[j], 1, 1) + 0; inv = substr(SA[j], 2, 1) + 0
+  for (s = brk(L[j], 1); match(s, TOK); s = substr(s, RSTART + RLENGTH)) { t = substr(s, RSTART, RLENGTH); if (t == A && p != ".") return 1; p = t }
+  return 0
+}
+function emit(L, a, b, c, j, z) {
+  if (c) for (j = a; j <= b; j++) if (j in omit) z = 1; else if (L[j] !~ BL) { z = 0; break }
+  if (z) { for (j = ls[c]; j <= le[c]; j++) if (w[j] ~ BL) emit(w, j, j); return }
   for (j = a; j <= b; j++)
-    if (c && (j in omit)) { if (L[j] ~ /^\357\273\277/) bom = "\357\273\277" }
-    else { printf "%s%s%s", sep, bom, L[j] > out; sep = "\n"; bom = ""; if (c && (j in au)) wu = wu " " au[j] }
+    if (!c || !(j in omit)) { printf "%s%s%s", sep, bom, L[j] > out; sep = "\n"; bom = ""; if (c && (j in au)) wu = wu " " au[j] }
 }
-BEGIN { CR = "\015"; TOK = "[A-Za-z0-9_]+|[^ \t\015]"; BL = "^[ \t\015]*$$"; DOC = "^(\357\273\277)?[ \t]*///"; TW = ENVIRON["_JB_TOKENS"] "/tokw"; TC = ENVIRON["_JB_TOKENS"] "/tokc" }
+BEGIN { CR = "\015"; TOK = "[A-Za-z0-9_]+|[^ \t\015]"; BL = "^[ \t\015]*$$"; DOC = "^[ \t]*///"; TW = ENVIRON["_JB_TOKENS"] "/tokw"; TC = ENVIRON["_JB_TOKENS"] "/tokc" }
 FILENAME == ARGV[1] { if ($$1 ~ /^g/) gap[substr($$1, 2) + 0] = 1; else if ($$1 != "none") changed[$$1 + 0] = 1; next }
 FILENAME == ARGV[2] {
   if ($$0 !~ /^[0-9]/) next
@@ -548,10 +557,10 @@ FILENAME == ARGV[2] {
   for (j = c; j <= d; j++) { ch[j] = H; cl[j] = H }
   next
 }
-FILENAME == ARGV[3] { w[++nw] = $$0; next }
-{ cc[++nc] = $$0 }
+FILENAME == ARGV[3] { if (FNR == 1 && sub(/^\357\273\277/, "")) bom = "\357\273\277"; w[++nw] = $$0; next }
+{ if (FNR == 1) sub(/^\357\273\277/, ""); cc[++nc] = $$0 }
 END {
-  pairs(w, nw, wb, wp)
+  pairs(w, nw, wb, wp, wst)
   for (j in changed) chg[j] = 1
   for (j in changed) { m = split(wp[j], x, " "); for (i = 1; i <= m; i++) if (x[i] - j > 1 && (x[i] in changed)) for (k = j + 1; k < x[i] + 0; k++) chg[k] = 1 }
   for (h = 1; h <= H; h++) if (near(h)) { refine(h); for (l = hf[h]; l <= ht[h]; l++) if (seeds(l)) take(l) }
@@ -565,23 +574,29 @@ END {
       if (!anyusing(w, ws[h], we[h]) && !anyusing(cc, cs[h], ce[h])) continue
       refine(h)
     }
-    for (l = hf[h]; l <= ht[h]; l++) if (usings(w, ls[l], le[l]) && usings(cc, lcs[l], lce[l])) take(l)
+    for (l = hf[h]; l <= ht[h]; l++) if (usings(w, ls[l], le[l], 1) && usings(cc, lcs[l], lce[l], 1) && (anyusing(w, ls[l], le[l]) || anyusing(cc, lcs[l], lce[l]))) take(l)
   }
-  if (nq) pairs(cc, nc, cb, cp)
+  if (nq) pairs(cc, nc, cb, cp, cst)
   for (k = 1; k <= nq; k++) {
     l = q[k]
     for (j = ls[l]; j <= le[l]; j++) tb(0, j)
     for (j = lcs[l]; j <= lce[l]; j++) tb(1, j)
     if (seq(cb, lcs[l], lce[l]) != seq(wb, ls[l], le[l])) { mates(cp, 1, lcs[l], lce[l]); mates(wp, 0, ls[l], le[l]) }
   }
-  for (j = 1; j <= nw; j++) if ((n = nsname(w[j])) != "") inw[n] = 1
+  for (j = 1; j <= nw; j++) if ((n = ukey(w[j])) != "") inw[n] = 1
   split(OMIT, oa, " "); for (i in oa) om[oa[i]] = 1
-  for (k = 1; k <= nq; k++) for (j = lcs[q[k]]; j <= lce[q[k]]; j++)
-    if ((n = nsname(cc[j])) != "" && !(n in inw)) { if (n in om) { omit[j] = 1; real++ } else au[j] = n }
+  for (k = 1; k <= nq; k++) for (j = lcs[q[k]]; j <= lce[q[k]]; j++) {
+    if ((n = ukey(cc[j])) == "" || (n in inw)) continue
+    if (n in om) { omit[j] = 1; real++; continue }
+    if (n !~ /^=/) { au[j] = n; continue }
+    u = 0; for (kk = 1; kk <= nq && !u; kk++) for (jj = lcs[q[kk]]; jj <= lce[q[kk]]; jj++) if (bare(cc, jj, cst, substr(n, 2))) { u = 2; break }
+    for (jj = 1; jj <= nw && !u; jj++) if (!((jj in wl) && (wl[jj] in kept)) && bare(w, jj, wst, substr(n, 2))) u = 1
+    if (u == 1) au[j] = n; else if (!u) { omit[j] = 1; real++ }
+  }
   p = 1
   for (h = 1; h <= H; h++) {
     emit(w, p, ws[h] - 1)
-    for (l = hf[h]; l <= ht[h]; l++) { if (l in kept) emit(cc, lcs[l], lce[l], 1); else emit(w, ls[l], le[l]); if (!(l in noop)) real++ }
+    for (l = hf[h]; l <= ht[h]; l++) { if (l in kept) emit(cc, lcs[l], lce[l], l); else emit(w, ls[l], le[l]); if (!(l in noop)) real++ }
     p = we[h] + 1
   }
   emit(w, p, nw)
@@ -594,7 +609,8 @@ export _KEEP_HUNKS_AWK
 # Optimize-usings deletes live usings when a reference doesn't resolve or match the code, hence the compile first.
 # jb runs --no-build after msbuild's restore: jb's own restore can hang "Building solution" forever.
 # One jb pass isn't always a fixed point (nested redundant parentheses), so the files it changed get a second.
-# jb takes whole files, so for cleanup-changed settle keeps only jb's changes the changed lines need and leaves out each added using the solution compiles without; a cleaned result that doesn't compile is put back.
+# jb takes whole files, so for cleanup-changed settle keeps only jb's changes the changed lines need and tries each added using, leaving it out when the solution compiles without it,
+# except an added alias, kept untried when a kept jb line names it and left out untried when no line names it; a cleaned result that doesn't compile is put back.
 # jb joins the values of a repeated --properties name with ";", so it gets each of the build's properties once, the last value winning as in msbuild.
 # git lists an untracked nested checkout (a .worktrees/ worktree) as "<dir>/", which the *.cs pathspec leaves out.
 _JB_CLEAN = \
