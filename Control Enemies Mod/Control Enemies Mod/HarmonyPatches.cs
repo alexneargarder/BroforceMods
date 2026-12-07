@@ -2825,7 +2825,7 @@ namespace Control_Enemies_Mod
 
                     if ( ( ( ( leftPressed || rightPressed ) && Main.currentSpawnCooldown[playerNum] <= 0f && __instance.IsAlive() ) || ( Main.settings.clickingSwapEnabled && Main.switched[playerNum] ) ) && __instance.character.pilottedUnit == null )
                     {
-                        Vector3 vec = __instance.GetCharacterPosition();
+                        Vector3 vec = __instance.character.transform.position;
                         float X = vec.x;
                         float Y = vec.y;
                         float XI = ( float )Traverse.Create( __instance.character ).Field( "xI" ).GetValue();
