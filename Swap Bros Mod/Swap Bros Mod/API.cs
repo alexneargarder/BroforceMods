@@ -223,7 +223,7 @@ namespace Swap_Bros_Mod
                 }
 
                 // Get current position and velocity
-                Vector3 position = player.GetCharacterPosition();
+                Vector3 position = player.character.transform.position;
                 float xI = (float)Traverse.Create( player.character ).Field( "xI" ).GetValue();
                 float yI = (float)Traverse.Create( player.character ).Field( "yI" ).GetValue();
 
