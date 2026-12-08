@@ -113,8 +113,7 @@ namespace System.Diagnostics
             }
         }
 
-        // Mono 2017.4 aborts natively inside GetMethodBody for Reflection.Emit methods, so
-        // anything not backed by an assembly file on disk is excluded from IL inspection.
+        // Mono 2017.4's GetMethodBody aborts natively for a method in a ModuleBuilder/AssemblyBuilder image and throws NotSupportedException for a DynamicMethod.
         private static bool IsEmitted(MethodBase method)
         {
             if (method == null || method is System.Reflection.Emit.DynamicMethod) return true;
@@ -130,7 +129,7 @@ namespace System.Diagnostics
                 var assembly = module.Assembly;
                 if (assembly == null || assembly is System.Reflection.Emit.AssemblyBuilder) return true;
 
-                return string.IsNullOrEmpty(assembly.Location);
+                return false;
             }
             catch
             {
