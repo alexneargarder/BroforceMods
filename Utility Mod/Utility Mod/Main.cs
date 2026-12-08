@@ -25,7 +25,7 @@ namespace Utility_Mod
         public static int lastCampaignCompleted = -1;
 
         // Settings Profiles UI variables
-        public static int selectedProfileIndex = -1;
+        public static string selectedProfileName = null;
         public static string newProfileName = "";
         public static bool isRenamingProfile = false;
 
@@ -1862,12 +1862,13 @@ namespace Utility_Mod
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
-                selectedProfileIndex = GUILayout.SelectionGrid(
-                    selectedProfileIndex,
+                int selectedIndex = GUILayout.SelectionGrid(
+                    profiles.IndexOf( selectedProfileName ),
                     profiles.ToArray(),
                     1,
                     GUILayout.Width( 300 )
                 );
+                selectedProfileName = selectedIndex >= 0 ? profiles[selectedIndex] : null;
                 GUILayout.EndHorizontal();
 
                 GUILayout.Space( 10 );
@@ -1876,9 +1877,9 @@ namespace Utility_Mod
 
                 if ( GUILayout.Button( new GUIContent( "Load Selected", "Replace current settings with the selected profile" ), GUILayout.Width( 140 ) ) )
                 {
-                    if ( selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count )
+                    if ( profiles.Contains( selectedProfileName ) )
                     {
-                        settings.LoadFromProfile( profiles[selectedProfileIndex] );
+                        settings.LoadFromProfile( selectedProfileName );
                     }
                 }
 
@@ -1888,27 +1889,27 @@ namespace Utility_Mod
 
                 if ( GUILayout.Button( new GUIContent( "Save Current", "Overwrite the selected profile with current settings" ), GUILayout.Width( 140 ) ) )
                 {
-                    if ( selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count )
+                    if ( profiles.Contains( selectedProfileName ) )
                     {
-                        settings.SaveToProfile( profiles[selectedProfileIndex] );
+                        settings.SaveToProfile( selectedProfileName );
                     }
                 }
 
                 if ( GUILayout.Button( new GUIContent( "Rename", "Rename the selected profile" ), GUILayout.Width( 110 ) ) )
                 {
-                    if ( selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count )
+                    if ( profiles.Contains( selectedProfileName ) )
                     {
-                        newProfileName = profiles[selectedProfileIndex];
+                        newProfileName = selectedProfileName;
                         isRenamingProfile = true;
                     }
                 }
 
                 if ( GUILayout.Button( new GUIContent( "Delete", "Delete the selected profile" ), GUILayout.Width( 100 ) ) )
                 {
-                    if ( selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count )
+                    if ( profiles.Contains( selectedProfileName ) )
                     {
-                        settings.DeleteProfile( profiles[selectedProfileIndex] );
-                        selectedProfileIndex = -1;
+                        settings.DeleteProfile( selectedProfileName );
+                        selectedProfileName = null;
                     }
                 }
 
@@ -1948,15 +1949,16 @@ namespace Utility_Mod
             {
                 if ( GUILayout.Button( new GUIContent( "Apply Rename", "Rename the selected profile" ), GUILayout.Width( 150 ) ) )
                 {
-                    if ( selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count )
+                    if ( profiles.Contains( selectedProfileName ) )
                     {
-                        string oldName = profiles[selectedProfileIndex];
-                        string oldPath = System.IO.Path.Combine( System.IO.Path.Combine( mod.Path, "Profiles" ), oldName + ".xml" );
-                        string newPath = System.IO.Path.Combine( System.IO.Path.Combine( mod.Path, "Profiles" ), newProfileName + ".xml" );
+                        string oldName = selectedProfileName;
+                        string oldPath = settings.GetProfilePath( oldName );
+                        string newPath = settings.GetProfilePath( newProfileName );
 
                         if ( System.IO.File.Exists( oldPath ) && !System.IO.File.Exists( newPath ) )
                         {
                             System.IO.File.Move( oldPath, newPath );
+                            selectedProfileName = newProfileName;
                             if ( settings.lastLoadedProfileName == oldName )
                             {
                                 settings.lastLoadedProfileName = newProfileName;
@@ -1981,7 +1983,7 @@ namespace Utility_Mod
                 if ( GUILayout.Button( new GUIContent( "Save As New", "Create a new profile with the current settings" ), GUILayout.Width( 150 ) ) )
                 {
                     settings.SaveToProfile( newProfileName );
-                    selectedProfileIndex = profiles.Count;
+                    selectedProfileName = newProfileName;
                     newProfileName = "";
                 }
             }
@@ -2004,10 +2006,10 @@ namespace Utility_Mod
 
             GUILayout.BeginHorizontal();
 
-            GUI.enabled = selectedProfileIndex >= 0 && selectedProfileIndex < profiles.Count;
+            GUI.enabled = profiles.Contains( selectedProfileName );
             if ( GUILayout.Button( new GUIContent( "Export to Clipboard", "Copy selected profile to clipboard as Base64" ), GUILayout.Width( 220 ) ) )
             {
-                ExportProfileToClipboard( profiles[selectedProfileIndex] );
+                ExportProfileToClipboard( selectedProfileName );
             }
 
             lastRect = GUILayoutUtility.GetLastRect();
@@ -2051,7 +2053,7 @@ namespace Utility_Mod
         {
             try
             {
-                string profilePath = System.IO.Path.Combine( System.IO.Path.Combine( mod.Path, "Profiles" ), profileName + ".xml" );
+                string profilePath = settings.GetProfilePath( profileName );
                 if ( System.IO.File.Exists( profilePath ) )
                 {
                     string xmlContent = System.IO.File.ReadAllText( profilePath );
@@ -2090,16 +2092,11 @@ namespace Utility_Mod
                             counter++;
                         }
 
-                        string profilesDir = System.IO.Path.Combine( mod.Path, "Profiles" );
-                        if ( !System.IO.Directory.Exists( profilesDir ) )
-                        {
-                            System.IO.Directory.CreateDirectory( profilesDir );
-                        }
-
-                        string profilePath = System.IO.Path.Combine( profilesDir, profileName + ".xml" );
+                        System.IO.Directory.CreateDirectory( Settings.ProfilesDirectory );
+                        string profilePath = settings.GetProfilePath( profileName );
                         System.IO.File.WriteAllText( profilePath, xmlContent );
 
-                        selectedProfileIndex = existingProfiles.Count;
+                        selectedProfileName = profileName;
                     }
                 }
             }

@@ -168,17 +168,18 @@ namespace Utility_Mod
         // Settings Profile System
         public string lastLoadedProfileName = null;
 
-        private string GetProfilePath( string profileName )
+        public static string ProfilesDirectory => Path.Combine( Main.mod.ConfigPath, "Profiles" );
+
+        public string GetProfilePath( string profileName )
         {
-            string profilesDir = Path.Combine( Main.mod.ConfigPath, "Profiles" );
-            return Path.Combine( profilesDir, profileName + ".xml" );
+            return Path.Combine( ProfilesDirectory, profileName + ".xml" );
         }
 
         public void SaveToProfile( string profileName )
         {
             try
             {
-                string profilesDir = Path.Combine( Main.mod.ConfigPath, "Profiles" );
+                string profilesDir = ProfilesDirectory;
                 if ( !Directory.Exists( profilesDir ) )
                 {
                     Directory.CreateDirectory( profilesDir );
@@ -254,7 +255,7 @@ namespace Utility_Mod
             var profiles = new List<string>();
             try
             {
-                string profilesDir = Path.Combine( Main.mod.ConfigPath, "Profiles" );
+                string profilesDir = ProfilesDirectory;
                 if ( Directory.Exists( profilesDir ) )
                 {
                     var files = Directory.GetFiles( profilesDir, "*.xml" );

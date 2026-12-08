@@ -14,6 +14,7 @@
 - Fixed the right-click menu offering actions that don't work on the main menu and pause menus.
 - Fixed Helicopter Wait sometimes waiting forever for a player who is dead or gone.
 - Fixed the right-click menu's Spawn Object listing objects that place nothing.
+- Fixed the settings profile buttons.
 
 ## v2.4.1
 - Added option to go to custom campaigns from right click menu.
