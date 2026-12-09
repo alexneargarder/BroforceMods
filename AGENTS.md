@@ -36,7 +36,7 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 
 - Before reporting a game run, account for every crash, error, exception and BroMaker Issues entry its log holds: trace it to its cause in source, or show it in a vanilla or default-branch run of the same steps.
 - Never crash the game on purpose, or drive it with a load normal play doesn't produce.
-- A change a player meets in game is done once every new UMM log line is fixed or explained and each scenario script [unity-inspector-mcp's `scripts/README.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/scripts/README.md) names for it has passed on the final build or on an earlier build whose difference from the final one changes nothing that script builds or runs.
+- A change a player meets in game is done once every new UMM log line is fixed or explained and each scenario script [unity-inspector-mcp's `script-format.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/.claude/skills/unity-inspector-test-scripts/references/script-format.md) names for it has passed on the final build or on an earlier build whose difference from the final one changes nothing that script builds or runs.
 
 ## Code style
 
