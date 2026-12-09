@@ -17,6 +17,6 @@
 
 ## Demystify
 
-- Call `GetMethodBody` only on a method `IsEmitted` returns false for: Mono aborts natively on the runtime method object of one declared in a `ModuleBuilder`/`AssemblyBuilder`, and a `DynamicMethod` throws `NotSupportedException`.
+- Call `GetMethodBody` only on a method `GetMethods` or `GetConstructors` lists and `IsEmitted` returns false for.
 - Every file in `Demystify/` except `DemystifyPatcher` and `InteropHelper` is Ben.Demystifier code (Apache 2.0); the BepInEx.Debug (LGPL-3.0) and FPSCounter (Apache 2.0) ports are also third-party. A ported file changed from its original carries `// Modified from the original.` (a BepInEx.Debug one `// Modified from the original in <Month YYYY>.`) on the line after its copyright and license header lines, or as its first line when it has none; a newly ported BepInEx.Debug or FPSCounter file joins its upstream's file list in `_ModContent/THIRD-PARTY-NOTICES.md`.
 - Ported files are in the root `Makefile`'s `CLEANUP_EXCLUDE`; add a newly ported file there.

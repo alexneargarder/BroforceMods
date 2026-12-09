@@ -113,7 +113,7 @@ namespace System.Diagnostics
             }
         }
 
-        // Mono 2017.4's GetMethodBody aborts natively for a method in a ModuleBuilder/AssemblyBuilder image and throws NotSupportedException for a DynamicMethod.
+        // Mono 2017.4's GetMethodBody aborts natively for a method in a ModuleBuilder/AssemblyBuilder image and throws NotSupportedException for a DynamicMethod object.
         private static bool IsEmitted(MethodBase method)
         {
             if (method == null || method is System.Reflection.Emit.DynamicMethod) return true;
