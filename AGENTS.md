@@ -65,6 +65,7 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 
 - Players install mods from Thunderstore through r2modman, which pulls in Unity Mod Manager as a dependency of every mod package: never point install instructions at a Nexus Mods UMM page or a manual UMM install.
 - `bt package` builds the Thunderstore zip.
+- Tag the release commit on `master` as `<ProjectName>-vX.Y.Z`, with spaces in `<ProjectName>` turned to hyphens and the tag name as its message.
 - Mod READMEs and Thunderstore pages link the end-user setup guide: https://steamcommunity.com/sharedfiles/filedetails/?id=2434812447
 
 ## Folder AGENTS.md files
