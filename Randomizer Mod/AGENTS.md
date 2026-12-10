@@ -4,4 +4,4 @@
 - `ammoList` follows the game's ammo-crate `variation` order: the chosen index is written straight into it.
 - Check the commented-out arrays at the top of `Main` (types that fail to spawn or misbehave) before adding a type.
 - The debug picker (`settings.DEBUG`) has its own lists and its own `switch` in `Map_PlaceDoodad`.
-- With `enableInstantWin` off, `DolphLundrenSoldier_Gib`, `MinibossEndCheck_Update` and `GoliathMech_Death` cancel a boss's level win only if it carries the `RandomizedUnit` marker, so a level's own boss still ends it. Every path that places or swaps in a unit must add the marker: an unmarked randomized boss ends the level when killed.
+- Add the `RandomizedUnit` component to every unit Randomizer places or swaps in, and gate any patch that must leave a level's own units alone on `RandomizedUnit.IsRandomized`.

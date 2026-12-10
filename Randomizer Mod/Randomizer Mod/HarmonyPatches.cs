@@ -950,21 +950,6 @@ namespace Randomizer_Mod
         }
     }
 
-    // Fixes camera locking onto satan after he dies
-    [HarmonyPatch( typeof( SatanMiniboss ), "ForceCameraToFollow" )]
-    static class SatanMiniboss_ForceCameraToFollow
-    {
-        public static bool Prefix( SatanMiniboss __instance )
-        {
-            if ( !Main.enabled )
-            {
-                return true;
-            }
-
-            return false;
-        }
-    }
-
     // Makes satan death field spawn when he dies
     [HarmonyPatch( typeof( SatanMiniboss ), "AnimateDeath" )]
     static class SatanMiniboss_AnimateDeath
@@ -1034,7 +1019,10 @@ namespace Randomizer_Mod
             }
 
             __instance.enabled = false;
-            SortOfFollow.ControlledByTriggerAction = false;
+            if ( BossCamera.MayRelease( __instance ) )
+            {
+                SortOfFollow.ControlledByTriggerAction = false;
+            }
         }
     }
 

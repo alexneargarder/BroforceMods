@@ -36,6 +36,7 @@ namespace Randomizer_Mod
 
         public bool enableInstantWin = true;
         public bool enableDeathField = true;
+        public bool disableBossCameraPull = false;
         public bool enableSpawnedEnemiesRandomization = true;
 
         public float enemyPercent = 100.0f;

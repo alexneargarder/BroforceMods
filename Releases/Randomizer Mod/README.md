@@ -30,6 +30,8 @@ The main feature of this mod is the ability to randomize every enemy in the game
 
 **Enable Satan Death Field** - Normally after you kill second-stage satan, his head floats up in the air, and then you walk into a cutscene which triggers his death field to start expanding. Since there's no cutscene trigger he doesn't spawn a death field by default when you kill him in other levels but I went ahead and added this option which will have him start his deathfield immediately after his head stops moving for some extra chaos.
 
+**Disable Boss Camera Pull** - Stops randomized CR666 and Large Bosses from moving or zooming the camera. It's off by default.
+
 **Enable Summoned Enemy Randomization** - If you have enemy randomization turned on, that will randomize all the enemies that start on the map, but any enemies which are summoned by either parachute, doors, trucks, or other enemies such as the warlocks and boomers, will not be randomized. This option will allow you to have those enemies be randomized as well.
 
 **Scale UI with Window Width** - If enabled, makes the buttons in this UI wider or smaller depending on how wide you have the UMM window set to.

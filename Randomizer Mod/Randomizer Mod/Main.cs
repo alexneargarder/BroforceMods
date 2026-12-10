@@ -682,6 +682,19 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 20 );
 
+            settings.disableBossCameraPull = GUILayout.Toggle( settings.disableBossCameraPull, new GUIContent( "Disable Boss Camera Pull", "Stops randomized CR666 and Large Bosses from moving or zooming the camera" ) );
+            if ( previousToolTip != GUI.tooltip )
+            {
+                lastRect = GUILayoutUtility.GetLastRect();
+                lastRect.y += 20;
+                lastRect.width += 500;
+
+                GUI.Label( lastRect, GUI.tooltip );
+            }
+            previousToolTip = GUI.tooltip;
+
+            GUILayout.Space( 20 );
+
             settings.enableSpawnedEnemiesRandomization = GUILayout.Toggle( settings.enableSpawnedEnemiesRandomization,
                 new GUIContent( "Enable Summoned Enemy Randomization", "This causes enemies summoned by parachute, doors, bosses, or other enemies to be randomized as well" ) );
 
