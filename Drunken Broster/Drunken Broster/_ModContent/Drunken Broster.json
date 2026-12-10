@@ -35,7 +35,8 @@
     "speed": 130,
     "fireRate": 0.1,
     "canChimneyFlip": true,
-    "originalSpecialAmmo": 2
+    "originalSpecialAmmo": 2,
+    "turnAroundWhhileUsingSpecials": true
   },
   "unlockConfig": {
     "method": "RescueOrLevel",

@@ -45,7 +45,8 @@
     "fireRate": 0.2,
     "canChimneyFlip": true,
     "originalSpecialAmmo": 1,
-    "gunSpriteHangingFrame": 9
+    "gunSpriteHangingFrame": 9,
+    "turnAroundWhhileUsingSpecials": true
   },
   "unlockConfig": {
     "method": "RescueCount",
