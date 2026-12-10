@@ -1,7 +1,7 @@
 # Makefile.common - Shared build infrastructure for Broforce mods
 # Source: Broforce-Templates/Scripts/Makefile.common
 # Synced to repos via sync.py
-# Revision: 10
+# Revision: 11
 
 # Required variables (must be set before including this file):
 #   PROJECT_NAME  - Display name for help text
@@ -47,7 +47,7 @@
 
 _empty :=
 _space := $(_empty) $(_empty)
-_SETUP_GUIDE := https://github.com/alexneargarder/Broforce-Templates/blob/master/ONBOARDING.md
+_SETUP_GUIDE := https://github.com/Broforce-Modding/Broforce-Templates/blob/master/ONBOARDING.md
 _comma := ,
 _hash := \#
 

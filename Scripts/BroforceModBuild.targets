@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Revision: 9 -->
+<!-- Revision: 11 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <!-- Locate the props files by walking up from this file, so builds work from a git worktree
@@ -19,7 +19,7 @@
   <Import Project="$(LocalBroforceProps)" Condition="'$(LocalBroforceProps)' != ''" />
 
   <PropertyGroup>
-    <_BroforceSetupGuide>https://github.com/alexneargarder/Broforce-Templates/blob/master/ONBOARDING.md</_BroforceSetupGuide>
+    <_BroforceSetupGuide>https://github.com/Broforce-Modding/Broforce-Templates/blob/master/ONBOARDING.md</_BroforceSetupGuide>
     <_BroforcePathSet Condition="'$(BroforcePath)' != ''">true</_BroforcePathSet>
     <!-- Windows default -->
     <BroforcePath Condition="'$(BroforcePath)' == '' AND '$(OS)' == 'Windows_NT'">C:\Program Files (x86)\Steam\steamapps\common\Broforce</BroforcePath>
@@ -50,6 +50,7 @@
     <!-- A Developer PowerShell for VS sets the environment variable LIBPATH, which MSBuild reads as LibPath -->
     <LibPath Condition="'$(LibPath)' != '' AND '$(LibPath)' == '$([System.Environment]::GetEnvironmentVariable(`LIBPATH`))'"></LibPath>
     <_LibPathUserSet Condition="'$(LibPath)' != ''">true</_LibPathUserSet>
+    <LibPath Condition="Exists('$(MSBuildThisFileDirectory)../libs/Assembly-CSharp.dll')">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../libs'))</LibPath>
     <LibPath Condition="'$(LibPath)' == ''">$(BroforceReposRoot)/BroforceMods/libs</LibPath>
     <LibPath>$([MSBuild]::EnsureTrailingSlash('$(LibPath)'))</LibPath>
     <_BroMakerLibPathUserSet Condition="'$(BroMakerLibPath)' != ''">true</_BroMakerLibPathUserSet>
