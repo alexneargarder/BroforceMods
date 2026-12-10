@@ -227,8 +227,7 @@ namespace Utility_Mod
             "Ending Skip",
             "Speed up Main Menu Loading",
             "Helicopter Wait",
-            "Fix Mod Window Disappearing",
-            "Disable Broken Cutscenes",
+            "Disable Confirmation Menu",
             "Disable All Cutscenes",
             
             // Context Menu Options
@@ -693,7 +692,7 @@ namespace Utility_Mod
                     ShowKeybindingButton( "Ending Skip" );
                     ShowKeybindingButton( "Speed up Main Menu Loading" );
                     ShowKeybindingButton( "Helicopter Wait" );
-                    ShowKeybindingButton( "Fix Mod Window Disappearing" );
+                    ShowKeybindingButton( "Disable Confirmation Menu" );
                 }
                 GUILayout.EndHorizontal();
 
@@ -701,7 +700,6 @@ namespace Utility_Mod
 
                 GUILayout.BeginHorizontal();
                 {
-                    ShowKeybindingButton( "Disable Broken Cutscenes" );
                     ShowKeybindingButton( "Disable All Cutscenes" );
                 }
                 GUILayout.EndHorizontal();
@@ -2470,7 +2468,7 @@ namespace Utility_Mod
                     settings.helicopterWait = !settings.helicopterWait;
                     break;
 
-                case "Fix Mod Window Disappearing":
+                case "Disable Confirmation Menu":
                     settings.disableConfirm = !settings.disableConfirm;
                     break;
 
