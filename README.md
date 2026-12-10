@@ -11,7 +11,7 @@ You can also find me on the [Free Lives Discord Server](https://discord.gg/freel
 
 ## How to Create Your Own Mods
 
-If you're new to Broforce modding, start with the [getting started guide](https://github.com/alexneargarder/Broforce-Templates/blob/master/ONBOARDING.md).
+If you're new to Broforce modding, start with the [getting started guide](https://github.com/Broforce-Modding/Broforce-Templates/blob/master/ONBOARDING.md).
 
 For anyone interested in creating their own mods for this game, feel free to use my code as a starting off point. 
 
@@ -23,18 +23,18 @@ Mods are installed into the `UMM\Mods` folder of your r2modman profile, and a pr
 
 ## How to Create Your Own Bros
 
-For detailed instructions on how to create custom bros for Broforce, see [the BroMaker wiki.](https://github.com/Gorzontrok/Bro-Maker/wiki)
+For detailed instructions on how to create custom bros for Broforce, see [the BroMaker wiki.](https://github.com/Broforce-Modding/Bro-Maker/wiki)
 
 ## Useful Links
 
 * [How to install my mods with r2modman](https://steamcommunity.com/sharedfiles/filedetails/?id=2434812447)
-* [Unity Mod Manager - The version of UMM that Thunderstore installs for Broforce](https://github.com/alexneargarder/unity-mod-manager)
+* [Unity Mod Manager - The version of UMM that Thunderstore installs for Broforce](https://github.com/Broforce-Modding/unity-mod-manager)
 * [Unity Mod Manager Reference](https://github.com/alexneargarder/BroforceMods/wiki/Unity-Mod-Manager-Reference)
 * [Harmony Documentation](https://harmony.pardeike.net/articles/intro.html)
 * [dnSpyEx - A tool for viewing the game's code](https://github.com/dnSpyEx/dnSpy)
 * [RuntimeUnityEditor - A tool for debugging game objects in game](https://github.com/ManlyMarco/RuntimeUnityEditor)
 * [AssetStudioMod - A tool for extracting assets from Unity Games](https://github.com/aelurum/AssetStudioMod)
-* [BroMaker Wiki](https://github.com/Gorzontrok/Bro-Maker/wiki)
+* [BroMaker Wiki](https://github.com/Broforce-Modding/Bro-Maker/wiki)
 * [Broforce Modding Wiki](https://github.com/alexneargarder/BroforceMods/wiki)
 
 ## Mod Downloads

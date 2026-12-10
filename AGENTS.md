@@ -1,6 +1,6 @@
 # BroforceMods
 
-Broforce mods, one project each: Unity Mod Manager (UMM) mods and BroMaker custom bros. Most use [RocketLib](https://github.com/Gorzontrok/RocketLib); the bros use [Bro-Maker](https://github.com/Gorzontrok/Bro-Maker), whose `AGENTS.md` files cover the library side.
+Broforce mods, one project each: Unity Mod Manager (UMM) mods and BroMaker custom bros. Most use [RocketLib](https://github.com/Broforce-Modding/RocketLib); the bros use [Bro-Maker](https://github.com/Broforce-Modding/Bro-Maker), whose `AGENTS.md` files cover the library side.
 
 Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thunderstore releases are documented only in the [BroforceMods wiki](https://github.com/alexneargarder/BroforceMods/wiki); clone `https://github.com/alexneargarder/BroforceMods.wiki.git` to search it locally.
 
@@ -8,7 +8,7 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 
 - Each project is `<Name>/<Name>/<Name>.csproj` with its own `.sln`. Run `make -C .. <target>` from `<Name>/`.
 - After changing RocketLib or BroMakerLib, rebuild the library with `make -C ../RocketLib build` or `make -C ../Bro-Maker build` from this repo's root, with the clones side by side: mods compile against its installed build.
-- `Scripts/BroforceModBuild.targets`, `Scripts/Makefile.common`, `Scripts/BroforceMods.DotSettings`, the root `.editorconfig` and `LocalBroforcePath.example.props` are edited in [Broforce-Templates](https://github.com/alexneargarder/Broforce-Templates) and synced here, never edited in this repo; their facts are in [its `Scripts/AGENTS.md`](https://github.com/alexneargarder/Broforce-Templates/blob/master/Scripts/AGENTS.md).
+- `Scripts/BroforceModBuild.targets`, `Scripts/Makefile.common`, `Scripts/BroforceMods.DotSettings`, the root `.editorconfig` and `LocalBroforcePath.example.props` are edited in [Broforce-Templates](https://github.com/Broforce-Modding/Broforce-Templates) and synced here, never edited in this repo; their facts are in [its `Scripts/AGENTS.md`](https://github.com/Broforce-Modding/Broforce-Templates/blob/master/Scripts/AGENTS.md).
 - Projects target .NET Framework 3.5 (the game's Mono): no `Task`/`async`, `Tuple`, `ConcurrentDictionary`, `string.IsNullOrWhiteSpace`, `Enum.HasFlag`, `IReadOnly*` or `Dictionary.GetValueOrDefault`. Use `Thread`/`ThreadPool` or coroutines.
 - Namespace: the project folder's name with spaces turned to underscores; subfolders add sub-namespaces.
 - Install a mod only through its build, never by copying a DLL by hand into `_ModContent/` or the game; never commit a built DLL.
@@ -36,7 +36,7 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 
 - Before reporting a game run, account for every crash, error, exception and BroMaker Issues entry its log holds: trace it to its cause in source, or show it in a vanilla or default-branch run of the same steps.
 - Never crash the game on purpose, or drive it with a load normal play doesn't produce.
-- A change a player meets in game is done once every new UMM log line is fixed or explained and each scenario script [unity-inspector-mcp's `script-format.md`](https://github.com/alexneargarder/unity-inspector-mcp/blob/master/.claude/skills/unity-inspector-test-scripts/references/script-format.md) names for it has passed on the final build or on an earlier build whose difference from the final one changes nothing that script builds or runs.
+- A change a player meets in game is done once every new UMM log line is fixed or explained and each scenario script [unity-inspector-mcp's `script-format.md`](https://github.com/Broforce-Modding/unity-inspector-mcp/blob/master/.claude/skills/unity-inspector-test-scripts/references/script-format.md) names for it has passed on the final build or on an earlier build whose difference from the final one changes nothing that script builds or runs.
 
 ## Code style
 
