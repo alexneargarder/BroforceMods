@@ -746,6 +746,9 @@ namespace Utility_Mod
                     settings.fixLinuxScrolling = GUILayout.Toggle( settings.fixLinuxScrolling, new GUIContent( "Fix Linux Scrolling",
                         "Fixes reversed and slow scroll wheel in the mod manager UI on Linux. Only applies when running on Linux." ), GUILayout.ExpandWidth( false ) );
 
+                    settings.improvePerformance = GUILayout.Toggle( settings.improvePerformance, new GUIContent( "Improve Performance",
+                        "Speeds up startup and reduces stutter in play. The startup part takes effect at the next launch." ), GUILayout.ExpandWidth( false ) );
+
                     GUI.Label( lastRect, GUI.tooltip );
                     previousToolTip = GUI.tooltip;
                 }

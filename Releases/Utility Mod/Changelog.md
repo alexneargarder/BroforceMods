@@ -15,6 +15,7 @@
 - Fixed Helicopter Wait sometimes waiting forever for a player who is dead or gone.
 - Fixed the right-click menu's Spawn Object listing objects that place nothing.
 - Fixed the settings profile buttons.
+- Added Improve Performance option for faster startup and less stutter in play.
 
 ## v2.4.1
 - Added option to go to custom campaigns from right click menu.
