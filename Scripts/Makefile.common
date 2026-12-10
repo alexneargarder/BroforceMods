@@ -1,7 +1,7 @@
 # Makefile.common - Shared build infrastructure for Broforce mods
 # Source: Broforce-Templates/Scripts/Makefile.common
 # Synced to repos via sync.py
-# Revision: 11
+# Revision: 12
 
 # Required variables (must be set before including this file):
 #   PROJECT_NAME  - Display name for help text
@@ -143,8 +143,9 @@ _NO_LAUNCH_FLAGS := -p:CloseBroforceOnBuild=false -p:LaunchBroforceOnBuild=false
 _POST_FLAGS := -t:LaunchOnly $(MSBUILD_FLAGS) -p:CloseBroforceOnBuild=false $(call _launch_prop,LaunchBroforceOnBuild)
 _POST_FLAGS += $(INSTALL_FLAGS) $(LAUNCH_ARGS_FLAGS) $(if $(filter props,$(_LAUNCH_MODE)),-nowarn:BRO0004)
 
-# A machine can extend the flags above in a BroforceGlobal.mk beside BroforceGlobal.props
--include $(firstword $(wildcard ../BroforceGlobal.mk ../../BroforceGlobal.mk ../../../BroforceGlobal.mk))
+# A machine can extend the flags above in a BroforceGlobal.mk in any folder above this one, the nearest winning
+_up_dirs = $(if $(strip $(1)),$(2)../ $(call _up_dirs,$(wordlist 2,$(words $(1)),$(1)),$(2)../))
+-include $(firstword $(wildcard $(addsuffix BroforceGlobal.mk,$(call _up_dirs,$(subst /, ,$(CURDIR)),))))
 
 $(call _one_of,INSTALL,$(_INSTALL_VALUES))
 
