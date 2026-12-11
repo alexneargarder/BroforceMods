@@ -217,14 +217,19 @@ namespace Utility_Mod
                 scrollPosition.y = Mathf.Clamp( scrollPosition.y, 0f, maxScrollY );
                 Rect scrollViewRect = new Rect( 0, 0, width, visibleHeight );
                 Rect viewRect = new Rect( 0, 0, contentWidth, contentHeight );
+                Vector2 previousScrollPosition = scrollPosition;
                 scrollPosition = GUI.BeginScrollView( scrollViewRect, scrollPosition, viewRect );
+                if ( activeSubmenu != null && scrollPosition != previousScrollPosition )
+                {
+                    OpenSubmenu( submenuParentIndex );
+                }
             }
             else
             {
                 scrollPosition = Vector2.zero;
             }
 
-            // Inside BeginScrollView, Event.current.mousePosition is content-space, so the viewport is offset by scrollPosition
+            // Inside BeginScrollView, GUI mouse positions are content-space, so the viewport is offset by scrollPosition
             Rect hoverRect = needsScroll ? new Rect( scrollPosition.x, scrollPosition.y, contentWidth, visibleHeight ) : localMenuRect;
             UpdateHoveredIndex( hoverRect );
 
@@ -460,7 +465,8 @@ namespace Utility_Mod
 
         private void UpdateHoveredIndex( Rect localMenuRect )
         {
-            Vector2 mousePos = Event.current.mousePosition;
+            // On native Linux, after a wheel notch or key press, the event's mouse position is flipped vertically until the mouse moves
+            Vector2 mousePos = GUIUtility.ScreenToGUIPoint( DisplayUtility.GetMouseGUIPosition() );
 
             // If submenu is active and mouse is over it, don't hover items in this menu
             if ( activeSubmenu != null && activeSubmenu.IsMouseOver() )

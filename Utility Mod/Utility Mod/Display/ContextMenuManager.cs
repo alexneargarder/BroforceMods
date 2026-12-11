@@ -774,7 +774,7 @@ namespace Utility_Mod
                 return;
 
             // Get mouse position
-            Vector2 mousePos = Event.current.mousePosition;
+            Vector2 mousePos = GUIUtility.ScreenToGUIPoint( DisplayUtility.GetMouseGUIPosition() );
 
             // Indicator settings
             float radius = 20f;
