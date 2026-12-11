@@ -7,6 +7,18 @@ namespace Utility_Mod
         private TestDummy dummy;
         private GUIStyle buttonStyle;
         private GUIStyle hoverButtonStyle;
+        private GUIStyle lineStyle;
+        private float modeButtonWidth;
+        private float labelWidth;
+        private float lineHeight;
+        private float columnGap;
+        private readonly GUIContent measureContent = new GUIContent();
+        private readonly string[] values = new string[labels.Length];
+
+        private static readonly string[] labels =
+        {
+            "HP:", "Current DPS:", "Avg DPS:", "Total:", "Hits:", "Last Hit:", "Avg/Min/Max:", "Time:"
+        };
 
         void Awake()
         {
@@ -22,30 +34,7 @@ namespace Utility_Mod
 
         protected override string GetDisplayText()
         {
-            if ( dummy == null )
-                return "";
-
-            return string.Format(
-                "HP: {0}/{1}\n" +
-                "Current DPS: {2:F0}\n" +
-                "Avg DPS:     {3:F0}\n" +
-                "Total:       {4}\n" +
-                "Hits:        {5}\n" +
-                "Last Hit:    {6}\n" +
-                "Avg/Min/Max: {7:F0} / {8} / {9}\n" +
-                "Time:        {10:F1}s",
-                dummy.health,
-                dummy.maxHealth,
-                dummy.currentDPS,
-                dummy.averageDPS,
-                dummy.totalDamage,
-                dummy.hitCount,
-                dummy.lastHitDamage,
-                dummy.hitCount > 0 ? (float)dummy.totalDamage / dummy.hitCount : 0f,
-                dummy.minHitDamage,
-                dummy.maxHitDamage,
-                dummy.engagementTime
-            );
+            return "";
         }
 
         protected override bool ShouldDisplay()
@@ -55,7 +44,28 @@ namespace Utility_Mod
 
         protected override void InitializeStyle()
         {
-            base.InitializeStyle();
+            if ( displayStyle == null )
+            {
+                base.InitializeStyle();
+
+                lineStyle = new GUIStyle( GUI.skin.label );
+                lineStyle.font = displayStyle.font;
+                lineStyle.fontSize = displayStyle.fontSize;
+                lineStyle.fontStyle = displayStyle.fontStyle;
+                lineStyle.alignment = TextAnchor.MiddleLeft;
+                lineStyle.wordWrap = false;
+                lineStyle.padding = new RectOffset( 0, 0, 0, 0 );
+
+                measureContent.text = " ";
+                columnGap = lineStyle.CalcSize( measureContent ).x;
+                foreach ( string label in labels )
+                {
+                    measureContent.text = label;
+                    Vector2 labelSize = lineStyle.CalcSize( measureContent );
+                    labelWidth = Mathf.Max( labelWidth, labelSize.x );
+                    lineHeight = Mathf.Max( lineHeight, labelSize.y );
+                }
+            }
 
             if ( dummy != null )
             {
@@ -66,8 +76,7 @@ namespace Utility_Mod
                 else
                     textColor = Color.white;
 
-                displayStyle.normal.textColor = textColor;
-                displayStyle.alignment = TextAnchor.MiddleLeft;
+                lineStyle.normal.textColor = textColor;
             }
 
             InitializeButtonStyles();
@@ -83,6 +92,11 @@ namespace Utility_Mod
                 buttonStyle.normal.textColor = Color.white;
                 buttonStyle.alignment = TextAnchor.MiddleCenter;
                 buttonStyle.padding = new RectOffset( 8, 8, 4, 4 );
+
+                foreach ( TestDummyMode mode in System.Enum.GetValues( typeof( TestDummyMode ) ) )
+                {
+                    modeButtonWidth = Mathf.Max( modeButtonWidth, buttonStyle.CalcSize( new GUIContent( TestDummy.GetModeShortLabel( mode ) ) ).x );
+                }
             }
 
             if ( hoverButtonStyle == null )
@@ -99,10 +113,6 @@ namespace Utility_Mod
 
             InitializeStyle();
 
-            string text = GetDisplayText();
-            if ( string.IsNullOrEmpty( text ) )
-                return;
-
             if ( Camera.main == null )
                 return;
 
@@ -111,15 +121,43 @@ namespace Utility_Mod
             if ( screenPos.z < 0 )
                 return;
 
-            Vector2 guiPos = new Vector2( screenPos.x + screenOffset.x, Screen.height - screenPos.y + screenOffset.y );
-            Vector2 textSize = displayStyle.CalcSize( new GUIContent( text ) );
-            lastDisplayRect = new Rect( guiPos.x - textSize.x / 2, guiPos.y - textSize.y, textSize.x, textSize.y );
+            values[0] = dummy.health.ToString() + "/" + dummy.maxHealth.ToString();
+            values[1] = dummy.currentDPS.ToString( "F0" );
+            values[2] = dummy.averageDPS.ToString( "F0" );
+            values[3] = dummy.totalDamage.ToString();
+            values[4] = dummy.hitCount.ToString();
+            values[5] = dummy.lastHitDamage.ToString();
+            float averageHit = dummy.hitCount > 0 ? (float)dummy.totalDamage / dummy.hitCount : 0f;
+            values[6] = averageHit.ToString( "F0" ) + " / " + dummy.minHitDamage.ToString() + " / " + dummy.maxHitDamage.ToString();
+            values[7] = dummy.engagementTime.ToString( "F1" ) + "s";
 
-            DisplayUtility.DrawInfoBox( lastDisplayRect, text, displayStyle );
+            float valueWidth = 0f;
+            for ( int i = 0; i < values.Length; i++ )
+            {
+                measureContent.text = values[i];
+                valueWidth = Mathf.Max( valueWidth, lineStyle.CalcSize( measureContent ).x );
+            }
+
+            RectOffset boxPadding = displayStyle.padding;
+            float boxWidth = boxPadding.left + labelWidth + columnGap + valueWidth + boxPadding.right;
+            float boxHeight = boxPadding.top + values.Length * lineHeight + boxPadding.bottom;
+
+            Vector2 guiPos = new Vector2( screenPos.x + screenOffset.x, Screen.height - screenPos.y + screenOffset.y );
+            lastDisplayRect = new Rect( guiPos.x - boxWidth / 2, guiPos.y - boxHeight, boxWidth, boxHeight );
+
+            DisplayUtility.DrawInfoBox( lastDisplayRect, "", displayStyle );
+
+            float labelX = lastDisplayRect.x + boxPadding.left;
+            float valueX = labelX + labelWidth + columnGap;
+            for ( int i = 0; i < values.Length; i++ )
+            {
+                float lineY = lastDisplayRect.y + boxPadding.top + i * lineHeight;
+                GUI.Label( new Rect( labelX, lineY, labelWidth, lineHeight ), labels[i], lineStyle );
+                GUI.Label( new Rect( valueX, lineY, valueWidth, lineHeight ), values[i], lineStyle );
+            }
 
             float buttonHeight = 30f;
             float spacing = 6f;
-            float modeButtonWidth = 60f;
             float resetButtonWidth = 70f;
             float totalWidth = modeButtonWidth + spacing + resetButtonWidth;
             float rowY = lastDisplayRect.yMax + spacing;
@@ -131,8 +169,7 @@ namespace Utility_Mod
             GUIStyle modeStyle = modeRect.Contains( Event.current.mousePosition ) ? hoverButtonStyle : buttonStyle;
             GUIStyle resetStyle = resetRect.Contains( Event.current.mousePosition ) ? hoverButtonStyle : buttonStyle;
 
-            string modeLabel = "[" + dummy.GetModeShortLabel() + "]";
-            if ( GUI.Button( modeRect, modeLabel, modeStyle ) )
+            if ( GUI.Button( modeRect, TestDummy.GetModeShortLabel( dummy.mode ), modeStyle ) )
             {
                 dummy.CycleMode();
             }

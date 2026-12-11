@@ -411,6 +411,11 @@ namespace Utility_Mod
             this.bloodTime = 0f;
             this.bloodTimeOut = 0f;
 
+            if ( rope != null )
+            {
+                Destroy( rope.gameObject );
+                rope = null;
+            }
             this.strungUpBy = null;
             this.strungUpX = 0f;
 
@@ -567,6 +572,17 @@ namespace Utility_Mod
             }
         }
 
+        protected override bool ConstrainToFloor( ref float yIT )
+        {
+            bool onFloor = base.ConstrainToFloor( ref yIT );
+            // The base clears yI only for a jumping, dead or meleeing unit, so a standing one keeps any downward knock.
+            if ( onFloor && yI < 0f )
+            {
+                yI = 0f;
+            }
+            return onFloor;
+        }
+
         protected override void Land()
         {
             if ( mode == TestDummyMode.Locked )
@@ -657,13 +673,13 @@ namespace Utility_Mod
             }
         }
 
-        public string GetModeShortLabel()
+        public static string GetModeShortLabel( TestDummyMode mode )
         {
             switch ( mode )
             {
-                case TestDummyMode.Locked: return "Lock";
-                case TestDummyMode.Free: return "Free";
-                default: return "Auto";
+                case TestDummyMode.Locked: return "[Lock]";
+                case TestDummyMode.Free: return "[Free]";
+                default: return "[Auto]";
             }
         }
     }
