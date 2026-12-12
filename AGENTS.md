@@ -23,14 +23,14 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 
 ## Logging
 
-- Never call `UnityEngine.Debug.Log`: its output never reaches the Unity Mod Manager (UMM) log.
+- Never call `UnityEngine.Debug.Log`: Unity Mod Manager (UMM) doesn't capture its output, which goes to Unity's player log, a file Steam's Windows build doesn't write by default.
 - Log through `Main.mod.Logger.Log(...)` in a UMM mod, `this.Log(...)` (BroMakerLib's `ICustomHero` extension) in a BroMaker bro's hero class and `BMLogger.Log(...)` in its other classes.
 - For file logging, extend RocketLib's logger; never write ad-hoc file output in a mod.
 
 ## Logs
 
 - **UMM log** (UMM's and every mod logger's output): `UMM/Core/Log.txt` in the r2modman profile the game ran with, under `%AppData%\r2modmanPlus-local\Broforce\profiles\<profile>\` on Windows, and on Linux `~/.config/r2modmanPlus-local/Broforce/profiles/<profile>/` for native r2modman or `~/.var/app/io.github.ebkr.r2modman/config/r2modmanPlus-local/Broforce/profiles/<profile>/` for Flatpak r2modman.
-- **Unity player log** (the engine's log from process start, overwritten each launch): read it when the UMM log is missing or doesn't record the failure being traced. Windows `%USERPROFILE%\AppData\LocalLow\Free Lives\Broforce\output_log.txt`; native Linux `~/.config/unity3d/Free Lives/Broforce/Player.log`, or `~/.var/app/com.valvesoftware.Steam/.config/unity3d/Free Lives/Broforce/Player.log` for Flatpak Steam and `~/snap/steam/common/.config/unity3d/Free Lives/Broforce/Player.log` for Snap Steam; Proton `<Steam library>/steamapps/compatdata/274190/pfx/drive_c/users/steamuser/AppData/LocalLow/Free Lives/Broforce/output_log.txt`.
+- **Unity player log** (the engine's log from process start, overwritten each launch): read it when the UMM log is missing or doesn't record the failure being traced. Native Linux `~/.config/unity3d/Free Lives/Broforce/Player.log`, or `~/.var/app/com.valvesoftware.Steam/.config/unity3d/Free Lives/Broforce/Player.log` for Flatpak Steam and `~/snap/steam/common/.config/unity3d/Free Lives/Broforce/Player.log` for Snap Steam. Steam's Windows build writes none by default, natively or under Proton: a crash leaves only `error.log` and `crash.dmp` in `Crashes/Crash_<start time>/` under `%USERPROFILE%\AppData\LocalLow\Free Lives\Broforce\`, or under Proton `<Steam library>/steamapps/compatdata/274190/pfx/drive_c/users/steamuser/AppData/LocalLow/Free Lives/Broforce/`.
 
 ## In-game testing
 
