@@ -66,6 +66,8 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 
 Reach eval assemblies (`eval-N`) only through `ScriptCompiler`'s registry, which reads an eval assembly's types once after a newer one loads: nothing may add types to an eval assembly after that. In any other walk of `GetAssemblies()`, skip eval assemblies before reading a name: with an `is AssemblyBuilder` test when the walk needs no dynamic assembly, else through the registry.
 
+List a file-loaded assembly's or module's types only through `ScriptCompiler.ListTypes`.
+
 Each compiler patch below guards against a Mono or mcs failure; removing one brings it back:
 
 - `PatchNestedTypeImport`: mcs double-inflates a nested generic's declaring type, so `foreach` over `Dictionary.Keys`/`.Values` or a `SortedDictionary` fails to compile.

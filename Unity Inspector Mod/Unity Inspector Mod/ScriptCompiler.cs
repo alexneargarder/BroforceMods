@@ -1504,11 +1504,7 @@ namespace Unity_Inspector_Mod
             Type[] types;
             try
             {
-                types = assembly.GetTypes();
-            }
-            catch ( ReflectionTypeLoadException e )
-            {
-                types = e.Types; // Partially populated: unloadable entries are null
+                types = ListTypes( assembly );
             }
             catch ( Exception e )
             {
@@ -1567,11 +1563,7 @@ namespace Unity_Inspector_Mod
                 Type[] moduleTypes;
                 try
                 {
-                    moduleTypes = module.GetTypes();
-                }
-                catch ( ReflectionTypeLoadException e )
-                {
-                    moduleTypes = e.Types; // Partially populated: unloadable entries are null
+                    moduleTypes = ListTypes( module, module is ModuleBuilder, module.GetTypes );
                 }
                 catch ( Exception )
                 {
@@ -1593,6 +1585,38 @@ namespace Unity_Inspector_Mod
             }
 
             return collected.ToArray();
+        }
+
+        private static readonly Dictionary<object, Type[]> typeLists = new Dictionary<object, Type[]>();
+
+        internal static Type[] ListTypes( Assembly assembly )
+        {
+            return ListTypes( assembly, assembly is AssemblyBuilder, assembly.GetTypes );
+        }
+
+        // Mono logs every unloadable class again on each listing; a dynamic assembly or module can still gain types.
+        private static Type[] ListTypes( object owner, bool dynamic, Func<Type[]> list )
+        {
+            Type[] types;
+            if ( typeLists.TryGetValue( owner, out types ) )
+            {
+                return types;
+            }
+
+            try
+            {
+                types = list();
+            }
+            catch ( ReflectionTypeLoadException e )
+            {
+                types = e.Types; // Partially populated: unloadable entries are null
+            }
+
+            if ( !dynamic )
+            {
+                typeLists[owner] = types;
+            }
+            return types;
         }
 
         public static void PatchConstantImport()

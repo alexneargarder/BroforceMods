@@ -1399,12 +1399,7 @@ namespace Unity_Inspector_Mod
         {
             try
             {
-                return assembly.GetTypes();
-            }
-            catch ( ReflectionTypeLoadException ex )
-            {
-                // Partially populated: unloadable entries come back as null.
-                return ex.Types ?? new Type[0];
+                return ScriptCompiler.ListTypes( assembly ) ?? new Type[0];
             }
             catch ( Exception )
             {
