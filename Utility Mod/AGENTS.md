@@ -5,3 +5,5 @@
 - IronBro Multiplayer Mod has a copy of Helicopter Wait (`helicopterWait`) on the same game methods, and with both mods' waits on, each mod's level-finish calls run the other's patches: change the two together.
 - Disable Enemy Spawns must keep whatever a level needs to finish: never suppress `AlienBoss` or `HellBoss` doodads, or a boss level can't end. Its skipped `MapController.SpawnMook_Networked`/`SpawnMook_Local` return null to the game code that called them.
 - Paused is `Time.timeScale == 0` (`Main.TimeIsStopped`), never a stored flag: a level load resets the scale to 1.
+- Skip Loading Screen (`skipLoadingScreen`) loads the next scene synchronously through `Utility.SceneLoader`: an asynchronous load leaves the old level running another frame, in which `GameModeController.Update` calls `SwitchLevel` a second time, and `SceneLoader.IsSceneLoading` is what the game's `OnDestroy` handlers check to skip their in-level cleanup, network RPCs included, while the old level is torn down.
+- The skip's `Map.Awake` prefix acts whenever a skip has recorded a target, whatever the setting or the mod's enabled state.

@@ -38,6 +38,8 @@ If you run into any bugs or have any issues with the mod, please join the [Free 
 
 **Improve Performance** - If enabled (the default), makes the game start up faster and stutter less in play. The startup part takes effect the next time you launch the game.
 
+**Skip Loading Screen** - If enabled, skips the loading screen between levels so they load faster.
+
 ### Level Controls
 
 ![Level Controls](https://raw.githubusercontent.com/alexneargarder/BroforceMods/refs/heads/master/Screenshots/Utility%20Mod/LevelControls.png)

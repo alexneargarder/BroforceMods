@@ -16,6 +16,7 @@
 - Fixed the right-click menu's Spawn Object listing objects that place nothing.
 - Fixed the settings profile buttons.
 - Added Improve Performance option for faster startup and less stutter in play.
+- Added Skip Loading Screen option for faster level loads.
 
 ## v2.4.1
 - Added option to go to custom campaigns from right click menu.

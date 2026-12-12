@@ -49,6 +49,7 @@ namespace Utility_Mod
         public bool disableFlagNoise = false;
         public bool disableHelicopterNoise = false;
         public bool improvePerformance = true;
+        public bool skipLoadingScreen = false;
 
         // Level Controls
         public bool loopCurrent = false;

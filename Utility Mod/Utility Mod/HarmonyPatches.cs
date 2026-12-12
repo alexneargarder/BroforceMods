@@ -7,7 +7,10 @@ using HarmonyLib;
 using TFBGames.Systems;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using UnityModManagerNet;
+using Utility_Mod.Performance;
 
 namespace Utility_Mod
 {
@@ -1026,9 +1029,80 @@ namespace Utility_Mod
             }
         }
 
+        [HarmonyPatch( typeof( GameState ), "LoadLevel", new[] { typeof( string ) } )]
+        public static class GameState_LoadLevel_Patch
+        {
+            internal static string skippedLoadTarget;
+
+            public static void LoadLevelScene( string sceneName, LoadSceneMode mode )
+            {
+                skippedLoadTarget = null;
+                string target = GameState.Instance.sceneToLoad;
+                ResourceManager resourceManager = GameSystems.ResourceManager;
+                if ( !Main.enabled || !Main.settings.skipLoadingScreen || !string.Equals( target, LevelSelectionController.CampaignScene, StringComparison.OrdinalIgnoreCase )
+                     || ( resourceManager != null && !resourceManager.HasAssetsToEnterScene( target ) ) )
+                {
+                    Utility.SceneLoader.LoadScene( sceneName, mode );
+                    return;
+                }
+
+                InputReader.StopAllRumble();
+
+                var cover = new GameObject( "Utility Mod Load Cover" );
+                Canvas canvas = cover.AddComponent<Canvas>();
+                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                canvas.sortingOrder = 32767;
+                var image = new GameObject( "Black" ).AddComponent<Image>();
+                image.color = Color.black;
+                image.rectTransform.SetParent( cover.transform, false );
+                image.rectTransform.anchorMin = Vector2.zero;
+                image.rectTransform.anchorMax = Vector2.one;
+                image.rectTransform.offsetMin = Vector2.zero;
+                image.rectTransform.offsetMax = Vector2.zero;
+
+                skippedLoadTarget = target;
+                Utility.SceneLoader.LoadScene( target, LoadSceneMode.Single );
+            }
+
+            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
+            {
+                MethodInfo loadScene = AccessTools.Method( typeof( Utility.SceneLoader ), "LoadScene", new[] { typeof( string ), typeof( LoadSceneMode ) } );
+                var codeMatcher = new CodeMatcher( instructions );
+
+                codeMatcher.MatchStartForward(
+                    new CodeMatch( OpCodes.Ldstr, "LoadingScreen" ),
+                    new CodeMatch( OpCodes.Ldc_I4_0 ),
+                    new CodeMatch( i => i.Calls( loadScene ) ) );
+                if ( !codeMatcher.IsValid )
+                {
+                    return PerformancePatches.Unchanged( instructions, "GameState_LoadLevel_Patch", "the LoadingScreen scene load" );
+                }
+
+                codeMatcher.Advance( 2 ).SetOperandAndAdvance( AccessTools.Method( typeof( GameState_LoadLevel_Patch ), nameof( LoadLevelScene ) ) );
+                return codeMatcher.InstructionEnumeration();
+            }
+        }
+
         [HarmonyPatch( typeof( Map ), "Awake" )]
         static class Map_Awake_Patch
         {
+            // Runs while the mod is disabled too, or a skipped load's target stays recorded.
+            static void Prefix()
+            {
+                if ( GameState_LoadLevel_Patch.skippedLoadTarget == null )
+                {
+                    return;
+                }
+
+                string target = GameState_LoadLevel_Patch.skippedLoadTarget;
+                GameState_LoadLevel_Patch.skippedLoadTarget = null;
+                string sceneToLoad = GameState.Instance.sceneToLoad;
+                if ( !string.Equals( sceneToLoad, target, StringComparison.OrdinalIgnoreCase ) )
+                {
+                    GameState.LoadLevel( sceneToLoad );
+                }
+            }
+
             static void Postfix()
             {
                 lastReplayedLevelKey = "";

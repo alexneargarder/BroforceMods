@@ -747,6 +747,9 @@ namespace Utility_Mod
                     settings.improvePerformance = GUILayout.Toggle( settings.improvePerformance, new GUIContent( "Improve Performance",
                         "Speeds up startup and reduces stutter in play. The startup part takes effect at the next launch." ), GUILayout.ExpandWidth( false ) );
 
+                    settings.skipLoadingScreen = GUILayout.Toggle( settings.skipLoadingScreen, new GUIContent( "Skip Loading Screen",
+                        "Skips the loading screen between levels, so they load faster." ), GUILayout.ExpandWidth( false ) );
+
                     GUI.Label( lastRect, GUI.tooltip );
                     previousToolTip = GUI.tooltip;
                 }
