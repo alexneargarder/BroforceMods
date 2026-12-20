@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Revision: 11 -->
+<!-- Revision: 12 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
   <!-- Locate the props files by walking up from this file, so builds work from a git worktree
@@ -49,6 +49,7 @@
     <BroforceGamePath Condition="'$(BroforceGamePath)' == ''"></BroforceGamePath>
     <!-- A Developer PowerShell for VS sets the environment variable LIBPATH, which MSBuild reads as LibPath -->
     <LibPath Condition="'$(LibPath)' != '' AND '$(LibPath)' == '$([System.Environment]::GetEnvironmentVariable(`LIBPATH`))'"></LibPath>
+    <LibPath Condition="'$(LibPath)' == ''">$(_MakeLibPath)</LibPath>
     <_LibPathUserSet Condition="'$(LibPath)' != ''">true</_LibPathUserSet>
     <LibPath Condition="Exists('$(MSBuildThisFileDirectory)../libs/Assembly-CSharp.dll')">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../libs'))</LibPath>
     <LibPath Condition="'$(LibPath)' == ''">$(BroforceReposRoot)/BroforceMods/libs</LibPath>

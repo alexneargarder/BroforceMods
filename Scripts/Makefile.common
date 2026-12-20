@@ -1,7 +1,7 @@
 # Makefile.common - Shared build infrastructure for Broforce mods
 # Source: Broforce-Templates/Scripts/Makefile.common
 # Synced to repos via sync.py
-# Revision: 12
+# Revision: 13
 
 # Required variables (must be set before including this file):
 #   PROJECT_NAME  - Display name for help text
@@ -89,6 +89,16 @@ else
     export UseSharedCompilation
 endif
 
+# MSBuild and jb take an environment Platform, in any case, over the projects' and solutions' own default
+_ENV_PLATFORM := $(strip $(foreach v,$(.VARIABLES),$(if $(filter platform,$(subst P,p,$(subst L,l,$(subst A,a,$(subst T,t,$(subst F,f,$(subst O,o,$(subst R,r,$(subst M,m,$(v)))))))))),$(if $(filter environment%,$(origin $(v))),$(v)))))
+ifneq ($(_ENV_PLATFORM),)
+unexport $(_ENV_PLATFORM)
+endif
+ifdef IS_WSL
+    # WSL erases a WSLENV name unset here from the Windows environment, matching names case-sensitively, so each spelling Windows sets is listed
+    export WSLENV := $(subst $(_space),:,$(strip $(subst :, ,$(WSLENV)) Platform/w PLATFORM/w))
+endif
+
 _MSBUILD_CMD := $(if $(wildcard $(subst $(_space),\ ,$(MSBUILD))),"$(MSBUILD)",$(MSBUILD))
 _MSBUILD_TOOL := $(if $(filter %.exe %.EXE,$(lastword $(MSBUILD))),$(MSBUILD),$(firstword $(MSBUILD)))
 _CHECK_MSBUILD = $(if $(wildcard $(subst $(_space),\ ,$(MSBUILD))),,@command -v "$(_MSBUILD_TOOL)" >/dev/null 2>&1 || { \
@@ -97,9 +107,17 @@ _CHECK_MSBUILD = $(if $(wildcard $(subst $(_space),\ ,$(MSBUILD))),,@command -v 
 	echo "Setup guide: $(_SETUP_GUIDE)"; \
 	exit 1; })
 
+# MSBuild splits a -p: value at ; and , and unescapes %XX and @(...), so those are %-escaped
+_msb_esc = $(subst $$,%24,$(subst @,%40,$(subst ",%22,$(subst $(_comma),%2C,$(subst ;,%3B,$(subst %,%25,$(1)))))))
+
 # Dash switches: MSYS (Git Bash) rewrites a native program's /p:... or /nologo argument as a path
 # Visual Studio's MSBuild finds the .NET 3.5 reference assemblies only through the restored PackageReference; a repeated -restore is allowed
 MSBUILD_FLAGS := $(strip -p:Configuration=Release -verbosity:minimal -nologo $(_RESTORE_FLAG))
+
+# Windows' case-blind environment hands make's LibPath to the targets as LIBPATH, which they drop, and WSL's MSBuild.exe never sees it
+ifeq ($(origin LibPath),command line)
+    MSBUILD_FLAGS += '-p:_MakeLibPath=$(subst ','\'',$(call _msb_esc,$(if $(and $(IS_WSL),$(filter /%,$(LibPath))),$(shell wslpath -w '$(subst ','\'',$(LibPath))'),$(LibPath))))'
+endif
 
 # $(call _MSB,<msbuild arguments>) - one msbuild run; a failure ends the recipe
 _MSB = $(_MSBUILD_CMD) $(1) || exit $$?
@@ -128,10 +146,8 @@ else
     INSTALL_FLAGS :=
 endif
 
-# MSBuild splits a -p: value at ; and , and unescapes %XX and @(...), so those are %-escaped
-_LAUNCH_ARGS_ESC = $(subst $$,%24,$(subst @,%40,$(subst ",%22,$(subst $(_comma),%2C,$(subst ;,%3B,$(subst %,%25,$(LAUNCH_ARGS)))))))
 ifneq ($(strip $(LAUNCH_ARGS)),)
-    LAUNCH_ARGS_FLAGS := '-p:LaunchArgs=$(subst ','\'',$(_LAUNCH_ARGS_ESC))'
+    LAUNCH_ARGS_FLAGS := '-p:LaunchArgs=$(subst ','\'',$(call _msb_esc,$(LAUNCH_ARGS)))'
 else
     LAUNCH_ARGS_FLAGS :=
 endif
