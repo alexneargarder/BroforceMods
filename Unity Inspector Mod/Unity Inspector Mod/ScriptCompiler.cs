@@ -1049,7 +1049,9 @@ namespace Unity_Inspector_Mod
         public static bool GuardedIsDefined( MemberInfo member, Type attributeType, bool inherit )
         {
             ProbeMember( member );
-            return member.IsDefined( attributeType, inherit );
+            bool defined = member.IsDefined( attributeType, inherit );
+            RaisePendingLoaderError();
+            return defined;
         }
 
         public static System.Attribute GuardedAttributeGetCustomAttribute( MemberInfo element, Type attributeType )
@@ -1091,13 +1093,17 @@ namespace Unity_Inspector_Mod
         public static bool GuardedAttributeIsDefined( MemberInfo element, Type attributeType )
         {
             ProbeMember( element );
-            return System.Attribute.IsDefined( element, attributeType );
+            bool defined = System.Attribute.IsDefined( element, attributeType );
+            RaisePendingLoaderError();
+            return defined;
         }
 
         public static bool GuardedAttributeIsDefinedInherit( MemberInfo element, Type attributeType, bool inherit )
         {
             ProbeMember( element );
-            return System.Attribute.IsDefined( element, attributeType, inherit );
+            bool defined = System.Attribute.IsDefined( element, attributeType, inherit );
+            RaisePendingLoaderError();
+            return defined;
         }
 
         private static bool genericInstanceFieldsPatched;
@@ -1540,9 +1546,24 @@ namespace Unity_Inspector_Mod
                 {
                     ReportImportFailure( assemblyName, SafeTypeName( type ), e );
                 }
+
+                try
+                {
+                    RaisePendingLoaderError();
+                }
+                catch ( Exception e )
+                {
+                    ReportImportFailure( assemblyName, "the attributes of " + SafeTypeName( type ), e );
+                }
             }
 
             return false;
+        }
+
+        // An attribute whose constructor doesn't bind leaves Mono's loader error pending, for the next JIT or member lookup to throw on an unrelated type; this raises and clears it.
+        private static void RaisePendingLoaderError()
+        {
+            typeof( object ).Module.ResolveType( typeof( object ).MetadataToken );
         }
 
         private static Type[] GetTypesPerModule( Assembly assembly )
