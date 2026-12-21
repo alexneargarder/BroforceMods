@@ -1371,9 +1371,12 @@ namespace Drunken_Broster
         {
             if ( !drunk )
             {
-                base.HitCeiling( ceilingHit );
                 if ( attackUpwards )
                 {
+                    if ( attackFrames >= attackUpwardsStrikeFrame && attackFrames <= 5 )
+                    {
+                        PerformAttackUpwards();
+                    }
                     if ( !attackHasHit && attackFrames < 7 )
                     {
                         FireWeaponGround( X + transform.localScale.x * 16.5f, Y + 2f, Vector3.up, headHeight + Mathf.Abs( yI * t ) );
@@ -1385,6 +1388,7 @@ namespace Drunken_Broster
                     attackUpwards = false;
                     attackFrames = 0;
                 }
+                base.HitCeiling( ceilingHit );
             }
             else
             {
