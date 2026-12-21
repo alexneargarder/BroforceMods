@@ -14,10 +14,16 @@ namespace Utility_Mod
 
         public static void DrawWorldAnchoredBox( Vector3 worldPos, string text, GUIStyle style, Vector2 offset = default( Vector2 ), bool keepInBounds = true )
         {
-            if ( Camera.main == null ) return;
+            if ( Camera.main == null )
+            {
+                return;
+            }
 
             Vector3 screenPos = Camera.main.WorldToScreenPoint( worldPos );
-            if ( screenPos.z < 0 ) return;
+            if ( screenPos.z < 0 )
+            {
+                return;
+            }
 
             Vector2 guiPos = new Vector2( screenPos.x + offset.x, Screen.height - screenPos.y + offset.y );
 
@@ -25,14 +31,19 @@ namespace Utility_Mod
             Rect rect = new Rect( guiPos.x - textSize.x / 2, guiPos.y - textSize.y, textSize.x, textSize.y );
 
             if ( keepInBounds )
+            {
                 rect = KeepInScreenBounds( rect );
+            }
 
             DrawInfoBox( rect, text, style );
         }
 
         public static Vector2 WorldToGUIPosition( Vector3 worldPos )
         {
-            if ( Camera.main == null ) return Vector2.zero;
+            if ( Camera.main == null )
+            {
+                return Vector2.zero;
+            }
             Vector3 screenPos = Camera.main.WorldToScreenPoint( worldPos );
             return new Vector2( screenPos.x, Screen.height - screenPos.y );
         }
@@ -65,12 +76,16 @@ namespace Utility_Mod
         public static Texture2D CreateSolidTexture( Color color )
         {
             if ( textureCache.ContainsKey( color ) )
+            {
                 return textureCache[color];
+            }
 
             Texture2D texture = new Texture2D( 2, 2 );
             Color[] pixels = new Color[4];
             for ( int i = 0; i < pixels.Length; i++ )
+            {
                 pixels[i] = color;
+            }
             texture.SetPixels( pixels );
             texture.Apply();
 

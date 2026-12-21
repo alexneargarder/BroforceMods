@@ -30,7 +30,7 @@ namespace Drunken_Broster.MeleeItems
 
         public new bool IsPointInRange( float x, float y, float range )
         {
-            return Vector2.Distance( new Vector2( x, y ), transform.position ) < ( range + radius );
+            return Vector2.Distance( new Vector2( x, y ), transform.position ) < range + radius;
         }
 
         public override bool Damage( DamageObject damageObject )

@@ -3,9 +3,7 @@ using UnityEngine;
 
 namespace Utility_Mod
 {
-    /// <summary>
-    /// Handles all special modes for the context menu (Clone, Grab, Zipline, Paint)
-    /// </summary>
+    /// <summary>Handles all special modes for the context menu (Clone, Grab, Zipline, Paint)</summary>
     public class ContextMenuModes
     {
         private readonly ContextMenuManager manager;
@@ -48,7 +46,9 @@ namespace Utility_Mod
             // Get object under cursor
             GameObject targetObject = manager.GetObjectUnderCursor();
             if ( targetObject == null )
+            {
                 return;
+            }
 
             // Check if it's a unit
             Unit unit = targetObject.GetComponent<Unit>();
@@ -189,7 +189,7 @@ namespace Utility_Mod
                     ZiplinePoint secondZiplinePoint = secondPoint.GetComponent<ZiplinePoint>();
                     if ( secondZiplinePoint == null )
                     {
-                        UnityEngine.Object.Destroy( secondPoint );
+                        Object.Destroy( secondPoint );
                     }
                     else if ( pendingZiplinePoint != null )
                     {
@@ -197,19 +197,23 @@ namespace Utility_Mod
                         // Note: ResetZipline is internal, so we manually clean up
                         if ( pendingZiplinePoint.otherPoint != null )
                         {
-                            var otherPoint = pendingZiplinePoint.otherPoint;
+                            ZiplinePoint otherPoint = pendingZiplinePoint.otherPoint;
                             pendingZiplinePoint.otherPoint = null;
                             otherPoint.otherPoint = null;
                             if ( pendingZiplinePoint.zipLine != null )
-                                UnityEngine.Object.Destroy( pendingZiplinePoint.zipLine.gameObject );
+                            {
+                                Object.Destroy( pendingZiplinePoint.zipLine.gameObject );
+                            }
                         }
                         if ( secondZiplinePoint.otherPoint != null )
                         {
-                            var otherPoint = secondZiplinePoint.otherPoint;
+                            ZiplinePoint otherPoint = secondZiplinePoint.otherPoint;
                             secondZiplinePoint.otherPoint = null;
                             otherPoint.otherPoint = null;
                             if ( secondZiplinePoint.zipLine != null )
-                                UnityEngine.Object.Destroy( secondZiplinePoint.zipLine.gameObject );
+                            {
+                                Object.Destroy( secondZiplinePoint.zipLine.gameObject );
+                            }
                         }
 
                         // Connect the two points
@@ -228,7 +232,7 @@ namespace Utility_Mod
 
                 if ( !connected && pendingZiplinePoint != null )
                 {
-                    UnityEngine.Object.Destroy( pendingZiplinePoint.gameObject );
+                    Object.Destroy( pendingZiplinePoint.gameObject );
                 }
 
                 // Reset state
@@ -248,7 +252,9 @@ namespace Utility_Mod
             // Convert world positions to screen positions
             Camera cam = Camera.main;
             if ( cam == null || pendingZiplinePoint == null )
+            {
                 return;
+            }
 
             Vector3 startPos = cam.WorldToScreenPoint( pendingZiplinePoint.transform.position );
             Vector3 currentMousePos = Input.mousePosition;
@@ -294,7 +300,9 @@ namespace Utility_Mod
             {
                 MenuAction action = GetPaintAction();
                 if ( action == null )
+                {
                     return;
+                }
 
                 // Start paint mode
                 isPaintMode = true;
@@ -328,7 +336,9 @@ namespace Utility_Mod
         public static bool IsPaintEligible( MenuAction action )
         {
             if ( action == null )
+            {
                 return false;
+            }
 
             switch ( action.Type )
             {
@@ -345,10 +355,14 @@ namespace Utility_Mod
         private MenuAction GetPaintAction()
         {
             if ( IsPaintEligible( manager.lastExecutedAction ) )
+            {
                 return manager.lastExecutedAction;
+            }
 
             if ( IsPaintEligible( Main.settings.selectedQuickAction ) )
+            {
                 return Main.settings.selectedQuickAction;
+            }
 
             return null;
         }
@@ -369,8 +383,7 @@ namespace Utility_Mod
                         int currentColumn = (int)Mathf.Round( currentPosition.x / 16f );
                         int currentRow = (int)Mathf.Round( currentPosition.y / 16f );
 
-                        if ( currentColumn >= 0 && currentColumn < Map.MapData.Width &&
-                            currentRow >= 0 && currentRow < Map.MapData.Height )
+                        if ( currentColumn >= 0 && currentColumn < Map.MapData.Width && currentRow >= 0 && currentRow < Map.MapData.Height )
                         {
                             // For blocks, also check if the position is empty
                             if ( action.Type == MenuActionType.SpawnBlock )
@@ -461,7 +474,10 @@ namespace Utility_Mod
         private void DrawSelectionRectangle( Vector3 worldStart, Vector3 worldEnd )
         {
             Camera cam = Camera.main;
-            if ( cam == null ) return;
+            if ( cam == null )
+            {
+                return;
+            }
 
             // Convert world positions to screen positions
             Vector3 screenStart = cam.WorldToScreenPoint( worldStart );
@@ -576,8 +592,7 @@ namespace Utility_Mod
                     float blockCenterX = col * 16f + 8f;
                     float blockCenterY = row * 16f + 8f;
 
-                    if ( blockCenterX >= minX && blockCenterX <= maxX &&
-                        blockCenterY >= minY && blockCenterY <= maxY )
+                    if ( blockCenterX >= minX && blockCenterX <= maxX && blockCenterY >= minY && blockCenterY <= maxY )
                     {
                         // Delete foreground block (includes ladders and indestructible blocks)
                         Block block = Map.blocks[col, row];
@@ -596,15 +611,13 @@ namespace Utility_Mod
                         }
 
                         // Also check persistent background blocks
-                        if ( Map.persistentBackgroundBlocks != null &&
-                            col < Map.persistentBackgroundBlocks.GetLength( 0 ) &&
-                            row < Map.persistentBackgroundBlocks.GetLength( 1 ) )
+                        if ( Map.persistentBackgroundBlocks != null && col < Map.persistentBackgroundBlocks.GetLength( 0 ) && row < Map.persistentBackgroundBlocks.GetLength( 1 ) )
                         {
                             Block persistentBgBlock = Map.persistentBackgroundBlocks[col, row];
                             if ( persistentBgBlock != null && !persistentBgBlock.destroyed )
                             {
                                 // Destroy persistent background block
-                                UnityEngine.Object.Destroy( persistentBgBlock.gameObject );
+                                Object.Destroy( persistentBgBlock.gameObject );
                                 Map.persistentBackgroundBlocks[col, row] = null;
                             }
                         }
@@ -620,7 +633,7 @@ namespace Utility_Mod
             HashSet<GameObject> processedObjects = new HashSet<GameObject>();
 
             // Approach 1: Find all Doodad objects in the scene
-            Doodad[] allDoodads = UnityEngine.Object.FindObjectsOfType<Doodad>();
+            Doodad[] allDoodads = Object.FindObjectsOfType<Doodad>();
 
             foreach ( Doodad doodad in allDoodads )
             {
@@ -636,7 +649,7 @@ namespace Utility_Mod
             }
 
             // Approach 2: Find ALL GameObjects on layer 8 (background layer) in the area
-            GameObject[] allObjects = UnityEngine.Object.FindObjectsOfType<GameObject>();
+            GameObject[] allObjects = Object.FindObjectsOfType<GameObject>();
             foreach ( GameObject obj in allObjects )
             {
                 if ( obj != null && !processedObjects.Contains( obj ) )
@@ -650,9 +663,7 @@ namespace Utility_Mod
                             string nameLower = obj.name.ToLower();
 
                             // Skip only critical system objects
-                            if ( !nameLower.Contains( "camera" ) &&
-                                !nameLower.Contains( "light" ) &&
-                                !nameLower.Contains( "manager" ) )
+                            if ( !nameLower.Contains( "camera" ) && !nameLower.Contains( "light" ) && !nameLower.Contains( "manager" ) )
                             {
                                 objectsToDelete.Add( obj );
                             }
@@ -675,7 +686,7 @@ namespace Utility_Mod
                     }
                     else
                     {
-                        UnityEngine.Object.Destroy( obj );
+                        Object.Destroy( obj );
                     }
                 }
             }
@@ -684,7 +695,7 @@ namespace Utility_Mod
         private void DeleteCheckpointsInArea( float minX, float maxX, float minY, float maxY )
         {
             // Find all checkpoint objects
-            CheckPoint[] allCheckpoints = UnityEngine.Object.FindObjectsOfType<CheckPoint>();
+            CheckPoint[] allCheckpoints = Object.FindObjectsOfType<CheckPoint>();
 
             foreach ( CheckPoint checkpoint in allCheckpoints )
             {
@@ -700,7 +711,7 @@ namespace Utility_Mod
                         }
 
                         // Destroy the checkpoint
-                        UnityEngine.Object.Destroy( checkpoint.gameObject );
+                        Object.Destroy( checkpoint.gameObject );
                     }
                 }
             }

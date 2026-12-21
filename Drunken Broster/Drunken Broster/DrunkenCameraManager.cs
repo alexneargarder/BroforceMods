@@ -73,7 +73,10 @@ namespace Drunken_Broster
         public static void UpdateCameraTilt()
         {
             // Only update once per frame
-            if ( Time.time == lastUpdateTime ) return;
+            if ( Time.time == lastUpdateTime )
+            {
+                return;
+            }
             lastUpdateTime = Time.time;
 
             // Check if we should be tilting

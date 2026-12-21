@@ -39,10 +39,9 @@ namespace Unity_Inspector_Mod
             internal Dictionary<string, string> Args;
         }
 
-        internal static Scope Enter( Harmony harmony, Action<string> scriptLogger,
-            List<GameObject> gameObjects, Dictionary<string, string> args )
+        internal static Scope Enter( Harmony harmony, Action<string> scriptLogger, List<GameObject> gameObjects, Dictionary<string, string> args )
         {
-            var saved = new Scope
+            Scope saved = new Scope
             {
                 Harmony = Harmony,
                 Logger = logger,

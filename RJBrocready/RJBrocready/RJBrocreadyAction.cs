@@ -6,6 +6,7 @@ namespace RJBrocready
     public class RJBrocreadyActionInfo : CustomTriggerActionInfo
     {
         public bool enableBecomingThing = true;
+
         public override void ShowGUI( LevelEditorGUI gui )
         {
             enableBecomingThing = GUILayout.Toggle( enableBecomingThing, "Enable transforming into the thing on death." );
@@ -27,14 +28,14 @@ namespace RJBrocready
                     {
                         if ( HeroController.players[i].character is RJBrocready brocready )
                         {
-                            brocready.SetCanBecomeThing( this.info.enableBecomingThing );
+                            brocready.SetCanBecomeThing( info.enableBecomingThing );
                         }
                     }
                     catch { }
                 }
             }
 
-            this.state = TriggerActionState.Done;
+            state = TriggerActionState.Done;
         }
 
         public override void Update()

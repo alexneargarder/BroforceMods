@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Xml;
 using System.Xml.Serialization;
 
 namespace Utility_Mod
@@ -13,8 +12,7 @@ namespace Utility_Mod
         public List<LevelEditSlot> SlotsList { get; set; }
 
         // Dictionary for easier access, not serialized
-        [XmlIgnore]
-        private Dictionary<string, LevelEditRecord> slotsDict;
+        [XmlIgnore] private Dictionary<string, LevelEditRecord> slotsDict;
 
         [XmlIgnore]
         public Dictionary<string, LevelEditRecord> Slots
@@ -41,7 +39,7 @@ namespace Utility_Mod
             slotsDict = new Dictionary<string, LevelEditRecord>();
             if ( SlotsList != null )
             {
-                foreach ( var slot in SlotsList )
+                foreach ( LevelEditSlot slot in SlotsList )
                 {
                     if ( slot != null && !string.IsNullOrEmpty( slot.Name ) )
                     {
@@ -54,7 +52,7 @@ namespace Utility_Mod
         public void SyncToList()
         {
             SlotsList.Clear();
-            foreach ( var kvp in slotsDict )
+            foreach ( KeyValuePair<string, LevelEditRecord> kvp in slotsDict )
             {
                 SlotsList.Add( new LevelEditSlot( kvp.Key, kvp.Value ) );
             }
@@ -65,7 +63,7 @@ namespace Utility_Mod
             if ( !string.IsNullOrEmpty( slotName ) && record != null )
             {
                 // Create a deep copy of the record
-                var copiedRecord = new LevelEditRecord();
+                LevelEditRecord copiedRecord = new LevelEditRecord();
                 copiedRecord.LevelKey = record.LevelKey;
                 copiedRecord.Actions = new List<LevelEditAction>( record.Actions );
 
@@ -79,8 +77,8 @@ namespace Utility_Mod
             if ( Slots.ContainsKey( slotName ) )
             {
                 // Return a deep copy
-                var original = Slots[slotName];
-                var copy = new LevelEditRecord();
+                LevelEditRecord original = Slots[slotName];
+                LevelEditRecord copy = new LevelEditRecord();
                 copy.LevelKey = original.LevelKey;
                 copy.Actions = new List<LevelEditAction>( original.Actions );
                 return copy;
@@ -103,11 +101,9 @@ namespace Utility_Mod
     [Serializable]
     public class LevelEditSlot
     {
-        [XmlAttribute( "name" )]
-        public string Name { get; set; }
+        [XmlAttribute( "name" )] public string Name { get; set; }
 
-        [XmlElement( "Record" )]
-        public LevelEditRecord Record { get; set; }
+        [XmlElement( "Record" )] public LevelEditRecord Record { get; set; }
 
         public LevelEditSlot()
         {

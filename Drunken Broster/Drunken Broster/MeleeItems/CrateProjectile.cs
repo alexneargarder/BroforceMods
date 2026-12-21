@@ -68,7 +68,8 @@ namespace Drunken_Broster.MeleeItems
             yI -= 500f * t;
         }
 
-        public bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool penetrates, bool knock, bool canGib, bool hitDead, MonoBehaviour avoidID = null )
+        public bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x, float y,
+            float xI, float yI, bool penetrates, bool knock, bool canGib, bool hitDead, MonoBehaviour avoidID = null )
         {
             if ( Map.units == null )
             {
@@ -80,7 +81,8 @@ namespace Drunken_Broster.MeleeItems
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit = Map.units[i];
-                if ( unit != null && ( avoidID == null || avoidID != unit ) && GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) && !unit.invulnerable && unit.health <= num && ( hitDead || unit.health > 0 ) )
+                if ( unit != null && ( avoidID == null || avoidID != unit ) && GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) && !unit.invulnerable &&
+                     unit.health <= num && ( hitDead || unit.health > 0 ) )
                 {
                     float f = unit.X - x;
                     if ( Mathf.Abs( f ) - xRange < unit.width )
@@ -99,7 +101,8 @@ namespace Drunken_Broster.MeleeItems
                             }
                             else if ( unit.health <= 0 )
                             {
-                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI, (int)Mathf.Sign( xI ), knock, x, y );
+                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI,
+                                    (int)Mathf.Sign( xI ), knock, x, y );
                             }
                             else
                             {
@@ -127,7 +130,8 @@ namespace Drunken_Broster.MeleeItems
         {
             if ( reversing )
             {
-                if ( HitUnits( firedBy ?? this, playerNum, damageInternal, damageInternal, damageType, projectileSize - 4f, projectileSize / 2f, X, Y, xI, 50f, false, false, false, false ) )
+                if ( HitUnits( firedBy ?? this, playerNum, damageInternal, damageInternal, damageType, projectileSize - 4f, projectileSize / 2f, X, Y, xI, 50f, false, false, false,
+                        false ) )
                 {
                     MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                     Destroy( gameObject );
@@ -138,7 +142,8 @@ namespace Drunken_Broster.MeleeItems
                     }
                 }
             }
-            else if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, projectileSize - 4f, projectileSize / 2f, X, Y, xI, 50f, false, false, false, true ) )
+            else if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, projectileSize - 4f, projectileSize / 2f, X, Y, xI, 50f, false, false, false,
+                         true ) )
             {
                 MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                 Destroy( gameObject );
@@ -155,14 +160,17 @@ namespace Drunken_Broster.MeleeItems
         {
             if ( firedBy != null && firedBy.GetComponent<TestVanDammeAnim>() != null && firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit != null )
             {
-                if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), projectileSize / 2f, X - ( ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ) ) * (float)( (int)Mathf.Sign( xI ) ), Y, xI, yI, false, false, false, false, firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit ) )
+                if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, playerNum < 0 ? 0f : projectileSize * 0.5f, projectileSize / 2f,
+                        X - ( playerNum < 0 ? 0f : projectileSize * 0.5f ) * (float)(int)Mathf.Sign( xI ), Y, xI, yI, false, false, false, false,
+                        firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit ) )
                 {
                     MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                     Destroy( gameObject );
                     hasHit = true;
                 }
             }
-            else if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), projectileSize / 2f, X - ( ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ) ) * (float)( (int)Mathf.Sign( xI ) ), Y, xI, yI, false, false, false, false ) )
+            else if ( HitUnits( firedBy, playerNum, damageInternal, damageInternal, damageType, playerNum < 0 ? 0f : projectileSize * 0.5f, projectileSize / 2f,
+                         X - ( playerNum < 0 ? 0f : projectileSize * 0.5f ) * (float)(int)Mathf.Sign( xI ), Y, xI, yI, false, false, false, false ) )
             {
                 MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                 Destroy( gameObject );
@@ -183,7 +191,5 @@ namespace Drunken_Broster.MeleeItems
             EffectsController.CreateShrapnel( shrapnelPrefabs[1], X, Y, 12f, 150f, 8f, 0f, 120f );
             EffectsController.CreateShrapnel( shrapnelPrefabs[2], X, Y, 12f, 150f, 8f, 0f, 120f );
         }
-
-
     }
 }

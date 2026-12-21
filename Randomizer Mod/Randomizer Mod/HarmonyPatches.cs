@@ -13,14 +13,15 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( MapController ), "SpawnMook_Networked" )]
-    static class MapController_SpawnMook_Networked
+    internal static class MapController_SpawnMook_Networked
     {
         public static System.Random rnd = new System.Random();
+
         public static Mook getRandomMookPrefab()
         {
             Mook mookPrefab = null;
 
-            double enemyConvertChance = rnd.NextDouble() * ( 100 );
+            double enemyConvertChance = rnd.NextDouble() * 100;
 
             if ( enemyConvertChance > Main.settings.summonedEnemyPercent || Map_PlaceDoodad.mapInstance == null )
             {
@@ -32,7 +33,9 @@ namespace Randomizer_Mod
             double enemyType = rnd.NextDouble() * ( normalWeight + bossWeight );
 
             if ( Main.settings.DEBUG )
-                enemyType = ( Main.settings.debugMookTypeSummoned < Main.normalList.Length ) ? 0 : (int)( Main.settings.normalEnemyPercent + 1 );
+            {
+                enemyType = Main.settings.debugMookTypeSummoned < Main.normalList.Length ? 0 : (int)( Main.settings.normalEnemyPercent + 1 );
+            }
 
             if ( normalWeight > 0 && enemyType < normalWeight )
             {
@@ -40,7 +43,9 @@ namespace Randomizer_Mod
                 num = Main.settings.enabledNormal[num];
 
                 if ( Main.settings.DEBUG )
+                {
                     num = Main.settings.debugMookTypeSummoned;
+                }
 
                 switch ( num )
                 {
@@ -181,7 +186,9 @@ namespace Randomizer_Mod
                 num = Main.settings.enabledBosses[num];
 
                 if ( Main.settings.DEBUG )
+                {
                     num = Main.settings.debugMookTypeSummoned - Main.normalList.Length;
+                }
 
                 switch ( num )
                 {
@@ -197,7 +204,8 @@ namespace Randomizer_Mod
             return mookPrefab;
         }
 
-        public static void Prefix( ref Mook mookPrefab, float x, float y, float xI, float yI, bool tumble, bool useParachuteDelay, bool useParachute, bool onFire, bool isAlert, out bool __state )
+        public static void Prefix( ref Mook mookPrefab, float x, float y, float xI, float yI, bool tumble, bool useParachuteDelay, bool useParachute, bool onFire, bool isAlert,
+            out bool __state )
         {
             __state = false;
             if ( !Main.enabled || !Main.settings.enableSpawnedEnemiesRandomization )
@@ -231,9 +239,10 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( MapController ), "SpawnMook_Local" )]
-    static class MapController_SpawnMook_Local
+    internal static class MapController_SpawnMook_Local
     {
-        public static void Prefix( ref Mook mookPrefab, float x, float y, float xI, float yI, bool tumble, bool useParachuteDelay, bool useParachute, bool onFire, bool isAlert, out bool __state )
+        public static void Prefix( ref Mook mookPrefab, float x, float y, float xI, float yI, bool tumble, bool useParachuteDelay, bool useParachute, bool onFire, bool isAlert,
+            out bool __state )
         {
             __state = false;
             if ( !Main.enabled || !Main.settings.enableSpawnedEnemiesRandomization )
@@ -259,7 +268,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( HellDogEgg ), "MakeEffects" )]
-    static class HellDogEgg_MakeEffects
+    internal static class HellDogEgg_MakeEffects
     {
         public static bool Prefix( HellDogEgg __instance, float x, float y, Vector3 hitNormal )
         {
@@ -280,12 +289,12 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( Map ), "PlaceDoodad" )]
-    static class Map_PlaceDoodad
+    internal static class Map_PlaceDoodad
     {
-        static readonly System.Random rnd = new System.Random();
-        const int NUMWORMS = 5;
-        const int NUMBOSSES = 2;
-        const int NUMLARGEBOSSES = 4;
+        private static readonly System.Random rnd = new System.Random();
+        private const int NUMWORMS = 5;
+        private const int NUMBOSSES = 2;
+        private const int NUMLARGEBOSSES = 4;
 
         public static Map mapInstance;
 
@@ -299,7 +308,7 @@ namespace Randomizer_Mod
             mapInstance = __instance;
 
             if ( Main.settings.enableEnemyRandomization && ( doodad.type == DoodadType.Mook || doodad.type == DoodadType.Alien || doodad.type == DoodadType.HellEnemy ) &&
-                ( Main.settings.enableNormal || Main.settings.enableWorms || Main.settings.enableBosses || Main.settings.enableLargeBosses || Main.settings.enableVehicles ) )
+                 ( Main.settings.enableNormal || Main.settings.enableWorms || Main.settings.enableBosses || Main.settings.enableLargeBosses || Main.settings.enableVehicles ) )
             {
                 double enemyConvertChance = rnd.NextDouble() * 100;
 
@@ -346,7 +355,7 @@ namespace Randomizer_Mod
                                 original = __instance.activeTheme.mookSuicideBigGuy;
                                 break;
                             case 4:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookBigGuyStrong, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookBigGuyStrong, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 5:
                                 original = __instance.activeTheme.mookBigGuyElite;
@@ -361,7 +370,7 @@ namespace Randomizer_Mod
                                 original = __instance.activeTheme.mookArmoured;
                                 break;
                             case 9:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mechBrown, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mechBrown, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 10:
                                 original = __instance.sharedObjectsReference.Asset.mookJetpack;
@@ -379,7 +388,7 @@ namespace Randomizer_Mod
                                 original = __instance.activeTheme.mookNinja;
                                 break;
                             case 15:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.treasureMook, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.treasureMook, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 16:
                                 original = __instance.activeTheme.mookDog;
@@ -427,46 +436,46 @@ namespace Randomizer_Mod
                                 break;
                             // HellDog
                             case 30:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[0], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[0], vector, Quaternion.identity );
                                 break;
                             // ZMookUndead
                             case 31:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[1], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[1], vector, Quaternion.identity );
                                 break;
                             // ZMookUndeadStartDead
                             case 32:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[2], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[2], vector, Quaternion.identity );
                                 break;
                             // ZMookWarlock
                             case 33:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[3], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[3], vector, Quaternion.identity );
                                 break;
                             // ZMookHellBoomer
                             case 34:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[4], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[4], vector, Quaternion.identity );
                                 break;
                             // ZMookUndeadSuicide
                             case 35:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[5], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[5], vector, Quaternion.identity );
                                 break;
                             // ZHellBigGuy
                             case 36:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[6], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[6], vector, Quaternion.identity );
                                 break;
                             // Lost Soul
                             case 37:
                                 vector.y += 5;
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[8], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[8], vector, Quaternion.identity );
                                 break;
                             // ZMookHellSoulCatcher
                             case 38:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[10], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[10], vector, Quaternion.identity );
                                 break;
                         }
 
                         if ( original != null )
                         {
-                            __result = UnityEngine.Object.Instantiate<TestVanDammeAnim>( original, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<TestVanDammeAnim>( original, vector, Quaternion.identity ).gameObject;
                         }
                     }
                     // Worms
@@ -481,34 +490,41 @@ namespace Randomizer_Mod
                             case 0:
                                 // Make sure we aren't replacing a boneworm or alien brute so we don't prevent a level end trigger
                                 // This is only relevant for Campaign 15 Level 11 and Alien Challenge
-                                if ( ( doodad.type == DoodadType.HellEnemy && ( doodad.variation == 12 || doodad.variation == 13 ) ) || ( doodad.type == DoodadType.Alien && doodad.variation == 2 ) )
+                                if ( ( doodad.type == DoodadType.HellEnemy && ( doodad.variation == 12 || doodad.variation == 13 ) ) ||
+                                     ( doodad.type == DoodadType.Alien && doodad.variation == 2 ) )
                                 {
                                     return true;
                                 }
                                 else
                                 {
-                                    __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[7], vector, Quaternion.identity );
+                                    __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[7], vector, Quaternion.identity );
                                 }
                                 break;
                             // Boneworm
                             case 1:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[12], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[12], vector, Quaternion.identity );
                                 break;
                             // Boneworm Behind
                             case 2:
-                                __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[13], vector, Quaternion.identity );
+                                __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[13], vector, Quaternion.identity );
                                 break;
                             // Alien Worm
                             case 3:
-                                __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienMinibossSandWorm, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                                __result =
+                                    ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienMinibossSandWorm, vector, Quaternion.identity ) as
+                                        AlienMinibossSandWorm ).gameObject;
                                 break;
                             // Alien Facehugger Worm
                             case 4:
-                                __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitter, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                                __result =
+                                    ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitter, vector, Quaternion.identity ) as
+                                        AlienMinibossSandWorm ).gameObject;
                                 break;
                             // Alien Facehugger Worm Behind
                             case 5:
-                                __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitterBehind, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                                __result =
+                                    ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitterBehind, vector, Quaternion.identity ) as
+                                        AlienMinibossSandWorm ).gameObject;
                                 break;
                         }
                     }
@@ -522,14 +538,15 @@ namespace Randomizer_Mod
                         switch ( num )
                         {
                             case 0:
-                                SatanMiniboss satanMiniboss = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.satanMiniboss, vector, Quaternion.identity ) as SatanMiniboss;
+                                SatanMiniboss satanMiniboss =
+                                    Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.satanMiniboss, vector, Quaternion.identity ) as SatanMiniboss;
                                 if ( satanMiniboss != null )
                                 {
                                     __result = satanMiniboss.gameObject;
                                 }
                                 break;
                             case 1:
-                                __result = UnityEngine.Object.Instantiate<TestVanDammeAnim>( __instance.activeTheme.mookDolfLundgren, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<TestVanDammeAnim>( __instance.activeTheme.mookDolfLundgren, vector, Quaternion.identity ).gameObject;
                                 break;
 
                         }
@@ -543,17 +560,19 @@ namespace Randomizer_Mod
                         switch ( num )
                         {
                             case 0:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookMammothTank, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookMammothTank, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 1:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookKopterMiniBoss, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookKopterMiniBoss, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 2:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.goliathMech, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.goliathMech, vector, Quaternion.identity ).gameObject;
                                 break;
                             // Large Alien Worm
                             case 3:
-                                __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienGiantSandWormBoss, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                                __result =
+                                    ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienGiantSandWormBoss, vector, Quaternion.identity ) as
+                                        AlienMinibossSandWorm ).gameObject;
                                 break;
                         }
                     }
@@ -566,37 +585,37 @@ namespace Randomizer_Mod
                         switch ( num )
                         {
                             case 0:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankMookLauncher, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankMookLauncher, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 1:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankCannon, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankCannon, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 2:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankRockets, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankRockets, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 3:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookArtilleryTruck, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookArtilleryTruck, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 4:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookBlimp, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookBlimp, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 5:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookDrillCarrier, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookDrillCarrier, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 6:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTruck, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTruck, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 7:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.sandbag, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.activeTheme.sandbag, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 8:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBike, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBike, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 9:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBikeNuclear, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBikeNuclear, vector, Quaternion.identity ).gameObject;
                                 break;
                             case 10:
-                                __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookDumpTruck, vector, Quaternion.identity ).gameObject;
+                                __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookDumpTruck, vector, Quaternion.identity ).gameObject;
                                 break;
                         }
                     }
@@ -669,87 +688,96 @@ namespace Randomizer_Mod
                             break;
                         // HellDog
                         case 20:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[0], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[0], vector, Quaternion.identity );
                             break;
                         // ZMookUndead
                         case 21:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[1], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[1], vector, Quaternion.identity );
                             break;
                         // ZMookUndeadStartDead
                         case 22:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[2], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[2], vector, Quaternion.identity );
                             break;
                         // ZMookWarlock
                         case 23:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[3], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[3], vector, Quaternion.identity );
                             break;
                         // ZMookHellBoomer
                         case 24:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[4], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[4], vector, Quaternion.identity );
                             break;
                         // ZMookUndeadSuicide
                         case 25:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[5], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[5], vector, Quaternion.identity );
                             break;
                         // ZHellBigGuy
                         case 26:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[6], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[6], vector, Quaternion.identity );
                             break;
                         // Lost Soul
                         case 27:
                             vector.y += 5;
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[8], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[8], vector, Quaternion.identity );
                             break;
                         // ZMookHellSoulCatcher
                         case 28:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[10], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[10], vector, Quaternion.identity );
                             break;
                         // Sandworm
                         case 29:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[7], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[7], vector, Quaternion.identity );
                             break;
                         // Boneworm
                         case 30:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[12], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[12], vector, Quaternion.identity );
                             break;
                         // Boneworm Behind
                         case 31:
-                            __result = UnityEngine.Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[13], vector, Quaternion.identity );
+                            __result = Object.Instantiate<GameObject>( __instance.sharedObjectsReference.Asset.hellEnemies[13], vector, Quaternion.identity );
                             break;
                         // Alien Worm
                         case 32:
-                            __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienMinibossSandWorm, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                            __result =
+                                ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienMinibossSandWorm, vector, Quaternion.identity ) as AlienMinibossSandWorm )
+                                .gameObject;
                             break;
                         // Alien Facehugger Worm
                         case 33:
-                            __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitter, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                            __result =
+                                ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitter, vector, Quaternion.identity ) as
+                                    AlienMinibossSandWorm ).gameObject;
                             break;
                         // Alien Facehugger Worm Behind
                         case 34:
-                            __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitterBehind, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                            __result =
+                                ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienSandWormFacehuggerSpitterBehind, vector, Quaternion.identity ) as
+                                    AlienMinibossSandWorm ).gameObject;
                             break;
                         case 35:
-                            SatanMiniboss satanMiniboss = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.satanMiniboss, vector, Quaternion.identity ) as SatanMiniboss;
+                            SatanMiniboss satanMiniboss =
+                                Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.satanMiniboss, vector, Quaternion.identity ) as SatanMiniboss;
                             if ( satanMiniboss != null )
                             {
                                 __result = satanMiniboss.gameObject;
                             }
                             break;
                         case 36:
-                            __result = UnityEngine.Object.Instantiate<TestVanDammeAnim>( __instance.activeTheme.mookDolfLundgren, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<TestVanDammeAnim>( __instance.activeTheme.mookDolfLundgren, vector, Quaternion.identity ).gameObject;
                             break;
                         case 37:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookMammothTank, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookMammothTank, vector, Quaternion.identity ).gameObject;
                             break;
                         case 38:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookKopterMiniBoss, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookKopterMiniBoss, vector, Quaternion.identity ).gameObject;
                             break;
                         case 39:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.goliathMech, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.goliathMech, vector, Quaternion.identity ).gameObject;
                             break;
                         // Large Alien Worm
                         case 40:
-                            __result = ( UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienGiantSandWormBoss, vector, Quaternion.identity ) as AlienMinibossSandWorm ).gameObject;
+                            __result =
+                                ( Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.alienGiantSandWormBoss, vector, Quaternion.identity ) as AlienMinibossSandWorm )
+                                .gameObject;
                             break;
                         case 41:
                             original = __instance.activeTheme.evilAgent; // Glitchy textures
@@ -779,52 +807,52 @@ namespace Randomizer_Mod
                             original = __instance.activeTheme.snake;
                             break;
                         case 50:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankMookLauncher, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankMookLauncher, vector, Quaternion.identity ).gameObject;
                             break;
                         case 51:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankCannon, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankCannon, vector, Quaternion.identity ).gameObject;
                             break;
                         case 52:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTankRockets, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTankRockets, vector, Quaternion.identity ).gameObject;
                             break;
                         case 53:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookArtilleryTruck, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookArtilleryTruck, vector, Quaternion.identity ).gameObject;
                             break;
                         case 54:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookBlimp, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookBlimp, vector, Quaternion.identity ).gameObject;
                             break;
                         case 55:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookDrillCarrier, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookDrillCarrier, vector, Quaternion.identity ).gameObject;
                             break;
                         case 56:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.mookTruck, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.mookTruck, vector, Quaternion.identity ).gameObject;
                             break;
                         case 57:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mechBrown, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mechBrown, vector, Quaternion.identity ).gameObject;
                             break;
                         case 58:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.treasureMook, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.treasureMook, vector, Quaternion.identity ).gameObject;
                             break;
                         case 59:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookBigGuyStrong, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookBigGuyStrong, vector, Quaternion.identity ).gameObject;
                             break;
                         case 60:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.activeTheme.sandbag, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.activeTheme.sandbag, vector, Quaternion.identity ).gameObject;
                             break;
                         case 61:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBike, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBike, vector, Quaternion.identity ).gameObject;
                             break;
                         case 62:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBikeNuclear, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookMotorBikeNuclear, vector, Quaternion.identity ).gameObject;
                             break;
                         case 63:
-                            __result = UnityEngine.Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookDumpTruck, vector, Quaternion.identity ).gameObject;
+                            __result = Object.Instantiate<Unit>( __instance.sharedObjectsReference.Asset.mookDumpTruck, vector, Quaternion.identity ).gameObject;
                             break;
                     }
 
                     if ( original != null )
                     {
-                        __result = UnityEngine.Object.Instantiate<TestVanDammeAnim>( original, vector, Quaternion.identity ).gameObject;
+                        __result = Object.Instantiate<TestVanDammeAnim>( original, vector, Quaternion.identity ).gameObject;
                     }
                 }
 
@@ -847,7 +875,8 @@ namespace Randomizer_Mod
                     return false;
                 }
             }
-            else if ( ( doodad.type == DoodadType.AmmoCrate || doodad.type == DoodadType.Crate ) && Main.settings.enableAmmoRandomization && Main.settings.enabledAmmoTypes.Count > 0 )
+            else if ( ( doodad.type == DoodadType.AmmoCrate || doodad.type == DoodadType.Crate ) && Main.settings.enableAmmoRandomization &&
+                      Main.settings.enabledAmmoTypes.Count > 0 )
             {
                 if ( Main.settings.ammoRandomizationPercent > rnd.NextDouble() * 100 )
                 {
@@ -861,9 +890,10 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( Map ), "PlaceGround" )]
-    static class Map_PlaceGround
+    internal static class Map_PlaceGround
     {
-        static readonly System.Random rnd = new System.Random();
+        private static readonly System.Random rnd = new System.Random();
+
         public static Block getRandomBlockPrefab()
         {
             Block blockPrefab = null;
@@ -907,19 +937,21 @@ namespace Randomizer_Mod
             return blockPrefab;
         }
 
-        public static bool Prefix( Map __instance, ref GroundType placeGroundType, ref int x, ref int y, ref Block[,] newBlocks, ref bool addToRegistry, ref Block __result, ref GroundType[,] ___groundTypes, ref Block ___currentBlock )
+        public static bool Prefix( Map __instance, ref GroundType placeGroundType, ref int x, ref int y, ref Block[,] newBlocks, ref bool addToRegistry, ref Block __result,
+            ref GroundType[,] ___groundTypes, ref Block ___currentBlock )
         {
             if ( !Main.enabled )
             {
                 return true;
             }
 
-            if ( Main.settings.enableCratesTurningIntoAmmo && Main.settings.enabledAmmoTypes.Count > 0 && placeGroundType == GroundType.WoodenBlock && Main.settings.cratesToAmmoPercent > rnd.NextDouble() * 100 )
+            if ( Main.settings.enableCratesTurningIntoAmmo && Main.settings.enabledAmmoTypes.Count > 0 && placeGroundType == GroundType.WoodenBlock &&
+                 Main.settings.cratesToAmmoPercent > rnd.NextDouble() * 100 )
             {
                 Map_PlaceDoodad.mapInstance = __instance;
 
                 Vector3 vector = new Vector3( (float)( x * 16 ), (float)( y * 16 ), 5f );
-                Block currentBlock = UnityEngine.Object.Instantiate<Block>( getRandomBlockPrefab(), vector, Quaternion.identity );
+                Block currentBlock = Object.Instantiate<Block>( getRandomBlockPrefab(), vector, Quaternion.identity );
                 if ( placeGroundType != GroundType.Cage && ( placeGroundType != GroundType.AlienFlesh || newBlocks != Map.backGroundBlocks ) )
                 {
                     newBlocks[x, y] = currentBlock;
@@ -952,7 +984,7 @@ namespace Randomizer_Mod
 
     // Makes satan death field spawn when he dies
     [HarmonyPatch( typeof( SatanMiniboss ), "AnimateDeath" )]
-    static class SatanMiniboss_AnimateDeath
+    internal static class SatanMiniboss_AnimateDeath
     {
         public static void Prefix( SatanMiniboss __instance )
         {
@@ -968,7 +1000,7 @@ namespace Randomizer_Mod
 
     // Allows disabling Dolph Lundgren's instant win
     [HarmonyPatch( typeof( DolphLundrenSoldier ), "Gib" )]
-    static class DolphLundrenSoldier_Gib
+    internal static class DolphLundrenSoldier_Gib
     {
         public static void Prefix( DolphLundrenSoldier __instance )
         {
@@ -983,7 +1015,7 @@ namespace Randomizer_Mod
 
     // Allows disabling Terrorkopter and MammothTank instant wins
     [HarmonyPatch( typeof( MinibossEndCheck ), "Update" )]
-    static class MinibossEndCheck_Update
+    internal static class MinibossEndCheck_Update
     {
         public static void Prefix( MinibossEndCheck __instance, Unit ___miniBossUnit, int ___explosionDeathCount, ref float ___explosionDeathCounter )
         {
@@ -1000,7 +1032,7 @@ namespace Randomizer_Mod
                     if ( ___explosionDeathCounter + Time.deltaTime > 0.33f )
                     {
 
-                        if ( ( ___explosionDeathCount - 1 ) <= 0 )
+                        if ( ___explosionDeathCount - 1 <= 0 )
                         {
                             Main.ignoreNextWin = true;
                         }
@@ -1028,7 +1060,7 @@ namespace Randomizer_Mod
 
     // Allows disabling GoliathMech instant win
     [HarmonyPatch( typeof( GoliathMech ), "Death" )]
-    static class GoliathMech_Death
+    internal static class GoliathMech_Death
     {
         public static void Prefix( GoliathMech __instance )
         {
@@ -1043,7 +1075,7 @@ namespace Randomizer_Mod
 
     // Checks if we need to skip this win because it was from a miniboss death
     [HarmonyPatch( typeof( GameModeController ), "LevelFinish" )]
-    static class GameModeController_LevelFinish
+    internal static class GameModeController_LevelFinish
     {
         public static bool Prefix()
         {
@@ -1060,7 +1092,7 @@ namespace Randomizer_Mod
 
     // Enables all pickup powers if setting is checked
     [HarmonyPatch( typeof( PlayerProgress ), "GetUnlockedFlexPickups" )]
-    static class PlayerProgress_GetUnlockedFlexPickups
+    internal static class PlayerProgress_GetUnlockedFlexPickups
     {
         public static bool Prefix( ref List<PickupType> __result )
         {

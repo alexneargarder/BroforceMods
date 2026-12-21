@@ -8,11 +8,7 @@ namespace Swap_Bros_Mod
     public static class API
     {
         #region Bro Lists
-
-        /// <summary>
-        /// Gets the current filtered list of available bros.
-        /// Refreshes the list before returning to ensure it's up to date.
-        /// </summary>
+        /// <summary>Gets the current filtered list of available bros. Refreshes the list before returning to ensure it's up to date.</summary>
         /// <returns>The current bro list based on active filters and game state</returns>
         public static List<string> GetAvailableBros()
         {
@@ -20,36 +16,28 @@ namespace Swap_Bros_Mod
             return Main.currentBroList;
         }
 
-        /// <summary>
-        /// Gets the full list of vanilla bros.
-        /// </summary>
+        /// <summary>Gets the full list of vanilla bros.</summary>
         /// <returns>List of vanilla bro display names</returns>
         public static List<string> GetAllNormalBros()
         {
             return Main.allNormal;
         }
 
-        /// <summary>
-        /// Gets the list of Expendabros.
-        /// </summary>
+        /// <summary>Gets the list of Expendabros.</summary>
         /// <returns>List of Expendabros display names</returns>
         public static List<string> GetAllExpendabros()
         {
             return Main.allExpendabros;
         }
 
-        /// <summary>
-        /// Gets the list of unfinished bros.
-        /// </summary>
+        /// <summary>Gets the list of unfinished bros.</summary>
         /// <returns>List of unfinished bro display names</returns>
         public static List<string> GetAllUnfinishedBros()
         {
             return Main.allUnfinished;
         }
 
-        /// <summary>
-        /// Ensures the bro list is up to date with the current game state.
-        /// </summary>
+        /// <summary>Ensures the bro list is up to date with the current game state.</summary>
         public static void EnsureBroListUpdated()
         {
             try
@@ -79,14 +67,10 @@ namespace Swap_Bros_Mod
                 Main.Log( "Exception in EnsureBroListUpdated: " + ex.ToString() );
             }
         }
-
         #endregion
 
         #region Bro Selection State
-
-        /// <summary>
-        /// Gets the display name of the currently selected bro for a player.
-        /// </summary>
+        /// <summary>Gets the display name of the currently selected bro for a player.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <returns>Bro display name, or null if the selection is not in the current bro list</returns>
         public static string GetSelectedBroName( int playerNum )
@@ -100,9 +84,7 @@ namespace Swap_Bros_Mod
             return Main.currentBroList[selected];
         }
 
-        /// <summary>
-        /// Gets the HeroType of the currently selected bro for a player.
-        /// </summary>
+        /// <summary>Gets the HeroType of the currently selected bro for a player.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <returns>HeroType enum value, or HeroType.None if the selection is not in the current bro list</returns>
         public static HeroType GetSelectedBroHeroType( int playerNum )
@@ -110,9 +92,7 @@ namespace Swap_Bros_Mod
             return StringToHeroType( GetSelectedBroName( playerNum ) );
         }
 
-        /// <summary>
-        /// Gets the index into currentBroList of the currently selected bro for a player.
-        /// </summary>
+        /// <summary>Gets the index into currentBroList of the currently selected bro for a player.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <returns>Index into the available bros list</returns>
         public static int GetSelectedBroIndex( int playerNum )
@@ -120,9 +100,7 @@ namespace Swap_Bros_Mod
             return Main.settings.selGridInt[playerNum];
         }
 
-        /// <summary>
-        /// Sets which bro the player has selected, by HeroType.
-        /// </summary>
+        /// <summary>Sets which bro the player has selected, by HeroType.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="nextHero">HeroType to select</param>
         public static void SetSelectedBro( int playerNum, HeroType nextHero )
@@ -142,8 +120,7 @@ namespace Swap_Bros_Mod
         }
 
         /// <summary>
-        /// Sets which bro the player will spawn as next, by name (case-insensitive).
-        /// Automatically enables "Always Spawn as Chosen" to ensure the selection takes effect.
+        /// Sets which bro the player will spawn as next, by name (case-insensitive). Automatically enables "Always Spawn as Chosen" to ensure the selection takes effect.
         /// </summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broName">Bro display name (e.g., "Rambro", "Brommando")</param>
@@ -179,15 +156,10 @@ namespace Swap_Bros_Mod
                 return false;
             }
         }
-
         #endregion
 
         #region Bro Swapping
-
-        /// <summary>
-        /// Swaps a player to a specific bro by index in the current bro list.
-        /// Preserves position and velocity during the swap.
-        /// </summary>
+        /// <summary>Swaps a player to a specific bro by index in the current bro list. Preserves position and velocity during the swap.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broIndex">Index into currentBroList</param>
         /// <returns>True if the swap was successful</returns>
@@ -210,7 +182,7 @@ namespace Swap_Bros_Mod
                     return false;
                 }
 
-                var player = HeroController.players[playerNum];
+                Player player = HeroController.players[playerNum];
                 if ( player == null || !player.IsAlive() || player.character == null )
                 {
                     return false;
@@ -267,9 +239,7 @@ namespace Swap_Bros_Mod
             }
         }
 
-        /// <summary>
-        /// Swaps a player to a specific bro by name (case-insensitive).
-        /// </summary>
+        /// <summary>Swaps a player to a specific bro by name (case-insensitive).</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broName">Bro display name (e.g., "Rambro", "Brommando")</param>
         /// <returns>True if the swap was successful</returns>
@@ -302,14 +272,10 @@ namespace Swap_Bros_Mod
                 return false;
             }
         }
-
         #endregion
 
         #region Name Conversion
-
-        /// <summary>
-        /// Converts a HeroType enum value to its display name.
-        /// </summary>
+        /// <summary>Converts a HeroType enum value to its display name.</summary>
         /// <param name="hero">HeroType enum value</param>
         /// <returns>Display name string, or empty string if unknown</returns>
         public static string HeroTypeToString( HeroType hero )
@@ -375,9 +341,7 @@ namespace Swap_Bros_Mod
             return "";
         }
 
-        /// <summary>
-        /// Converts a bro display name to its HeroType enum value.
-        /// </summary>
+        /// <summary>Converts a bro display name to its HeroType enum value.</summary>
         /// <param name="hero">Display name string</param>
         /// <returns>HeroType enum value, or HeroType.None if unknown</returns>
         public static HeroType StringToHeroType( string hero )
@@ -442,7 +406,6 @@ namespace Swap_Bros_Mod
             }
             return HeroType.None;
         }
-
         #endregion
     }
 }

@@ -67,7 +67,9 @@ namespace Utility_Mod
                         record.Actions.RemoveAll( a =>
                         {
                             if ( IsValidAction( a ) )
+                            {
                                 return false;
+                            }
 
                             Main.mod.Logger.Warning( $"Skipping invalid action: {a.ActionType}" );
                             return true;
@@ -91,7 +93,10 @@ namespace Utility_Mod
 
         private static bool IsValidAction( LevelEditAction action )
         {
-            if ( action == null ) return false;
+            if ( action == null )
+            {
+                return false;
+            }
 
             // Check if action type is valid
             if ( !Enum.IsDefined( typeof( LevelEditActionType ), action.ActionType ) )

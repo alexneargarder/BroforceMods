@@ -8,7 +8,7 @@ using UnityModManagerNet;
 
 namespace Randomizer_Mod
 {
-    static class Main
+    internal static class Main
     {
         public static UnityModManager.ModEntry mod;
         public static bool enabled;
@@ -38,7 +38,8 @@ namespace Randomizer_Mod
         public static string debugAmmoTypeString = "0";
         public static int debugAmmoType = 0;
 
-        public static string[] debugMookTypeList = new string[] {
+        public static string[] debugMookTypeList = new string[]
+        {
             "mook",
             "mookSuicide",
             "mookRiotShield",
@@ -108,8 +109,9 @@ namespace Randomizer_Mod
         public static string[] debugMookSummonedList = new string[]
         {
             // Normal
-            "Mook", "Suicide Mook", "Bruiser", "Suicide Bruiser", "Elite Bruiser", "Scout Mook", "Riot Shield Mook", "Mech", "Jetpack Mook", "Grenadier Mook", "Bazooka Mook", "Jetpack Bazooka Mook", "Ninja Mook", "Attack Dog", "Skinned Mook", "Mook General",
-            "Strong Mook", "Scientist Mook", "Snake", "Satan", 
+            "Mook", "Suicide Mook", "Bruiser", "Suicide Bruiser", "Elite Bruiser", "Scout Mook", "Riot Shield Mook", "Mech", "Jetpack Mook", "Grenadier Mook", "Bazooka Mook",
+            "Jetpack Bazooka Mook", "Ninja Mook", "Attack Dog", "Skinned Mook", "Mook General",
+            "Strong Mook", "Scientist Mook", "Snake", "Satan",
             // Aliens
             "Facehugger", "Xenomorph", "Brute", "Screecher", "Baneling", "Xenomorph Brainbox",
             // Hell
@@ -118,7 +120,7 @@ namespace Randomizer_Mod
 
         public static bool ignoreNextWin = false;
 
-        static bool Load( UnityModManager.ModEntry modEntry )
+        private static bool Load( UnityModManager.ModEntry modEntry )
         {
             modEntry.OnGUI = OnGUI;
             modEntry.OnSaveGUI = OnSaveGUI;
@@ -133,27 +135,27 @@ namespace Randomizer_Mod
                 settings.enabledLargeBosses = new List<int>();
                 settings.enabledVehicles = new List<int>();
                 settings.enabledAmmoTypes = new List<int>();
-                for ( int i = 0; i < Main.normalList.Length; ++i )
+                for ( int i = 0; i < normalList.Length; ++i )
                 {
                     settings.enabledNormal.Add( i );
                 }
-                for ( int i = 0; i < Main.wormList.Length; ++i )
+                for ( int i = 0; i < wormList.Length; ++i )
                 {
                     settings.enabledWorms.Add( i );
                 }
-                for ( int i = 0; i < Main.bossList.Length; ++i )
+                for ( int i = 0; i < bossList.Length; ++i )
                 {
                     settings.enabledBosses.Add( i );
                 }
-                for ( int i = 0; i < Main.largeBossList.Length; ++i )
+                for ( int i = 0; i < largeBossList.Length; ++i )
                 {
                     settings.enabledLargeBosses.Add( i );
                 }
-                for ( int i = 0; i < Main.vehicleList.Length; ++i )
+                for ( int i = 0; i < vehicleList.Length; ++i )
                 {
                     settings.enabledVehicles.Add( i );
                 }
-                for ( int i = 0; i < Main.ammoList.Length; ++i )
+                for ( int i = 0; i < ammoList.Length; ++i )
                 {
                     settings.enabledAmmoTypes.Add( i );
                 }
@@ -163,8 +165,8 @@ namespace Randomizer_Mod
             }
 
             mod = modEntry;
-            var harmony = new Harmony( modEntry.Info.Id );
-            var assembly = Assembly.GetExecutingAssembly();
+            Harmony harmony = new Harmony( modEntry.Info.Id );
+            Assembly assembly = Assembly.GetExecutingAssembly();
             try
             {
                 harmony.PatchAll( assembly );
@@ -183,8 +185,9 @@ namespace Randomizer_Mod
         public static string[] normalList = new string[]
         {
             // Normal
-            "Mook", "Suicide Mook", "Bruiser", "Suicide Bruiser", "Strong Bruiser", "Elite Bruiser", "Scout Mook", "Riot Shield Mook", "Mech", "Brown Mech", "Jetpack Mook", "Grenadier Mook", "Bazooka Mook", "Jetpack Bazooka Mook", "Ninja Mook",
-            "Treasure Mook", "Attack Dog", "Skinned Mook", "Mook General", "Alarmist", "Strong Mook", "Scientist Mook", "Snake", "Satan", 
+            "Mook", "Suicide Mook", "Bruiser", "Suicide Bruiser", "Strong Bruiser", "Elite Bruiser", "Scout Mook", "Riot Shield Mook", "Mech", "Brown Mech", "Jetpack Mook",
+            "Grenadier Mook", "Bazooka Mook", "Jetpack Bazooka Mook", "Ninja Mook",
+            "Treasure Mook", "Attack Dog", "Skinned Mook", "Mook General", "Alarmist", "Strong Mook", "Scientist Mook", "Snake", "Satan",
             // Aliens
             "Facehugger", "Xenomorph", "Brute", "Screecher", "Baneling", "Xenomorph Brainbox",
             // Hell
@@ -203,7 +206,7 @@ namespace Randomizer_Mod
 
         public static string[] largeBossList = new string[]
         {
-            "Stealth Tank", "Terrorkopter", "Terrorbot", "Large Alien Worm",
+            "Stealth Tank", "Terrorkopter", "Terrorbot", "Large Alien Worm"
         };
 
         public static string[] vehicleList = new string[]
@@ -216,12 +219,13 @@ namespace Randomizer_Mod
             "Ammo", "Slow Time", "RC Car", "Air Strike", "Mech Drop", "Alien Pheromones", "Steroids", "Pig", "Flex Power"
         };
 
-        static void OnGUI( UnityModManager.ModEntry modEntry )
+        private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             WindowScaling.Enabled = settings.scaleUIWithWindowWidth;
             WindowScaling.TryCaptureWidth();
 
-            settings.enableEnemyRandomization = GUILayout.Toggle( settings.enableEnemyRandomization, new GUIContent( "Enable Enemy Randomization", "Randomly replaces enemies of one type with another" ) );
+            settings.enableEnemyRandomization = GUILayout.Toggle( settings.enableEnemyRandomization,
+                new GUIContent( "Enable Enemy Randomization", "Randomly replaces enemies of one type with another" ) );
 
             Rect lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -234,9 +238,12 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
 
-            settings.enableNormal = GUILayout.Toggle( settings.enableNormal, new GUIContent( "Allow Enemies to become other Normal Enemies", "Chance for enemies to become other normal enemies, aliens, or hell enemies" ) );
+            settings.enableNormal = GUILayout.Toggle( settings.enableNormal,
+                new GUIContent( "Allow Enemies to become other Normal Enemies", "Chance for enemies to become other normal enemies, aliens, or hell enemies" ) );
 
-            settings.enableNormalSummoned = GUILayout.Toggle( settings.enableNormalSummoned, new GUIContent( "Allow Summoned Enemies to become other Normal Enemies", "Chance for enemies summoned by parachute, doors, bosses, or other enemies to become other normal enemies, aliens, or hell enemies" ) );
+            settings.enableNormalSummoned = GUILayout.Toggle( settings.enableNormalSummoned,
+                new GUIContent( "Allow Summoned Enemies to become other Normal Enemies",
+                    "Chance for enemies summoned by parachute, doors, bosses, or other enemies to become other normal enemies, aliens, or hell enemies" ) );
 
             GUILayout.EndHorizontal();
 
@@ -314,7 +321,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 40 );
 
-            settings.enableWorms = GUILayout.Toggle( settings.enableWorms, new GUIContent( "Allow Enemies to become Worms", "Chance for enemies to become Sandworms or Boneworms" ) );
+            settings.enableWorms = GUILayout.Toggle( settings.enableWorms,
+                new GUIContent( "Allow Enemies to become Worms", "Chance for enemies to become Sandworms or Boneworms" ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -379,9 +387,12 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
 
-            settings.enableBosses = GUILayout.Toggle( settings.enableBosses, new GUIContent( "Allow Enemies to become Bosses", "Chance for enemies to become certain minibosses" ) );
+            settings.enableBosses = GUILayout.Toggle( settings.enableBosses,
+                new GUIContent( "Allow Enemies to become Bosses", "Chance for enemies to become certain minibosses" ) );
 
-            settings.enableBossSummoned = GUILayout.Toggle( settings.enableBossSummoned, new GUIContent( "Allow Summoned Enemies to become Bosses", "Chance for enemies summoned by parachute, doors, bosses, or other enemies to become certain minibosses" ) );
+            settings.enableBossSummoned = GUILayout.Toggle( settings.enableBossSummoned,
+                new GUIContent( "Allow Summoned Enemies to become Bosses",
+                    "Chance for enemies summoned by parachute, doors, bosses, or other enemies to become certain minibosses" ) );
 
             GUILayout.EndHorizontal();
 
@@ -445,7 +456,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 40 );
 
-            settings.enableLargeBosses = GUILayout.Toggle( settings.enableLargeBosses, new GUIContent( "Allow Enemies to become Large Bosses", "Chance for enemies to become certain large bosses" ) );
+            settings.enableLargeBosses = GUILayout.Toggle( settings.enableLargeBosses,
+                new GUIContent( "Allow Enemies to become Large Bosses", "Chance for enemies to become certain large bosses" ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -503,7 +515,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 40 );
 
-            settings.enableVehicles = GUILayout.Toggle( settings.enableVehicles, new GUIContent( "Allow Enemies to become Vehicles", "Chance for enemies to become certain vehicles" ) );
+            settings.enableVehicles = GUILayout.Toggle( settings.enableVehicles,
+                new GUIContent( "Allow Enemies to become Vehicles", "Chance for enemies to become certain vehicles" ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -577,11 +590,14 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
 
-            settings.enableAmmoRandomization = GUILayout.Toggle( settings.enableAmmoRandomization, new GUIContent( "Randomize Ammo Crates", "Enables crates being randomized to other pickup types" ) );
+            settings.enableAmmoRandomization = GUILayout.Toggle( settings.enableAmmoRandomization,
+                new GUIContent( "Randomize Ammo Crates", "Enables crates being randomized to other pickup types" ) );
 
-            settings.enableCratesTurningIntoAmmo = GUILayout.Toggle( settings.enableCratesTurningIntoAmmo, new GUIContent( "Convert Wooden Boxes to Ammo Crates", "Converts wooden boxes to ammo crates, percentage chance can be controlled below" ) );
+            settings.enableCratesTurningIntoAmmo = GUILayout.Toggle( settings.enableCratesTurningIntoAmmo,
+                new GUIContent( "Convert Wooden Boxes to Ammo Crates", "Converts wooden boxes to ammo crates, percentage chance can be controlled below" ) );
 
-            settings.unlockAllFlexPowers = GUILayout.Toggle( settings.unlockAllFlexPowers, new GUIContent( "Unlock All Flex Powers", "Unlocks all flex powers immediately when starting a new game" ) );
+            settings.unlockAllFlexPowers = GUILayout.Toggle( settings.unlockAllFlexPowers,
+                new GUIContent( "Unlock All Flex Powers", "Unlocks all flex powers immediately when starting a new game" ) );
 
             GUILayout.EndHorizontal();
 
@@ -655,7 +671,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 40 );
 
-            settings.enableInstantWin = GUILayout.Toggle( settings.enableInstantWin, new GUIContent( "Killing Bosses triggers level finish", "If this is enabled, killing a boss will trigger a level end even if you're not on a boss level" ) );
+            settings.enableInstantWin = GUILayout.Toggle( settings.enableInstantWin,
+                new GUIContent( "Killing Bosses triggers level finish", "If this is enabled, killing a boss will trigger a level end even if you're not on a boss level" ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -669,7 +686,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 20 );
 
-            settings.enableDeathField = GUILayout.Toggle( settings.enableDeathField, new GUIContent( "Enable Satan Death Field", "This causes randomly spawned satan bosses to spawn their death fields after they are fully killed" ) );
+            settings.enableDeathField = GUILayout.Toggle( settings.enableDeathField,
+                new GUIContent( "Enable Satan Death Field", "This causes randomly spawned satan bosses to spawn their death fields after they are fully killed" ) );
             if ( previousToolTip != GUI.tooltip )
             {
                 lastRect = GUILayoutUtility.GetLastRect();
@@ -682,7 +700,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 20 );
 
-            settings.disableBossCameraPull = GUILayout.Toggle( settings.disableBossCameraPull, new GUIContent( "Disable Boss Camera Pull", "Stops randomized CR666 and Large Bosses from moving or zooming the camera" ) );
+            settings.disableBossCameraPull = GUILayout.Toggle( settings.disableBossCameraPull,
+                new GUIContent( "Disable Boss Camera Pull", "Stops randomized CR666 and Large Bosses from moving or zooming the camera" ) );
             if ( previousToolTip != GUI.tooltip )
             {
                 lastRect = GUILayoutUtility.GetLastRect();
@@ -710,7 +729,8 @@ namespace Randomizer_Mod
 
             GUILayout.Space( 20 );
 
-            settings.scaleUIWithWindowWidth = GUILayout.Toggle( settings.scaleUIWithWindowWidth, new GUIContent( "Scale UI with Window Width", "Scales UI elements based on window width" ) );
+            settings.scaleUIWithWindowWidth =
+                GUILayout.Toggle( settings.scaleUIWithWindowWidth, new GUIContent( "Scale UI with Window Width", "Scales UI elements based on window width" ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -726,8 +746,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Randomized Enemy Percent: ",
-                    "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Randomized Enemy Percent: ",
+                        "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.enemyPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -740,8 +762,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Summoned Enemy Percent: ",
-                    "Chance for each enemy summoned by parachute, doors, bosses, or other enemies to be randomized, used for them in place of Randomized enemy percent." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Summoned Enemy Percent: ",
+                        "Chance for each enemy summoned by parachute, doors, bosses, or other enemies to be randomized, used for them in place of Randomized enemy percent." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.summonedEnemyPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -754,8 +778,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Normal Enemy Chance: ",
-                    "Randomized enemy percent and Summoned enemy percent determine the chance for each enemy to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Normal Enemy Chance: ",
+                        "Randomized enemy percent and Summoned enemy percent determine the chance for each enemy to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.normalEnemyPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -766,8 +792,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Worm Chance: ",
-                    "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Worm Chance: ",
+                        "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.wormPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -778,8 +806,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Boss Chance: ",
-                    "Randomized enemy percent and Summoned enemy percent determine the chance for each enemy to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Boss Chance: ",
+                        "Randomized enemy percent and Summoned enemy percent determine the chance for each enemy to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.bossPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -790,8 +820,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Large Boss Chance: ",
-                    "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Large Boss Chance: ",
+                        "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.largeBossPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -802,8 +834,10 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Vehicle Chance: ",
-                    "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label(
+                    new GUIContent( "Vehicle Chance: ",
+                        "Randomized enemy percent determines the chance for each enemy that starts in the level to be randomized, each of the other sliders determines how likely that enemy is to become an enemy of that type." ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.vehiclePercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -814,8 +848,7 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Ammo Chance: ",
-                    "Chance for ammo crates to be randomized to other ammo types." ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label( new GUIContent( "Ammo Chance: ", "Chance for ammo crates to be randomized to other ammo types." ), WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.ammoRandomizationPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -826,8 +859,8 @@ namespace Randomizer_Mod
 
             GUILayout.BeginHorizontal();
             {
-                GUILayout.Label( new GUIContent( "Wooden Box to Ammo Chance: ",
-                    "Chance for wooden boxes to be turned into random ammo crates" ), WindowScaling.ScaledWidth( 200 ) );
+                GUILayout.Label( new GUIContent( "Wooden Box to Ammo Chance: ", "Chance for wooden boxes to be turned into random ammo crates" ),
+                    WindowScaling.ScaledWidth( 200 ) );
 
                 GUILayout.Label( settings.cratesToAmmoPercent.ToString( "0.00" ), WindowScaling.ScaledWidth( 100 ) );
 
@@ -851,7 +884,6 @@ namespace Randomizer_Mod
             GUILayout.Space( 50 );
 
 
-
             //settings.DEBUG = GUILayout.Toggle(settings.DEBUG, "DEBUG");
 
             // DEBUG
@@ -861,13 +893,19 @@ namespace Randomizer_Mod
 
                 int temp;
                 if ( int.TryParse( debugMookString, out temp ) )
+                {
                     settings.debugMookType = temp;
+                }
 
                 if ( settings.debugMookType > debugMookTypeList.Length - 1 )
+                {
                     settings.debugMookType = debugMookTypeList.Length - 1;
+                }
 
                 if ( settings.debugMookType < 0 )
+                {
                     settings.debugMookType = 0;
+                }
 
 
                 GUILayout.Label( "Current Enemy Type: " + debugMookTypeList[settings.debugMookType] );
@@ -877,13 +915,19 @@ namespace Randomizer_Mod
                 debugMookStringSummoned = GUILayout.TextField( debugMookStringSummoned );
 
                 if ( int.TryParse( debugMookStringSummoned, out temp ) )
+                {
                     settings.debugMookTypeSummoned = temp;
+                }
 
                 if ( settings.debugMookTypeSummoned > debugMookSummonedList.Length )
+                {
                     settings.debugMookTypeSummoned = debugMookSummonedList.Length - 1;
+                }
 
                 if ( settings.debugMookTypeSummoned < 0 )
+                {
                     settings.debugMookTypeSummoned = 0;
+                }
 
                 int parsednum = settings.debugMookTypeSummoned;
 
@@ -893,12 +937,12 @@ namespace Randomizer_Mod
 
         }
 
-        static void OnSaveGUI( UnityModManager.ModEntry modEntry )
+        private static void OnSaveGUI( UnityModManager.ModEntry modEntry )
         {
             settings.Save( modEntry );
         }
 
-        static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
+        private static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
         {
             enabled = value;
             return true;
@@ -908,6 +952,5 @@ namespace Randomizer_Mod
         {
             mod.Logger.Log( str );
         }
-
     }
 }

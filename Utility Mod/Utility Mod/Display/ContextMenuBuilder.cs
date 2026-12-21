@@ -6,13 +6,10 @@ using UnityEngine;
 
 namespace Utility_Mod
 {
-    /// <summary>
-    /// Handles building all menu content for the context menu system
-    /// </summary>
+    /// <summary>Handles building all menu content for the context menu system</summary>
     public class ContextMenuBuilder
     {
         #region Fields and Properties
-
         private readonly ContextMenuManager manager;
         private ContextMenuManager.MenuContext menuContext = ContextMenuManager.MenuContext.Live;
 
@@ -23,7 +20,7 @@ namespace Utility_Mod
         private static string profileNameInput = "";
         private static bool isOverwriteMode = false;
         private static string profileToOverwrite = "";
-        private static System.Action<string> profileNameCallback = null;
+        private static Action<string> profileNameCallback = null;
 
         private static List<CustomCampaignInfo> cachedCustomCampaigns = null;
 
@@ -34,24 +31,22 @@ namespace Utility_Mod
             public bool IsPublished;
             public int LevelCount;
         }
-
         #endregion
 
         #region Constructor
-
         public ContextMenuBuilder( ContextMenuManager manager )
         {
             this.manager = manager;
         }
-
         #endregion
 
         #region Custom Campaign Helpers
-
         private List<CustomCampaignInfo> GetAvailableCustomCampaigns()
         {
             if ( cachedCustomCampaigns == null )
+            {
                 RefreshCustomCampaignCache();
+            }
             return cachedCustomCampaigns;
         }
 
@@ -62,14 +57,14 @@ namespace Utility_Mod
             try
             {
                 // Find published campaigns (.bfg)
-                var publishedFiles = FileIO.FindPublishedCampaignFiles();
+                string[] publishedFiles = FileIO.FindPublishedCampaignFiles();
                 if ( publishedFiles != null )
                 {
-                    foreach ( var file in publishedFiles )
+                    foreach ( string file in publishedFiles )
                     {
                         try
                         {
-                            var campaign = FileIO.LoadPublishedCampaignFromDisk( file, ".bfg" );
+                            Campaign campaign = FileIO.LoadPublishedCampaignFromDisk( file, ".bfg" );
                             if ( campaign != null )
                             {
                                 cachedCustomCampaigns.Add( new CustomCampaignInfo
@@ -86,14 +81,14 @@ namespace Utility_Mod
                 }
 
                 // Find unpublished campaigns (.bfc)
-                var unpublishedFiles = FileIO.FindCampaignFiles();
+                string[] unpublishedFiles = FileIO.FindCampaignFiles();
                 if ( unpublishedFiles != null )
                 {
-                    foreach ( var file in unpublishedFiles )
+                    foreach ( string file in unpublishedFiles )
                     {
                         try
                         {
-                            var campaign = FileIO.LoadCampaignFromDisk( file );
+                            Campaign campaign = FileIO.LoadCampaignFromDisk( file );
                             if ( campaign != null )
                             {
                                 cachedCustomCampaigns.Add( new CustomCampaignInfo
@@ -114,15 +109,15 @@ namespace Utility_Mod
                 Main.mod.Logger.Error( $"Error refreshing custom campaign cache: {ex.Message}" );
             }
         }
-
         #endregion
 
         #region Menu Building
-
         public void BuildMenuItems( ContextMenuManager.MenuContext context )
         {
             if ( manager.CurrentMenu == null )
+            {
                 return;
+            }
 
             menuContext = context;
 
@@ -152,8 +147,8 @@ namespace Utility_Mod
 
             if ( IsLive )
             {
-                var teleportAction = MenuAction.CreateTeleport();
-                var teleportItem = new MenuItem( teleportAction.DisplayName, () =>
+                MenuAction teleportAction = MenuAction.CreateTeleport();
+                MenuItem teleportItem = new MenuItem( teleportAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( teleportAction );
                 } )
@@ -242,9 +237,13 @@ namespace Utility_Mod
             if ( context == ContextMenuManager.MenuContext.Live )
             {
                 if ( action.Type == MenuActionType.SpawnBlock && action.BlockType.HasValue )
+                {
                     return Main.HasThemePrefab( action.BlockType.Value );
+                }
                 if ( action.Type == MenuActionType.SpawnDoodad && action.DoodadType.HasValue )
+                {
                     return Main.HasThemePrefab( action.DoodadType.Value );
+                }
                 return true;
             }
 
@@ -290,7 +289,7 @@ namespace Utility_Mod
                 if ( Main.settings.selectedQuickAction != null )
                 {
                     bool found = false;
-                    foreach ( var item in Main.settings.recentlyUsedItems )
+                    foreach ( MenuAction item in Main.settings.recentlyUsedItems )
                     {
                         if ( item.Id == Main.settings.selectedQuickAction.Id )
                         {
@@ -305,10 +304,12 @@ namespace Utility_Mod
                 }
 
                 // Add recently used items with checkboxes
-                foreach ( var action in Main.settings.recentlyUsedItems.Take( Main.settings.maxRecentItems ) )
+                foreach ( MenuAction action in Main.settings.recentlyUsedItems.Take( Main.settings.maxRecentItems ) )
                 {
                     if ( !IsRecentItemListed( action ) )
+                    {
                         continue;
+                    }
 
                     AddRecentlyUsedItem( action );
                     hasItems = true;
@@ -323,7 +324,7 @@ namespace Utility_Mod
 
         private void AddRecentlyUsedItem( MenuAction action )
         {
-            var item = new MenuItem( action.DisplayName, () =>
+            MenuItem item = new MenuItem( action.DisplayName, () =>
             {
                 manager.ExecuteAction( action );
             } )
@@ -351,10 +352,10 @@ namespace Utility_Mod
         {
             // Add normal enemies submenu
             MenuItem normalSubmenu = new MenuItem( "Normal" );
-            foreach ( var unitType in UnitTypes.NormalUnits )
+            foreach ( UnitType unitType in UnitTypes.NormalUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 normalSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -368,10 +369,10 @@ namespace Utility_Mod
 
             // Add alien enemies submenu
             MenuItem alienSubmenu = new MenuItem( "Aliens" );
-            foreach ( var unitType in UnitTypes.AlienUnits )
+            foreach ( UnitType unitType in UnitTypes.AlienUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 alienSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -385,10 +386,10 @@ namespace Utility_Mod
 
             // Add hell enemies submenu
             MenuItem hellSubmenu = new MenuItem( "Hell" );
-            foreach ( var unitType in UnitTypes.HellUnits )
+            foreach ( UnitType unitType in UnitTypes.HellUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 hellSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -402,10 +403,10 @@ namespace Utility_Mod
 
             // Add worm enemies submenu
             MenuItem wormSubmenu = new MenuItem( "Worms" );
-            foreach ( var unitType in UnitTypes.WormUnits )
+            foreach ( UnitType unitType in UnitTypes.WormUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 wormSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -419,10 +420,10 @@ namespace Utility_Mod
 
             // Add bosses submenu
             MenuItem bossSubmenu = new MenuItem( "Bosses" );
-            foreach ( var unitType in UnitTypes.BossUnits )
+            foreach ( UnitType unitType in UnitTypes.BossUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 bossSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -436,10 +437,10 @@ namespace Utility_Mod
 
             // Add vehicles submenu
             MenuItem vehicleSubmenu = new MenuItem( "Vehicles" );
-            foreach ( var unitType in UnitTypes.VehicleEnemies )
+            foreach ( UnitType unitType in UnitTypes.VehicleEnemies )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 vehicleSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -453,10 +454,10 @@ namespace Utility_Mod
 
             // Add friendly units submenu
             MenuItem friendlySubmenu = new MenuItem( "Friendly" );
-            foreach ( var unitType in UnitTypes.FriendlyUnits )
+            foreach ( UnitType unitType in UnitTypes.FriendlyUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 friendlySubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -470,10 +471,10 @@ namespace Utility_Mod
 
             // Add other units submenu
             MenuItem otherSubmenu = new MenuItem( "Other" );
-            foreach ( var unitType in UnitTypes.OtherUnits )
+            foreach ( UnitType unitType in UnitTypes.OtherUnits )
             {
-                var unit = unitType; // Capture for closure
-                var action = MenuAction.CreateSpawnEnemy( unit );
+                UnitType unit = unitType; // Capture for closure
+                MenuAction action = MenuAction.CreateSpawnEnemy( unit );
                 otherSubmenu.AddSubItem( new MenuItem( action.DisplayName.Replace( "Spawn ", "" ), () =>
                 {
                     manager.ExecuteAction( action );
@@ -689,7 +690,7 @@ namespace Utility_Mod
         public void BuildInteractiveObjectsSubmenu( MenuItem parentMenu )
         {
             // Checkpoint
-            var checkpointAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.CheckPoint );
+            MenuAction checkpointAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.CheckPoint );
             parentMenu.AddSubItem( new MenuItem( "Checkpoint Flag", () =>
             {
                 manager.ExecuteAction( checkpointAction );
@@ -702,7 +703,7 @@ namespace Utility_Mod
             parentMenu.AddSeparator();
 
             // Doors
-            var doorAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Door );
+            MenuAction doorAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Door );
             parentMenu.AddSubItem( new MenuItem( "Door", () =>
             {
                 manager.ExecuteAction( doorAction );
@@ -712,7 +713,7 @@ namespace Utility_Mod
                 MenuAction = doorAction
             } );
 
-            var mookDoorAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.MookDoor );
+            MenuAction mookDoorAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.MookDoor );
             parentMenu.AddSubItem( new MenuItem( "Mook Door", () =>
             {
                 manager.ExecuteAction( mookDoorAction );
@@ -725,7 +726,7 @@ namespace Utility_Mod
             parentMenu.AddSeparator();
 
             // Hanging Objects
-            var hangingVinesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HangingVines );
+            MenuAction hangingVinesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HangingVines );
             parentMenu.AddSubItem( new MenuItem( "Hanging Vines", () =>
             {
                 manager.ExecuteAction( hangingVinesAction );
@@ -735,7 +736,7 @@ namespace Utility_Mod
                 MenuAction = hangingVinesAction
             } );
 
-            var hangingBrazierAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HangingBrazier );
+            MenuAction hangingBrazierAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HangingBrazier );
             parentMenu.AddSubItem( new MenuItem( "Hanging Brazier", () =>
             {
                 manager.ExecuteAction( hangingBrazierAction );
@@ -750,7 +751,7 @@ namespace Utility_Mod
         public void BuildHazardsSubmenu( MenuItem parentMenu )
         {
             // Spikes
-            var spikesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Spikes );
+            MenuAction spikesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Spikes );
             parentMenu.AddSubItem( new MenuItem( "Spikes", () =>
             {
                 manager.ExecuteAction( spikesAction );
@@ -761,7 +762,7 @@ namespace Utility_Mod
             } );
 
             // Mines
-            var minesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Mines );
+            MenuAction minesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Mines );
             parentMenu.AddSubItem( new MenuItem( "Mine Field", () =>
             {
                 manager.ExecuteAction( minesAction );
@@ -772,7 +773,7 @@ namespace Utility_Mod
             } );
 
             // Saw Blade
-            var sawBladeAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.SawBlade );
+            MenuAction sawBladeAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.SawBlade );
             parentMenu.AddSubItem( new MenuItem( "Saw Blade", () =>
             {
                 manager.ExecuteAction( sawBladeAction );
@@ -783,7 +784,7 @@ namespace Utility_Mod
             } );
 
             // Hidden Explosives
-            var hiddenExplosivesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HiddenExplosives );
+            MenuAction hiddenExplosivesAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.HiddenExplosives );
             parentMenu.AddSubItem( new MenuItem( "Hidden Explosives", () =>
             {
                 manager.ExecuteAction( hiddenExplosivesAction );
@@ -807,7 +808,7 @@ namespace Utility_Mod
         public void BuildEnvironmentSubmenu( MenuItem parentMenu )
         {
             // Destructible Props
-            var scaffoldingAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Scaffolding );
+            MenuAction scaffoldingAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Scaffolding );
             parentMenu.AddSubItem( new MenuItem( "Scaffolding", () =>
             {
                 manager.ExecuteAction( scaffoldingAction );
@@ -817,7 +818,7 @@ namespace Utility_Mod
                 MenuAction = scaffoldingAction
             } );
 
-            var fenceAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Fence );
+            MenuAction fenceAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Fence );
             parentMenu.AddSubItem( new MenuItem( "Fence", () =>
             {
                 manager.ExecuteAction( fenceAction );
@@ -830,7 +831,7 @@ namespace Utility_Mod
             parentMenu.AddSeparator();
 
             // Zipline - Two-click placement for connected ziplines
-            var ziplineAction = MenuAction.CreateZiplinePlacement();
+            MenuAction ziplineAction = MenuAction.CreateZiplinePlacement();
             parentMenu.AddSubItem( new MenuItem( manager.CurrentMode == ContextMenuManager.ContextMenuMode.ZiplinePlacement ? "Zipline (Place second point)" : "Zipline", () =>
             {
                 manager.ExecuteAction( ziplineAction );
@@ -845,7 +846,7 @@ namespace Utility_Mod
             parentMenu.AddSeparator();
 
             // Trees/Foliage
-            var treeAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Tree );
+            MenuAction treeAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Tree );
             if ( IsActionAvailable( treeAction, menuContext ) )
             {
                 parentMenu.AddSubItem( new MenuItem( "Tree", () =>
@@ -858,7 +859,7 @@ namespace Utility_Mod
                 } );
             }
 
-            var bushAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Bush );
+            MenuAction bushAction = MenuAction.CreateSpawnDoodad( SpawnableDoodadType.Bush );
             parentMenu.AddSubItem( new MenuItem( "Bush", () =>
             {
                 manager.ExecuteAction( bushAction );
@@ -1009,28 +1010,34 @@ namespace Utility_Mod
             MenuItem levelNav = new MenuItem( "", (Action)null );
             levelNav.MultiButtons = new List<MenuItem.ButtonInfo>
             {
-                new MenuItem.ButtonInfo {
+                new MenuItem.ButtonInfo
+                {
                     Text = "◄",
                     Tooltip = "Previous Level",
-                    OnClick = () => {
-                        var action = MenuAction.CreatePreviousLevel();
-                        manager.ExecuteAction(action, false);
+                    OnClick = () =>
+                    {
+                        MenuAction action = MenuAction.CreatePreviousLevel();
+                        manager.ExecuteAction( action, false );
                     }
                 },
-                new MenuItem.ButtonInfo {
+                new MenuItem.ButtonInfo
+                {
                     Text = "↻",
                     Tooltip = "Restart Current Level",
-                    OnClick = () => {
-                        var action = MenuAction.CreateRestartLevel();
-                        manager.ExecuteAction(action, false);
+                    OnClick = () =>
+                    {
+                        MenuAction action = MenuAction.CreateRestartLevel();
+                        manager.ExecuteAction( action, false );
                     }
                 },
-                new MenuItem.ButtonInfo {
+                new MenuItem.ButtonInfo
+                {
                     Text = "►",
                     Tooltip = "Next Level",
-                    OnClick = () => {
-                        var action = MenuAction.CreateNextLevel();
-                        manager.ExecuteAction(action, false);
+                    OnClick = () =>
+                    {
+                        MenuAction action = MenuAction.CreateNextLevel();
+                        manager.ExecuteAction( action, false );
                     }
                 }
             };
@@ -1089,10 +1096,9 @@ namespace Utility_Mod
 
                 if ( isStartingLevelMenu )
                 {
-                    var action = MenuAction.CreateSetSpecificLevelAsStarting( campaignIndex, levelIndex );
+                    MenuAction action = MenuAction.CreateSetSpecificLevelAsStarting( campaignIndex, levelIndex );
 
-                    bool isCurrentStartingLevel = !Main.settings.isCustomCampaignStarting &&
-                        campaignIndex == Main.settings.campaignNum && levelIndex == Main.settings.levelNum;
+                    bool isCurrentStartingLevel = !Main.settings.isCustomCampaignStarting && campaignIndex == Main.settings.campaignNum && levelIndex == Main.settings.levelNum;
 
                     campaignMenu.AddSubItem( new MenuItem( ( isCurrentStartingLevel ? "✓ " : "" ) + $"Level {j + 1}", () =>
                     {
@@ -1106,7 +1112,7 @@ namespace Utility_Mod
                 }
                 else
                 {
-                    var action = MenuAction.CreateGoToLevel( campaignIndex, levelIndex );
+                    MenuAction action = MenuAction.CreateGoToLevel( campaignIndex, levelIndex );
                     campaignMenu.AddSubItem( new MenuItem( $"Level {j + 1}", () =>
                     {
                         manager.ExecuteAction( action );
@@ -1124,9 +1130,9 @@ namespace Utility_Mod
         {
             MenuItem customCampaignsMenu = new MenuItem( "Custom Campaigns" );
 
-            var customCampaigns = GetAvailableCustomCampaigns();
+            List<CustomCampaignInfo> customCampaigns = GetAvailableCustomCampaigns();
 
-            foreach ( var campaign in customCampaigns )
+            foreach ( CustomCampaignInfo campaign in customCampaigns )
             {
                 string fileName = campaign.FileName;
                 string displayName = campaign.DisplayName;
@@ -1134,7 +1140,9 @@ namespace Utility_Mod
                 int levelCount = campaign.LevelCount;
 
                 if ( levelCount <= 0 )
+                {
                     continue;
+                }
 
                 MenuItem campaignMenu = new MenuItem( displayName );
 
@@ -1144,12 +1152,11 @@ namespace Utility_Mod
 
                     if ( isStartingLevelMenu )
                     {
-                        var action = MenuAction.CreateSetSpecificCustomCampaignLevelAsStarting( fileName, displayName, levelIndex, isPublished );
+                        MenuAction action = MenuAction.CreateSetSpecificCustomCampaignLevelAsStarting( fileName, displayName, levelIndex, isPublished );
 
                         // Add checkmark if this is the current starting level
-                        bool isCurrentStartingLevel = Main.settings.isCustomCampaignStarting &&
-                            Main.settings.customCampaignName == fileName &&
-                            Main.settings.levelNum == levelIndex;
+                        bool isCurrentStartingLevel = Main.settings.isCustomCampaignStarting && Main.settings.customCampaignName == fileName &&
+                                                      Main.settings.levelNum == levelIndex;
 
                         campaignMenu.AddSubItem( new MenuItem( ( isCurrentStartingLevel ? "✓ " : "" ) + $"Level {j + 1}", () =>
                         {
@@ -1162,7 +1169,7 @@ namespace Utility_Mod
                     }
                     else
                     {
-                        var action = MenuAction.CreateGoToCustomCampaignLevel( fileName, displayName, levelIndex, isPublished );
+                        MenuAction action = MenuAction.CreateGoToCustomCampaignLevel( fileName, displayName, levelIndex, isPublished );
                         campaignMenu.AddSubItem( new MenuItem( $"Level {j + 1}", () =>
                         {
                             manager.ExecuteAction( action );
@@ -1223,7 +1230,7 @@ namespace Utility_Mod
             parentMenu.AddSeparator();
 
             // Go to starting level
-            var goToStartingAction = MenuAction.CreateGoToStartingLevel();
+            MenuAction goToStartingAction = MenuAction.CreateGoToStartingLevel();
             parentMenu.AddSubItem( new MenuItem( goToStartingAction.DisplayName, () =>
             {
                 manager.ExecuteAction( goToStartingAction );
@@ -1235,7 +1242,7 @@ namespace Utility_Mod
             if ( HasLevel )
             {
                 // Set current level as starting level
-                var setCurrentAction = MenuAction.CreateSetCurrentLevelAsStarting();
+                MenuAction setCurrentAction = MenuAction.CreateSetCurrentLevelAsStarting();
                 parentMenu.AddSubItem( new MenuItem( setCurrentAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( setCurrentAction );
@@ -1247,7 +1254,7 @@ namespace Utility_Mod
             }
 
             // Clear starting level (reset to defaults)
-            var clearAction = MenuAction.CreateClearStartingLevel();
+            MenuAction clearAction = MenuAction.CreateClearStartingLevel();
             parentMenu.AddSubItem( new MenuItem( clearAction.DisplayName, () =>
             {
                 manager.ExecuteAction( clearAction );
@@ -1313,7 +1320,7 @@ namespace Utility_Mod
         {
             if ( IsLive )
             {
-                var spawnTestDummy = MenuAction.CreateSpawnTestDummy();
+                MenuAction spawnTestDummy = MenuAction.CreateSpawnTestDummy();
                 parentMenu.AddSubItem( new MenuItem( "Spawn Test Dummy", () =>
                 {
                     manager.ExecuteAction( spawnTestDummy );
@@ -1383,7 +1390,7 @@ namespace Utility_Mod
                 TestDummyManager.SetAllDummiesMode( itemMode );
                 foreach ( MenuItem sibling in parentMenu.SubItems )
                 {
-                    sibling.IsChecked = ( sibling == item );
+                    sibling.IsChecked = sibling == item;
                 }
             };
 
@@ -1458,7 +1465,7 @@ namespace Utility_Mod
             if ( IsLive )
             {
                 // Copy Mouse Position to Clipboard
-                var copyPositionAction = MenuAction.CreateCopyMousePosition();
+                MenuAction copyPositionAction = MenuAction.CreateCopyMousePosition();
                 parentMenu.AddSubItem( new MenuItem( "Copy Mouse Position", () =>
                 {
                     manager.ExecuteAction( copyPositionAction );
@@ -1537,9 +1544,13 @@ namespace Utility_Mod
                 {
                     Main.settings.slowTime = isChecked;
                     if ( isChecked )
+                    {
                         Main.StartTimeSlow();
+                    }
                     else
+                    {
                         Main.StopTimeSlow();
+                    }
                 }
             } );
 
@@ -1689,17 +1700,17 @@ namespace Utility_Mod
         {
             if ( !string.IsNullOrEmpty( Main.settings.lastLoadedProfileName ) )
             {
-                var currentItem = new MenuItem( $"Current: {Main.settings.lastLoadedProfileName}" );
+                MenuItem currentItem = new MenuItem( $"Current: {Main.settings.lastLoadedProfileName}" );
                 currentItem.Enabled = false;
                 parentMenu.AddSubItem( currentItem );
                 parentMenu.AddSeparator();
             }
 
             MenuItem loadMenu = new MenuItem( "Load Profile" );
-            var profiles = Main.settings.GetAvailableProfiles();
+            List<string> profiles = Main.settings.GetAvailableProfiles();
             if ( profiles.Count > 0 )
             {
-                foreach ( var profile in profiles )
+                foreach ( string profile in profiles )
                 {
                     string profileName = profile;
                     loadMenu.AddSubItem( new MenuItem( profileName, () =>
@@ -1711,7 +1722,7 @@ namespace Utility_Mod
             }
             else
             {
-                var noProfilesItem = new MenuItem( "(No saved profiles)" );
+                MenuItem noProfilesItem = new MenuItem( "(No saved profiles)" );
                 noProfilesItem.Enabled = false;
                 loadMenu.AddSubItem( noProfilesItem );
             }
@@ -1733,7 +1744,7 @@ namespace Utility_Mod
                 saveMenu.AddSeparator();
             }
 
-            foreach ( var profile in profiles )
+            foreach ( string profile in profiles )
             {
                 string profileName = profile;
                 saveMenu.AddSubItem( new MenuItem( $"{profileName} (Overwrite)", () =>
@@ -1744,13 +1755,12 @@ namespace Utility_Mod
             }
 
 
-
             parentMenu.AddSubItem( saveMenu );
 
             if ( profiles.Count > 0 )
             {
                 MenuItem deleteMenu = new MenuItem( "Delete Profile" );
-                foreach ( var profile in profiles )
+                foreach ( string profile in profiles )
                 {
                     string profileName = profile;
                     deleteMenu.AddSubItem( new MenuItem( profileName, () =>
@@ -1895,7 +1905,7 @@ namespace Utility_Mod
             if ( IsLive )
             {
                 // Mass Delete Tool
-                var massDeleteAction = MenuAction.CreateMassDelete();
+                MenuAction massDeleteAction = MenuAction.CreateMassDelete();
                 parentMenu.AddSubItem( new MenuItem( massDeleteAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( massDeleteAction );
@@ -1914,27 +1924,28 @@ namespace Utility_Mod
                 string currentLevelKey = Main.GetCurrentLevelKey();
                 bool hasEditsForCurrentLevel = Main.settings.levelEditRecords.ContainsKey( currentLevelKey );
 
-                var clearCurrentItem = new MenuItem( $"Clear Edits for Current Level{( hasEditsForCurrentLevel ? $" ({Main.settings.levelEditRecords[currentLevelKey].Actions.Count} actions)" : " (none)" )}", () =>
-                {
-                    if ( Main.settings.levelEditRecords.ContainsKey( currentLevelKey ) )
+                MenuItem clearCurrentItem = new MenuItem(
+                    $"Clear Edits for Current Level{( hasEditsForCurrentLevel ? $" ({Main.settings.levelEditRecords[currentLevelKey].Actions.Count} actions)" : " (none)" )}", () =>
                     {
-                        Main.settings.levelEditRecords.Remove( currentLevelKey );
-                        Main.settings.Save( Main.mod );
-                    }
-                    manager.CloseMenu();
-                } );
+                        if ( Main.settings.levelEditRecords.ContainsKey( currentLevelKey ) )
+                        {
+                            Main.settings.levelEditRecords.Remove( currentLevelKey );
+                            Main.settings.Save( Main.mod );
+                        }
+                        manager.CloseMenu();
+                    } );
                 clearCurrentItem.Enabled = hasEditsForCurrentLevel;
                 parentMenu.AddSubItem( clearCurrentItem );
             }
 
             // Clear all edits
             int totalEditCount = 0;
-            foreach ( var record in Main.settings.levelEditRecords.Values )
+            foreach ( LevelEditRecord record in Main.settings.levelEditRecords.Values )
             {
                 totalEditCount += record.Actions.Count;
             }
 
-            var clearAllItem = new MenuItem( $"Clear All Level Edits ({Main.settings.levelEditRecords.Count} levels, {totalEditCount} actions)", () =>
+            MenuItem clearAllItem = new MenuItem( $"Clear All Level Edits ({Main.settings.levelEditRecords.Count} levels, {totalEditCount} actions)", () =>
             {
                 Main.settings.levelEditRecords.Clear();
                 Main.settings.Save( Main.mod );
@@ -1947,7 +1958,9 @@ namespace Utility_Mod
         public bool BuildContextActions( GameObject targetObject )
         {
             if ( targetObject == null )
+            {
                 return false;
+            }
 
             // Check if it's a unit
             Unit unit = targetObject.GetComponent<Unit>();
@@ -1956,8 +1969,8 @@ namespace Utility_Mod
                 manager.CurrentMenu.AddItem( MenuItem.CreateHeader( "Enemy Actions" ) );
                 manager.CurrentMenu.AddSeparator();
 
-                var killAction = MenuAction.CreateKillEnemy( unit );
-                var killItem = new MenuItem( killAction.DisplayName, () =>
+                MenuAction killAction = MenuAction.CreateKillEnemy( unit );
+                MenuItem killItem = new MenuItem( killAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( killAction );
                 } )
@@ -1965,12 +1978,12 @@ namespace Utility_Mod
                     ActionId = killAction.Id,
                     MenuAction = killAction,
                     ShowCheckbox = true,
-                    IsChecked = ( Main.settings.selectedQuickAction != null && killAction.Id == Main.settings.selectedQuickAction.Id )
+                    IsChecked = Main.settings.selectedQuickAction != null && killAction.Id == Main.settings.selectedQuickAction.Id
                 };
                 manager.CurrentMenu.AddItem( killItem );
 
-                var toggleAction = MenuAction.CreateToggleFriendly( unit );
-                var toggleItem = new MenuItem( "Make Friendly", () =>
+                MenuAction toggleAction = MenuAction.CreateToggleFriendly( unit );
+                MenuItem toggleItem = new MenuItem( "Make Friendly", () =>
                 {
                     unit.playerNum = 0;
 
@@ -1986,12 +1999,12 @@ namespace Utility_Mod
                     ActionId = toggleAction.Id,
                     MenuAction = toggleAction,
                     ShowCheckbox = true,
-                    IsChecked = ( Main.settings.selectedQuickAction != null && toggleAction.Id == Main.settings.selectedQuickAction.Id )
+                    IsChecked = Main.settings.selectedQuickAction != null && toggleAction.Id == Main.settings.selectedQuickAction.Id
                 };
                 manager.CurrentMenu.AddItem( toggleItem );
 
-                var cloneAction = MenuAction.CreateCloneUnit( unit );
-                var cloneItem = new MenuItem( "Clone Enemy", () =>
+                MenuAction cloneAction = MenuAction.CreateCloneUnit( unit );
+                MenuItem cloneItem = new MenuItem( "Clone Enemy", () =>
                 {
                     manager.ExecuteAction( cloneAction );
                 } )
@@ -1999,12 +2012,12 @@ namespace Utility_Mod
                     ActionId = cloneAction.Id,
                     MenuAction = cloneAction,
                     ShowCheckbox = true,
-                    IsChecked = ( Main.settings.selectedQuickAction != null && cloneAction.Id == Main.settings.selectedQuickAction.Id )
+                    IsChecked = Main.settings.selectedQuickAction != null && cloneAction.Id == Main.settings.selectedQuickAction.Id
                 };
                 manager.CurrentMenu.AddItem( cloneItem );
 
-                var grabAction = MenuAction.CreateGrabEnemy( unit );
-                var grabItem = new MenuItem( grabAction.DisplayName, () =>
+                MenuAction grabAction = MenuAction.CreateGrabEnemy( unit );
+                MenuItem grabItem = new MenuItem( grabAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( grabAction );
                 } )
@@ -2012,7 +2025,7 @@ namespace Utility_Mod
                     ActionId = grabAction.Id,
                     MenuAction = grabAction,
                     ShowCheckbox = true,
-                    IsChecked = ( Main.settings.selectedQuickAction != null && grabAction.Id == Main.settings.selectedQuickAction.Id )
+                    IsChecked = Main.settings.selectedQuickAction != null && grabAction.Id == Main.settings.selectedQuickAction.Id
                 };
                 manager.CurrentMenu.AddItem( grabItem );
 
@@ -2025,7 +2038,7 @@ namespace Utility_Mod
                 bool isPlayer = false;
                 if ( HeroController.players != null )
                 {
-                    foreach ( var player in HeroController.players )
+                    foreach ( Player player in HeroController.players )
                     {
                         if ( player != null && player.character == unit )
                         {
@@ -2040,8 +2053,8 @@ namespace Utility_Mod
                     manager.CurrentMenu.AddItem( MenuItem.CreateHeader( "Player Actions" ) );
                     manager.CurrentMenu.AddSeparator();
 
-                    var giveLifeAction = MenuAction.CreateGiveExtraLife( unit );
-                    var giveLifeItem = new MenuItem( "Give Extra Life", () =>
+                    MenuAction giveLifeAction = MenuAction.CreateGiveExtraLife( unit );
+                    MenuItem giveLifeItem = new MenuItem( "Give Extra Life", () =>
                     {
                         manager.ExecuteAction( giveLifeAction );
                     } )
@@ -2049,12 +2062,12 @@ namespace Utility_Mod
                         ActionId = giveLifeAction.Id,
                         MenuAction = giveLifeAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && giveLifeAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && giveLifeAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     manager.CurrentMenu.AddItem( giveLifeItem );
 
-                    var refillSpecialAction = MenuAction.CreateRefillSpecial( unit );
-                    var refillSpecialItem = new MenuItem( "Refill Special", () =>
+                    MenuAction refillSpecialAction = MenuAction.CreateRefillSpecial( unit );
+                    MenuItem refillSpecialItem = new MenuItem( "Refill Special", () =>
                     {
                         manager.ExecuteAction( refillSpecialAction );
                     } )
@@ -2062,12 +2075,12 @@ namespace Utility_Mod
                         ActionId = refillSpecialAction.Id,
                         MenuAction = refillSpecialAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && refillSpecialAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && refillSpecialAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     manager.CurrentMenu.AddItem( refillSpecialItem );
 
-                    var grabPlayerAction = MenuAction.CreateGrabPlayer( unit );
-                    var grabPlayerItem = new MenuItem( "Grab Player", () =>
+                    MenuAction grabPlayerAction = MenuAction.CreateGrabPlayer( unit );
+                    MenuItem grabPlayerItem = new MenuItem( "Grab Player", () =>
                     {
                         manager.ExecuteAction( grabPlayerAction );
                     } )
@@ -2075,17 +2088,17 @@ namespace Utility_Mod
                         ActionId = grabPlayerAction.Id,
                         MenuAction = grabPlayerAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && grabPlayerAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && grabPlayerAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     manager.CurrentMenu.AddItem( grabPlayerItem );
 
                     // Only show bro switching options if Swap Bros is available
                     if ( SwapBrosIntegration.IsAvailable )
                     {
-                        var availableBros = SwapBrosIntegration.GetAvailableBros();
+                        List<string> availableBros = SwapBrosIntegration.GetAvailableBros();
                         if ( availableBros.Count > 0 )
                         {
-                            var switchToMenu = new MenuItem( "Switch to", () => { } );
+                            MenuItem switchToMenu = new MenuItem( "Switch to", () => { } );
                             manager.CurrentMenu.AddItem( switchToMenu );
 
                             // Find the player number for this unit
@@ -2107,7 +2120,7 @@ namespace Utility_Mod
                             }
                             else
                             {
-                                foreach ( var broName in availableBros )
+                                foreach ( string broName in availableBros )
                                 {
                                     AddSwitchBroItem( switchToMenu, broName, string.Equals( broName, currentBroName, StringComparison.OrdinalIgnoreCase ), playerNum );
                                 }
@@ -2119,8 +2132,8 @@ namespace Utility_Mod
                     MenuItem flexPowersMenu = new MenuItem( "Flex Powers" );
 
                     // Air Jump
-                    var airJumpAction = MenuAction.CreateGiveFlexAirJump( unit );
-                    var airJumpItem = new MenuItem( "Give Air Jump", () =>
+                    MenuAction airJumpAction = MenuAction.CreateGiveFlexAirJump( unit );
+                    MenuItem airJumpItem = new MenuItem( "Give Air Jump", () =>
                     {
                         manager.ExecuteAction( airJumpAction );
                     } )
@@ -2128,13 +2141,13 @@ namespace Utility_Mod
                         ActionId = airJumpAction.Id,
                         MenuAction = airJumpAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && airJumpAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && airJumpAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     flexPowersMenu.AddSubItem( airJumpItem );
 
                     // Invulnerability
-                    var invulnerabilityAction = MenuAction.CreateGiveFlexInvulnerability( unit );
-                    var invulnerabilityItem = new MenuItem( "Give Invulnerability", () =>
+                    MenuAction invulnerabilityAction = MenuAction.CreateGiveFlexInvulnerability( unit );
+                    MenuItem invulnerabilityItem = new MenuItem( "Give Invulnerability", () =>
                     {
                         manager.ExecuteAction( invulnerabilityAction );
                     } )
@@ -2142,13 +2155,13 @@ namespace Utility_Mod
                         ActionId = invulnerabilityAction.Id,
                         MenuAction = invulnerabilityAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && invulnerabilityAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && invulnerabilityAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     flexPowersMenu.AddSubItem( invulnerabilityItem );
 
                     // Golden Light
-                    var goldenLightAction = MenuAction.CreateGiveFlexGoldenLight( unit );
-                    var goldenLightItem = new MenuItem( "Give Golden Light", () =>
+                    MenuAction goldenLightAction = MenuAction.CreateGiveFlexGoldenLight( unit );
+                    MenuItem goldenLightItem = new MenuItem( "Give Golden Light", () =>
                     {
                         manager.ExecuteAction( goldenLightAction );
                     } )
@@ -2156,13 +2169,13 @@ namespace Utility_Mod
                         ActionId = goldenLightAction.Id,
                         MenuAction = goldenLightAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && goldenLightAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && goldenLightAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     flexPowersMenu.AddSubItem( goldenLightItem );
 
                     // Teleport
-                    var teleportAction = MenuAction.CreateGiveFlexTeleport( unit );
-                    var teleportItem = new MenuItem( "Give Teleport", () =>
+                    MenuAction teleportAction = MenuAction.CreateGiveFlexTeleport( unit );
+                    MenuItem teleportItem = new MenuItem( "Give Teleport", () =>
                     {
                         manager.ExecuteAction( teleportAction );
                     } )
@@ -2170,15 +2183,15 @@ namespace Utility_Mod
                         ActionId = teleportAction.Id,
                         MenuAction = teleportAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && teleportAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && teleportAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     flexPowersMenu.AddSubItem( teleportItem );
 
                     flexPowersMenu.AddSeparator();
 
                     // Clear Flex Power
-                    var clearFlexAction = MenuAction.CreateClearFlexPower( unit );
-                    var clearFlexItem = new MenuItem( "Clear Flex Power", () =>
+                    MenuAction clearFlexAction = MenuAction.CreateClearFlexPower( unit );
+                    MenuItem clearFlexItem = new MenuItem( "Clear Flex Power", () =>
                     {
                         manager.ExecuteAction( clearFlexAction );
                     } )
@@ -2186,7 +2199,7 @@ namespace Utility_Mod
                         ActionId = clearFlexAction.Id,
                         MenuAction = clearFlexAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && clearFlexAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && clearFlexAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     flexPowersMenu.AddSubItem( clearFlexItem );
 
@@ -2196,8 +2209,8 @@ namespace Utility_Mod
                     MenuItem specialAmmoMenu = new MenuItem( "Special Ammo" );
 
                     // Airstrike
-                    var airstrikeAction = MenuAction.CreateGiveSpecialAmmoAirstrike( unit );
-                    var airstrikeItem = new MenuItem( "Give Airstrike", () =>
+                    MenuAction airstrikeAction = MenuAction.CreateGiveSpecialAmmoAirstrike( unit );
+                    MenuItem airstrikeItem = new MenuItem( "Give Airstrike", () =>
                     {
                         manager.ExecuteAction( airstrikeAction );
                     } )
@@ -2205,13 +2218,13 @@ namespace Utility_Mod
                         ActionId = airstrikeAction.Id,
                         MenuAction = airstrikeAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && airstrikeAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && airstrikeAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( airstrikeItem );
 
                     // Time Slow
-                    var timeslowAction = MenuAction.CreateGiveSpecialAmmoTimeslow( unit );
-                    var timeslowItem = new MenuItem( "Give Time Slow", () =>
+                    MenuAction timeslowAction = MenuAction.CreateGiveSpecialAmmoTimeslow( unit );
+                    MenuItem timeslowItem = new MenuItem( "Give Time Slow", () =>
                     {
                         manager.ExecuteAction( timeslowAction );
                     } )
@@ -2219,13 +2232,13 @@ namespace Utility_Mod
                         ActionId = timeslowAction.Id,
                         MenuAction = timeslowAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && timeslowAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && timeslowAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( timeslowItem );
 
                     // RC Car
-                    var rcCarAction = MenuAction.CreateGiveSpecialAmmoRemoteControlCar( unit );
-                    var rcCarItem = new MenuItem( "Give RC Car", () =>
+                    MenuAction rcCarAction = MenuAction.CreateGiveSpecialAmmoRemoteControlCar( unit );
+                    MenuItem rcCarItem = new MenuItem( "Give RC Car", () =>
                     {
                         manager.ExecuteAction( rcCarAction );
                     } )
@@ -2233,13 +2246,13 @@ namespace Utility_Mod
                         ActionId = rcCarAction.Id,
                         MenuAction = rcCarAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && rcCarAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && rcCarAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( rcCarItem );
 
                     // Mech Drop
-                    var mechDropAction = MenuAction.CreateGiveSpecialAmmoMechDrop( unit );
-                    var mechDropItem = new MenuItem( "Give Mech Drop", () =>
+                    MenuAction mechDropAction = MenuAction.CreateGiveSpecialAmmoMechDrop( unit );
+                    MenuItem mechDropItem = new MenuItem( "Give Mech Drop", () =>
                     {
                         manager.ExecuteAction( mechDropAction );
                     } )
@@ -2247,13 +2260,13 @@ namespace Utility_Mod
                         ActionId = mechDropAction.Id,
                         MenuAction = mechDropAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && mechDropAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && mechDropAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( mechDropItem );
 
                     // Alien Pheromones
-                    var alienPheromonesAction = MenuAction.CreateGiveSpecialAmmoAlienPheromones( unit );
-                    var alienPheromonesItem = new MenuItem( "Give Alien Pheromones", () =>
+                    MenuAction alienPheromonesAction = MenuAction.CreateGiveSpecialAmmoAlienPheromones( unit );
+                    MenuItem alienPheromonesItem = new MenuItem( "Give Alien Pheromones", () =>
                     {
                         manager.ExecuteAction( alienPheromonesAction );
                     } )
@@ -2261,13 +2274,13 @@ namespace Utility_Mod
                         ActionId = alienPheromonesAction.Id,
                         MenuAction = alienPheromonesAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && alienPheromonesAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && alienPheromonesAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( alienPheromonesItem );
 
                     // Steroids
-                    var steroidsAction = MenuAction.CreateGiveSpecialAmmoSteroids( unit );
-                    var steroidsItem = new MenuItem( "Give Steroids", () =>
+                    MenuAction steroidsAction = MenuAction.CreateGiveSpecialAmmoSteroids( unit );
+                    MenuItem steroidsItem = new MenuItem( "Give Steroids", () =>
                     {
                         manager.ExecuteAction( steroidsAction );
                     } )
@@ -2275,15 +2288,15 @@ namespace Utility_Mod
                         ActionId = steroidsAction.Id,
                         MenuAction = steroidsAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && steroidsAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && steroidsAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( steroidsItem );
 
                     specialAmmoMenu.AddSeparator();
 
                     // Clear Special Ammo
-                    var clearAmmoAction = MenuAction.CreateClearSpecialAmmo( unit );
-                    var clearAmmoItem = new MenuItem( "Clear Special Ammo", () =>
+                    MenuAction clearAmmoAction = MenuAction.CreateClearSpecialAmmo( unit );
+                    MenuItem clearAmmoItem = new MenuItem( "Clear Special Ammo", () =>
                     {
                         manager.ExecuteAction( clearAmmoAction );
                     } )
@@ -2291,7 +2304,7 @@ namespace Utility_Mod
                         ActionId = clearAmmoAction.Id,
                         MenuAction = clearAmmoAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && clearAmmoAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && clearAmmoAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     specialAmmoMenu.AddSubItem( clearAmmoItem );
 
@@ -2305,8 +2318,8 @@ namespace Utility_Mod
                         manager.CurrentMenu.AddItem( MenuItem.CreateHeader( "Friendly Unit Actions" ) );
                         manager.CurrentMenu.AddSeparator();
 
-                        var makeEnemyAction = MenuAction.CreateToggleFriendly( unit );
-                        var makeEnemyItem = new MenuItem( "Make Enemy", () =>
+                        MenuAction makeEnemyAction = MenuAction.CreateToggleFriendly( unit );
+                        MenuItem makeEnemyItem = new MenuItem( "Make Enemy", () =>
                         {
                             unit.playerNum = -1;
                             manager.CloseMenu();
@@ -2315,12 +2328,12 @@ namespace Utility_Mod
                             ActionId = makeEnemyAction.Id,
                             MenuAction = makeEnemyAction,
                             ShowCheckbox = true,
-                            IsChecked = ( Main.settings.selectedQuickAction != null && makeEnemyAction.Id == Main.settings.selectedQuickAction.Id )
+                            IsChecked = Main.settings.selectedQuickAction != null && makeEnemyAction.Id == Main.settings.selectedQuickAction.Id
                         };
                         manager.CurrentMenu.AddItem( makeEnemyItem );
 
-                        var grabFriendlyAction = MenuAction.CreateGrabEnemy( unit );
-                        var grabFriendlyItem = new MenuItem( "Grab Unit", () =>
+                        MenuAction grabFriendlyAction = MenuAction.CreateGrabEnemy( unit );
+                        MenuItem grabFriendlyItem = new MenuItem( "Grab Unit", () =>
                         {
                             manager.ExecuteAction( grabFriendlyAction );
                         } )
@@ -2328,7 +2341,7 @@ namespace Utility_Mod
                             ActionId = grabFriendlyAction.Id,
                             MenuAction = grabFriendlyAction,
                             ShowCheckbox = true,
-                            IsChecked = ( Main.settings.selectedQuickAction != null && grabFriendlyAction.Id == Main.settings.selectedQuickAction.Id )
+                            IsChecked = Main.settings.selectedQuickAction != null && grabFriendlyAction.Id == Main.settings.selectedQuickAction.Id
                         };
                         manager.CurrentMenu.AddItem( grabFriendlyItem );
                     }
@@ -2338,8 +2351,8 @@ namespace Utility_Mod
                         manager.CurrentMenu.AddItem( MenuItem.CreateHeader( "Friendly Unit Actions" ) );
                         manager.CurrentMenu.AddSeparator();
 
-                        var grabFriendlyAction = MenuAction.CreateGrabEnemy( unit );
-                        var grabFriendlyItem = new MenuItem( "Grab Unit", () =>
+                        MenuAction grabFriendlyAction = MenuAction.CreateGrabEnemy( unit );
+                        MenuItem grabFriendlyItem = new MenuItem( "Grab Unit", () =>
                         {
                             manager.ExecuteAction( grabFriendlyAction );
                         } )
@@ -2347,7 +2360,7 @@ namespace Utility_Mod
                             ActionId = grabFriendlyAction.Id,
                             MenuAction = grabFriendlyAction,
                             ShowCheckbox = true,
-                            IsChecked = ( Main.settings.selectedQuickAction != null && grabFriendlyAction.Id == Main.settings.selectedQuickAction.Id )
+                            IsChecked = Main.settings.selectedQuickAction != null && grabFriendlyAction.Id == Main.settings.selectedQuickAction.Id
                         };
                         manager.CurrentMenu.AddItem( grabFriendlyItem );
                     }
@@ -2363,8 +2376,8 @@ namespace Utility_Mod
                 manager.CurrentMenu.AddItem( MenuItem.CreateHeader( "Block Actions" ) );
                 manager.CurrentMenu.AddSeparator();
 
-                var destroyAction = MenuAction.CreateDestroyBlock( block );
-                var destroyItem = new MenuItem( destroyAction.DisplayName, () =>
+                MenuAction destroyAction = MenuAction.CreateDestroyBlock( block );
+                MenuItem destroyItem = new MenuItem( destroyAction.DisplayName, () =>
                 {
                     manager.ExecuteAction( destroyAction );
                     manager.CloseMenu();
@@ -2373,7 +2386,7 @@ namespace Utility_Mod
                     ActionId = destroyAction.Id,
                     MenuAction = destroyAction,
                     ShowCheckbox = true,
-                    IsChecked = ( Main.settings.selectedQuickAction != null && destroyAction.Id == Main.settings.selectedQuickAction.Id )
+                    IsChecked = Main.settings.selectedQuickAction != null && destroyAction.Id == Main.settings.selectedQuickAction.Id
                 };
                 manager.CurrentMenu.AddItem( destroyItem );
 
@@ -2381,8 +2394,8 @@ namespace Utility_Mod
                 BlockType? clonableType = manager.GetBlockTypeFromGroundType( block.groundType, block );
                 if ( clonableType.HasValue )
                 {
-                    var cloneBlockAction = MenuAction.CreateCloneBlock( block );
-                    var cloneBlockItem = new MenuItem( "Clone Block", () =>
+                    MenuAction cloneBlockAction = MenuAction.CreateCloneBlock( block );
+                    MenuItem cloneBlockItem = new MenuItem( "Clone Block", () =>
                     {
                         manager.ExecuteAction( cloneBlockAction );
                     } )
@@ -2390,7 +2403,7 @@ namespace Utility_Mod
                         ActionId = cloneBlockAction.Id,
                         MenuAction = cloneBlockAction,
                         ShowCheckbox = true,
-                        IsChecked = ( Main.settings.selectedQuickAction != null && cloneBlockAction.Id == Main.settings.selectedQuickAction.Id )
+                        IsChecked = Main.settings.selectedQuickAction != null && cloneBlockAction.Id == Main.settings.selectedQuickAction.Id
                     };
                     manager.CurrentMenu.AddItem( cloneBlockItem );
                 }
@@ -2399,7 +2412,7 @@ namespace Utility_Mod
             }
 
             // Return true if any context actions were added
-            return ( unit != null ) || ( block != null && !block.destroyed );
+            return unit != null || ( block != null && !block.destroyed );
         }
 
         // Helper Methods
@@ -2407,7 +2420,9 @@ namespace Utility_Mod
         public void AddWaypointMenuItem( MenuItem parentMenu, MenuAction action )
         {
             if ( !IsActionAvailable( action, menuContext ) )
+            {
                 return;
+            }
 
             parentMenu.AddSubItem( new MenuItem( action.DisplayName, () =>
             {
@@ -2417,9 +2432,11 @@ namespace Utility_Mod
 
         public void AddBlockMenuItem( MenuItem parentMenu, BlockType blockType, string displayName )
         {
-            var action = MenuAction.CreateSpawnBlock( blockType );
+            MenuAction action = MenuAction.CreateSpawnBlock( blockType );
             if ( !IsActionAvailable( action, menuContext ) )
+            {
                 return;
+            }
 
             parentMenu.AddSubItem( new MenuItem( displayName, () =>
             {
@@ -2432,7 +2449,7 @@ namespace Utility_Mod
         }
 
 
-        public static void ShowProfileNameDialog( bool overwrite, string existingName, System.Action<string> callback )
+        public static void ShowProfileNameDialog( bool overwrite, string existingName, Action<string> callback )
         {
             showProfileNameDialog = true;
             profileNameInput = overwrite ? existingName : "";
@@ -2443,20 +2460,18 @@ namespace Utility_Mod
 
         public static void DrawProfileNameDialog()
         {
-            if ( !showProfileNameDialog ) return;
+            if ( !showProfileNameDialog )
+            {
+                return;
+            }
 
             GUI.color = new Color( 0, 0, 0, 0.7f );
             GUI.DrawTexture( new Rect( 0, 0, Screen.width, Screen.height ), Texture2D.whiteTexture );
             GUI.color = Color.white;
 
-            Rect dialogRect = new Rect(
-                ( Screen.width - 400 ) / 2,
-                ( Screen.height - 150 ) / 2,
-                400, 150
-            );
+            Rect dialogRect = new Rect( ( Screen.width - 400 ) / 2, ( Screen.height - 150 ) / 2, 400, 150 );
 
-            GUI.Window( 99998, dialogRect, DrawProfileDialogContents,
-                isOverwriteMode ? $"Overwrite Profile: {profileToOverwrite}" : "New Profile" );
+            GUI.Window( 99998, dialogRect, DrawProfileDialogContents, isOverwriteMode ? $"Overwrite Profile: {profileToOverwrite}" : "New Profile" );
         }
 
         private static void DrawProfileDialogContents( int windowID )
@@ -2495,7 +2510,10 @@ namespace Utility_Mod
 
         private static bool ValidateProfileName( string name )
         {
-            if ( string.IsNullOrEmpty( name ) ) return false;
+            if ( string.IsNullOrEmpty( name ) )
+            {
+                return false;
+            }
 
             foreach ( char c in name )
             {
@@ -2511,7 +2529,7 @@ namespace Utility_Mod
         private void AddSwitchBroItem( MenuItem parent, string broName, bool isCurrent, int playerNum )
         {
             string displayName = isCurrent ? "✓ " + broName : broName;
-            var item = new MenuItem( displayName, () =>
+            MenuItem item = new MenuItem( displayName, () =>
             {
                 if ( SwapBrosIntegration.SwapToBroByName( playerNum, broName ) )
                 {
@@ -2523,43 +2541,55 @@ namespace Utility_Mod
 
         private void BuildGroupedSwitchBroMenu( MenuItem switchToMenu, List<string> availableBros, string currentBroName, int playerNum )
         {
-            var availableSet = new HashSet<string>( availableBros, StringComparer.OrdinalIgnoreCase );
+            HashSet<string> availableSet = new HashSet<string>( availableBros, StringComparer.OrdinalIgnoreCase );
 
-            var normalBros = SwapBrosIntegration.GetAllNormalBros();
-            var expendabros = SwapBrosIntegration.GetAllExpendabros();
-            var unfinishedBros = SwapBrosIntegration.GetAllUnfinishedBros();
+            List<string> normalBros = SwapBrosIntegration.GetAllNormalBros();
+            List<string> expendabros = SwapBrosIntegration.GetAllExpendabros();
+            List<string> unfinishedBros = SwapBrosIntegration.GetAllUnfinishedBros();
 
             // Track every bro that belongs to a known category so the remainder can be treated as Custom
-            var categorized = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
-            foreach ( var b in normalBros ) categorized.Add( b );
-            foreach ( var b in expendabros ) categorized.Add( b );
-            foreach ( var b in unfinishedBros ) categorized.Add( b );
+            HashSet<string> categorized = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
+            foreach ( string b in normalBros )
+            {
+                categorized.Add( b );
+            }
+            foreach ( string b in expendabros )
+            {
+                categorized.Add( b );
+            }
+            foreach ( string b in unfinishedBros )
+            {
+                categorized.Add( b );
+            }
 
             AddCategoryIfNonEmpty( switchToMenu, "Vanilla", normalBros, availableSet, currentBroName, playerNum );
             AddCategoryIfNonEmpty( switchToMenu, "Expendabros", expendabros, availableSet, currentBroName, playerNum );
             AddCategoryIfNonEmpty( switchToMenu, "Unfinished", unfinishedBros, availableSet, currentBroName, playerNum );
 
-            var customBros = availableBros.Where( b => !categorized.Contains( b ) ).ToList();
+            List<string> customBros = availableBros.Where( b => !categorized.Contains( b ) ).ToList();
             if ( customBros.Count > 0 )
             {
-                var customMenu = new MenuItem( "Custom", () => { } );
+                MenuItem customMenu = new MenuItem( "Custom", () => { } );
                 switchToMenu.AddSubItem( customMenu );
-                foreach ( var broName in customBros )
+                foreach ( string broName in customBros )
                 {
                     AddSwitchBroItem( customMenu, broName, string.Equals( broName, currentBroName, StringComparison.OrdinalIgnoreCase ), playerNum );
                 }
             }
         }
 
-        private void AddCategoryIfNonEmpty( MenuItem switchToMenu, string categoryName, List<string> categoryBros,
-            HashSet<string> availableSet, string currentBroName, int playerNum )
+        private void AddCategoryIfNonEmpty( MenuItem switchToMenu, string categoryName, List<string> categoryBros, HashSet<string> availableSet, string currentBroName,
+            int playerNum )
         {
-            var filtered = categoryBros.Where( b => availableSet.Contains( b ) ).ToList();
-            if ( filtered.Count == 0 ) return;
+            List<string> filtered = categoryBros.Where( b => availableSet.Contains( b ) ).ToList();
+            if ( filtered.Count == 0 )
+            {
+                return;
+            }
 
-            var categoryMenu = new MenuItem( categoryName, () => { } );
+            MenuItem categoryMenu = new MenuItem( categoryName, () => { } );
             switchToMenu.AddSubItem( categoryMenu );
-            foreach ( var broName in filtered )
+            foreach ( string broName in filtered )
             {
                 AddSwitchBroItem( categoryMenu, broName, string.Equals( broName, currentBroName, StringComparison.OrdinalIgnoreCase ), playerNum );
             }

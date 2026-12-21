@@ -24,23 +24,22 @@ namespace Utility_Mod
         private static MethodInfo _swapByNameMethod;
         private static MethodInfo _setSelectedBroByNameMethod;
 
-        /// <summary>
-        /// Initialize with a logger. Call once during mod Load().
-        /// </summary>
+        /// <summary>Initialize with a logger. Call once during mod Load().</summary>
         /// <param name="logger">Logging callback for debug messages</param>
         public static void Initialize( Action<string> logger )
         {
             _log = logger;
         }
 
-        /// <summary>
-        /// Whether Swap Bros Mod is loaded and active in UMM.
-        /// </summary>
+        /// <summary>Whether Swap Bros Mod is loaded and active in UMM.</summary>
         public static bool IsAvailable
         {
             get
             {
-                if ( !_searched ) Search();
+                if ( !_searched )
+                {
+                    Search();
+                }
                 return _isAvailable && _modEntry != null && _modEntry.Active;
             }
         }
@@ -53,13 +52,17 @@ namespace Utility_Mod
             {
                 _modEntry = UnityModManager.FindMod( "Swap Bros Mod" );
                 if ( _modEntry == null || _modEntry.Assembly == null )
+                {
                     return;
+                }
 
-                var mainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.API" );
+                Type mainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.API" );
                 if ( mainType == null )
+                {
                     return;
+                }
 
-                var pub = BindingFlags.Public | BindingFlags.Static;
+                BindingFlags pub = BindingFlags.Public | BindingFlags.Static;
 
                 _getAvailableBrosMethod = mainType.GetMethod( "GetAvailableBros", pub );
                 _getAllNormalBrosMethod = mainType.GetMethod( "GetAllNormalBros", pub );
@@ -71,8 +74,7 @@ namespace Utility_Mod
                 _swapByNameMethod = mainType.GetMethod( "SwapByName", pub );
                 _setSelectedBroByNameMethod = mainType.GetMethod( "SetSelectedBroByName", pub );
 
-                _isAvailable = _getAvailableBrosMethod != null &&
-                               _swapToSpecificBroMethod != null;
+                _isAvailable = _getAvailableBrosMethod != null && _swapToSpecificBroMethod != null;
             }
             catch ( Exception ex )
             {
@@ -82,14 +84,14 @@ namespace Utility_Mod
         }
 
         #region Bro Listing
-
-        /// <summary>
-        /// Gets the current filtered list of available bros.
-        /// </summary>
+        /// <summary>Gets the current filtered list of available bros.</summary>
         /// <returns>List of bro display names, or empty list if unavailable</returns>
         public static List<string> GetAvailableBros()
         {
-            if ( !IsAvailable ) return new List<string>();
+            if ( !IsAvailable )
+            {
+                return new List<string>();
+            }
 
             try
             {
@@ -102,13 +104,14 @@ namespace Utility_Mod
             }
         }
 
-        /// <summary>
-        /// Gets the full list of 40 vanilla bros.
-        /// </summary>
+        /// <summary>Gets the full list of 40 vanilla bros.</summary>
         /// <returns>List of bro display names, or empty list if unavailable</returns>
         public static List<string> GetAllNormalBros()
         {
-            if ( !IsAvailable || _getAllNormalBrosMethod == null ) return new List<string>();
+            if ( !IsAvailable || _getAllNormalBrosMethod == null )
+            {
+                return new List<string>();
+            }
 
             try
             {
@@ -117,13 +120,14 @@ namespace Utility_Mod
             catch { return new List<string>(); }
         }
 
-        /// <summary>
-        /// Gets the list of Expendabros.
-        /// </summary>
+        /// <summary>Gets the list of Expendabros.</summary>
         /// <returns>List of bro display names, or empty list if unavailable</returns>
         public static List<string> GetAllExpendabros()
         {
-            if ( !IsAvailable || _getAllExpendabrosMethod == null ) return new List<string>();
+            if ( !IsAvailable || _getAllExpendabrosMethod == null )
+            {
+                return new List<string>();
+            }
 
             try
             {
@@ -132,13 +136,14 @@ namespace Utility_Mod
             catch { return new List<string>(); }
         }
 
-        /// <summary>
-        /// Gets the list of unfinished bros.
-        /// </summary>
+        /// <summary>Gets the list of unfinished bros.</summary>
         /// <returns>List of bro display names, or empty list if unavailable</returns>
         public static List<string> GetAllUnfinishedBros()
         {
-            if ( !IsAvailable || _getAllUnfinishedBrosMethod == null ) return new List<string>();
+            if ( !IsAvailable || _getAllUnfinishedBrosMethod == null )
+            {
+                return new List<string>();
+            }
 
             try
             {
@@ -146,20 +151,18 @@ namespace Utility_Mod
             }
             catch { return new List<string>(); }
         }
-
         #endregion
 
         #region Current State
-
-        /// <summary>
-        /// Gets the current bro selection index for the specified player.
-        /// </summary>
+        /// <summary>Gets the current bro selection index for the specified player.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <returns>Index into the available bros list, or -1 if unavailable</returns>
         public static int GetCurrentBroIndex( int playerNum )
         {
             if ( !IsAvailable || _getSelectedBroIndexMethod == null || playerNum < 0 || playerNum > 3 )
+            {
                 return -1;
+            }
 
             try
             {
@@ -168,14 +171,15 @@ namespace Utility_Mod
             catch { return -1; }
         }
 
-        /// <summary>
-        /// Gets the current bro selection name for the specified player.
-        /// </summary>
+        /// <summary>Gets the current bro selection name for the specified player.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <returns>Bro display name, or null if unavailable</returns>
         public static string GetCurrentBroName( int playerNum )
         {
-            if ( !IsAvailable || _getSelectedBroNameMethod == null ) return null;
+            if ( !IsAvailable || _getSelectedBroNameMethod == null )
+            {
+                return null;
+            }
 
             try
             {
@@ -183,20 +187,19 @@ namespace Utility_Mod
             }
             catch { return null; }
         }
-
         #endregion
 
         #region Swapping
-
-        /// <summary>
-        /// Swaps the player to a specific bro by index in the available bros list.
-        /// </summary>
+        /// <summary>Swaps the player to a specific bro by index in the available bros list.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broIndex">Index into the available bros list</param>
         /// <returns>True if the swap was successful</returns>
         public static bool SwapToBro( int playerNum, int broIndex )
         {
-            if ( !IsAvailable ) return false;
+            if ( !IsAvailable )
+            {
+                return false;
+            }
 
             try
             {
@@ -209,15 +212,16 @@ namespace Utility_Mod
             }
         }
 
-        /// <summary>
-        /// Swaps the player to a specific bro by name (case-insensitive).
-        /// </summary>
+        /// <summary>Swaps the player to a specific bro by name (case-insensitive).</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broName">Bro display name (e.g., "Rambro", "Brommando")</param>
         /// <returns>True if the swap was successful</returns>
         public static bool SwapToBroByName( int playerNum, string broName )
         {
-            if ( !IsAvailable || _swapByNameMethod == null ) return false;
+            if ( !IsAvailable || _swapByNameMethod == null )
+            {
+                return false;
+            }
 
             try
             {
@@ -229,21 +233,19 @@ namespace Utility_Mod
                 return false;
             }
         }
-
         #endregion
 
         #region Next Spawn Selection
-
-        /// <summary>
-        /// Sets which bro the player will spawn as next (case-insensitive).
-        /// Automatically enables "Always Spawn as Chosen" in Swap Bros Mod.
-        /// </summary>
+        /// <summary>Sets which bro the player will spawn as next (case-insensitive). Automatically enables "Always Spawn as Chosen" in Swap Bros Mod.</summary>
         /// <param name="playerNum">Player number (0-3)</param>
         /// <param name="broName">Bro display name (e.g., "Rambro", "Brommando")</param>
         /// <returns>True if the bro was found and selection was set</returns>
         public static bool SetNextBroByName( int playerNum, string broName )
         {
-            if ( !IsAvailable || _setSelectedBroByNameMethod == null ) return false;
+            if ( !IsAvailable || _setSelectedBroByNameMethod == null )
+            {
+                return false;
+            }
 
             try
             {
@@ -255,7 +257,6 @@ namespace Utility_Mod
                 return false;
             }
         }
-
         #endregion
 
         private static void Log( string message )

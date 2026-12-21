@@ -2,9 +2,7 @@ using UnityEngine;
 
 namespace Utility_Mod
 {
-    /// <summary>
-    /// Handles UI rendering and help system for the context menu
-    /// </summary>
+    /// <summary>Handles UI rendering and help system for the context menu</summary>
     public class ContextMenuUI
     {
         private readonly ContextMenuManager manager;
@@ -25,7 +23,7 @@ namespace Utility_Mod
         public void ShowHelpDialog()
         {
             showHelpDialog = true;
-            manager.CloseMenu();  // Close the context menu when showing help
+            manager.CloseMenu(); // Close the context menu when showing help
         }
 
         public void ShowHelpMenu()
@@ -140,7 +138,8 @@ namespace Utility_Mod
             DrawHelpLine( "Clone Mode", "After selecting clone, Right-click to place copies. Click to exit" );
             DrawHelpLine( "Grab Mode", "Move units with cursor. Right-click to release, ESC to cancel" );
             DrawHelpLine( "Paint Mode", "Hold Shift + Right-click to continuously spawn while dragging" );
-            DrawHelpLine( "Quick Clone Under Cursor", "Keybind that clones the enemy or block under your cursor. Can be assigned in the settings. Right-click to place copies. Click to exit" );
+            DrawHelpLine( "Quick Clone Under Cursor",
+                "Keybind that clones the enemy or block under your cursor. Can be assigned in the settings. Right-click to place copies. Click to exit" );
             GUILayout.Space( 20 );
 
             // Recently used section
@@ -205,7 +204,9 @@ namespace Utility_Mod
         public void TrackLevelEdit( MenuAction action, Vector3 position )
         {
             if ( action == null || !Main.settings.isRecordingLevelEdits )
+            {
                 return;
+            }
 
             LevelEditAction editAction = null;
 
@@ -214,17 +215,23 @@ namespace Utility_Mod
             {
                 case MenuActionType.SpawnEnemy:
                     if ( action.UnitType.HasValue )
+                    {
                         editAction = LevelEditAction.CreateUnitSpawn( position, action.UnitType.Value );
+                    }
                     break;
 
                 case MenuActionType.SpawnBlock:
                     if ( action.BlockType.HasValue )
+                    {
                         editAction = LevelEditAction.CreateBlockSpawn( position, action.BlockType.Value );
+                    }
                     break;
 
                 case MenuActionType.SpawnDoodad:
                     if ( action.DoodadType.HasValue )
+                    {
                         editAction = LevelEditAction.CreateDoodadSpawn( position, action.DoodadType.Value );
+                    }
                     break;
 
                 case MenuActionType.Teleport:
@@ -239,15 +246,17 @@ namespace Utility_Mod
         public static void ReplayLevelEdits()
         {
             if ( !Main.settings.enableLevelEditReplay )
+            {
                 return;
+            }
 
             string levelKey = Main.GetCurrentLevelKey();
 
             if ( Main.settings.levelEditRecords.ContainsKey( levelKey ) )
             {
-                var record = Main.settings.levelEditRecords[levelKey];
+                LevelEditRecord record = Main.settings.levelEditRecords[levelKey];
 
-                foreach ( var action in record.Actions )
+                foreach ( LevelEditAction action in record.Actions )
                 {
                     try
                     {

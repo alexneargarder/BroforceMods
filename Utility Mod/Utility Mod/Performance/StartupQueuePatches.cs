@@ -15,19 +15,22 @@ namespace Utility_Mod.Performance
 {
     public static class StartupQueuePatches
     {
-        static bool startLoadGuarded;
-        static LoadQueue startupQueue;
-        static readonly FieldInfo allowMultipleItemsField = AccessTools.Field( typeof( QueueProcessor<ContentLoadOperation> ), "<AllowMultipleItemsPerFrame>k__BackingField" );
-        static readonly FieldInfo requestField = AccessTools.Field( typeof( BundleContentLoadOperation ), "request" );
-        static readonly FieldInfo bundleField = AccessTools.Field( typeof( BundleContentLoadOperation ), "bundle" );
-        static readonly FieldInfo assetNameField = AccessTools.Field( typeof( BundleContentLoadOperation ), "assetName" );
+        private static bool startLoadGuarded;
+        private static LoadQueue startupQueue;
 
-        static int IssueEarlyRequests( LoadQueue queue )
+        private static readonly FieldInfo allowMultipleItemsField =
+            AccessTools.Field( typeof( QueueProcessor<ContentLoadOperation> ), "<AllowMultipleItemsPerFrame>k__BackingField" );
+
+        private static readonly FieldInfo requestField = AccessTools.Field( typeof( BundleContentLoadOperation ), "request" );
+        private static readonly FieldInfo bundleField = AccessTools.Field( typeof( BundleContentLoadOperation ), "bundle" );
+        private static readonly FieldInfo assetNameField = AccessTools.Field( typeof( BundleContentLoadOperation ), "assetName" );
+
+        private static int IssueEarlyRequests( LoadQueue queue )
         {
             int inFlight = 0;
-            for ( var node = queue.First; node != null && inFlight < 32; node = node.Next )
+            for ( LinkedListNode<ContentLoadOperation> node = queue.First; node != null && inFlight < 32; node = node.Next )
             {
-                var op = node.Value as BundleContentLoadOperation;
+                BundleContentLoadOperation op = node.Value as BundleContentLoadOperation;
                 if ( op == null || !op.Async || op.DoingMultiLoad )
                 {
                     continue;
@@ -41,7 +44,7 @@ namespace Utility_Mod.Performance
 
                 try
                 {
-                    var bundle = (AssetBundle)bundleField.GetValue( op );
+                    AssetBundle bundle = (AssetBundle)bundleField.GetValue( op );
                     requestField.SetValue( op, bundle.LoadAssetAsync( (string)assetNameField.GetValue( op ) ) );
                     inFlight++;
                 }
@@ -54,9 +57,9 @@ namespace Utility_Mod.Performance
         }
 
         [HarmonyPatch( typeof( GameResourceManager ), "OnPreloadBundleComplete" )]
-        static class ResourceManager_OnPreloadBundleComplete_Patch
+        private static class ResourceManager_OnPreloadBundleComplete_Patch
         {
-            static void Postfix( GameResourceManager __instance, List<string> ___persistentBundles, IAssetBundleManager ___bundleManager )
+            private static void Postfix( GameResourceManager __instance, List<string> ___persistentBundles, IAssetBundleManager ___bundleManager )
             {
                 try
                 {
@@ -74,7 +77,7 @@ namespace Utility_Mod.Performance
                     }
 
                     object loader = AccessTools.Field( typeof( AssetResourceManager ), "contentLoader" ).GetValue( __instance );
-                    var queue = (LoadQueue)AccessTools.Field( loader.GetType(), "LoadQueue" ).GetValue( loader );
+                    LoadQueue queue = (LoadQueue)AccessTools.Field( loader.GetType(), "LoadQueue" ).GetValue( loader );
                     if ( IssueEarlyRequests( queue ) == 0 )
                     {
                         return;
@@ -96,9 +99,9 @@ namespace Utility_Mod.Performance
         }
 
         [HarmonyPatch( typeof( BundleContentLoadOperation ), "StartLoad" )]
-        static class BundleContentLoadOperation_StartLoad_Patch
+        private static class BundleContentLoadOperation_StartLoad_Patch
         {
-            static void Prefix( AssetBundleRequest ___request )
+            private static void Prefix( AssetBundleRequest ___request )
             {
                 if ( startupQueue == null || ___request == null )
                 {
@@ -126,7 +129,7 @@ namespace Utility_Mod.Performance
                 }
             }
 
-            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+            private static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
             {
                 startLoadGuarded = false;
                 if ( requestField == null || bundleField == null || assetNameField == null )
@@ -134,27 +137,19 @@ namespace Utility_Mod.Performance
                     return PerformancePatches.Unchanged( instructions, "BundleContentLoadOperation_StartLoad_Patch", "the request, bundle or assetName field" );
                 }
 
-                var codeMatcher = new CodeMatcher( instructions, generator );
-                codeMatcher.MatchEndForward(
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( i => i.LoadsField( bundleField ) ),
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( i => i.LoadsField( assetNameField ) ),
+                CodeMatcher codeMatcher = new CodeMatcher( instructions, generator );
+                codeMatcher.MatchEndForward( new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( i => i.LoadsField( bundleField ) ),
+                    new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( i => i.LoadsField( assetNameField ) ),
                     new CodeMatch( i => i.operand is MethodInfo method && method.DeclaringType == typeof( AssetBundle ) && method.Name == "LoadAssetAsync" ),
-                    new CodeMatch( i => i.StoresField( requestField ) )
-                );
+                    new CodeMatch( i => i.StoresField( requestField ) ) );
                 if ( !codeMatcher.IsValid || codeMatcher.Remaining < 2 )
                 {
                     return PerformancePatches.Unchanged( instructions, "BundleContentLoadOperation_StartLoad_Patch", "the request = bundle.LoadAssetAsync(assetName) store" );
                 }
 
-                codeMatcher.Advance( 1 ).CreateLabel( out var skipStore );
-                codeMatcher.Advance( -7 ).Insert(
-                    new CodeInstruction( OpCodes.Ldarg_0 ).MoveLabelsFrom( codeMatcher.Instruction ),
-                    new CodeInstruction( OpCodes.Ldfld, requestField ),
-                    new CodeInstruction( OpCodes.Brtrue, skipStore )
-                );
+                codeMatcher.Advance( 1 ).CreateLabel( out Label skipStore );
+                codeMatcher.Advance( -7 ).Insert( new CodeInstruction( OpCodes.Ldarg_0 ).MoveLabelsFrom( codeMatcher.Instruction ),
+                    new CodeInstruction( OpCodes.Ldfld, requestField ), new CodeInstruction( OpCodes.Brtrue, skipStore ) );
                 startLoadGuarded = true;
                 return codeMatcher.InstructionEnumeration();
             }

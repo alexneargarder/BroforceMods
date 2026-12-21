@@ -1,8 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using HarmonyLib;
 using Newtonsoft.Json.Linq;
 using RocketLib.Collections;
@@ -90,7 +93,8 @@ namespace Unity_Inspector_Mod
                 {
                     success = false,
                     reason = "asset",
-                    error = $"{GameObjectInspector.GetPath( go )} is a prefab asset, not an object in a scene; writing it would change every copy the game spawns from it for the rest of its run"
+                    error =
+                        $"{GameObjectInspector.GetPath( go )} is a prefab asset, not an object in a scene; writing it would change every copy the game spawns from it for the rest of its run"
                 };
                 return outcome;
             }
@@ -103,7 +107,7 @@ namespace Unity_Inspector_Mod
             }
             outcome.Component = component;
 
-            foreach ( var prop in properties )
+            foreach ( KeyValuePair<string, JToken> prop in properties )
             {
                 string propName = prop.Key;
 
@@ -124,7 +128,7 @@ namespace Unity_Inspector_Mod
                     continue;
                 }
 
-                var read = GameObjectInspector.ReadMember( component, propName );
+                GameObjectInspector.MemberRead read = GameObjectInspector.ReadMember( component, propName );
                 if ( !read.Success )
                 {
                     outcome.Modified.Add( propName );
@@ -164,7 +168,7 @@ namespace Unity_Inspector_Mod
 
         private static List<object> CheckNextFrame( ModifyOutcome outcome )
         {
-            var done = new System.Threading.ManualResetEvent( false );
+            ManualResetEvent done = new ManualResetEvent( false );
             List<object> reverted = null;
 
             try
@@ -198,7 +202,7 @@ namespace Unity_Inspector_Mod
             return read ? reverted : null;
         }
 
-        private static System.Collections.IEnumerator ReadAfterNextFrame( Component component, Dictionary<string, object> written, Action<List<object>> report )
+        private static IEnumerator ReadAfterNextFrame( Component component, Dictionary<string, object> written, Action<List<object>> report )
         {
             yield return new WaitForEndOfFrame();
             yield return new WaitForEndOfFrame();
@@ -213,12 +217,12 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var reverted = new List<object>();
-            foreach ( var pair in written )
+            List<object> reverted = new List<object>();
+            foreach ( KeyValuePair<string, object> pair in written )
             {
                 try
                 {
-                    var read = GameObjectInspector.ReadMember( component, pair.Key );
+                    GameObjectInspector.MemberRead read = GameObjectInspector.ReadMember( component, pair.Key );
                     if ( !read.Success || ValuesMatch( pair.Value, read.Value, pair.Key ) )
                     {
                         continue;
@@ -296,15 +300,15 @@ namespace Unity_Inspector_Mod
                 return false;
             }
 
-            var objectA = a as JObject;
+            JObject objectA = a as JObject;
             if ( objectA != null )
             {
-                var objectB = (JObject)b;
+                JObject objectB = (JObject)b;
                 if ( objectA.Count != objectB.Count )
                 {
                     return false;
                 }
-                foreach ( var pair in objectA )
+                foreach ( KeyValuePair<string, JToken> pair in objectA )
                 {
                     JToken other;
                     if ( !objectB.TryGetValue( pair.Key, out other ) || !TokensMatch( pair.Value, other ) )
@@ -315,10 +319,10 @@ namespace Unity_Inspector_Mod
                 return true;
             }
 
-            var arrayA = a as JArray;
+            JArray arrayA = a as JArray;
             if ( arrayA != null )
             {
-                var arrayB = (JArray)b;
+                JArray arrayB = (JArray)b;
                 if ( arrayA.Count != arrayB.Count )
                 {
                     return false;
@@ -361,7 +365,8 @@ namespace Unity_Inspector_Mod
                 if ( asset != null )
                 {
                     reason = "asset";
-                    return $"{propertyName} reaches {asset}, a prefab asset, not an object in a scene; writing it would change every copy the game spawns from it for the rest of its run";
+                    return
+                        $"{propertyName} reaches {asset}, a prefab asset, not an object in a scene; writing it would change every copy the game spawns from it for the rest of its run";
                 }
 
                 // Refused before anything is written: a write past a boxed struct that cannot be
@@ -393,10 +398,10 @@ namespace Unity_Inspector_Mod
 
         private static string AssetInChain( MemberPathResolution resolution )
         {
-            foreach ( var step in resolution.Chain )
+            foreach ( MemberPathStep step in resolution.Chain )
             {
                 GameObject go = step.Value as GameObject;
-                var component = step.Value as Component;
+                Component component = step.Value as Component;
                 if ( component != null )
                 {
                     go = component.gameObject;
@@ -411,8 +416,7 @@ namespace Unity_Inspector_Mod
 
         private static string SetMemberValue( object target, string memberName, string reportedName, JToken value, out string reason, out string[] suggestions, out object written )
         {
-            const BindingFlags memberFlags = BindingFlags.DeclaredOnly | BindingFlags.Public
-                                                                       | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+            const BindingFlags memberFlags = BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
             reason = null;
             suggestions = null;
@@ -432,7 +436,7 @@ namespace Unity_Inspector_Mod
                         return indexError;
                     }
 
-                    var list = (System.Collections.IList)target;
+                    IList list = (IList)target;
                     if ( list.IsReadOnly )
                     {
                         reason = "read-only";
@@ -472,8 +476,8 @@ namespace Unity_Inspector_Mod
                         MethodInfo setter = property.GetSetMethod( true );
                         MethodInfo getter = property.GetGetMethod( true );
                         bool readable = getter != null && GameObjectInspector.SharedTwin( property ) == null;
-                        written = ConvertValue( value, property.PropertyType,
-                            readable ? (Func<object>)( () => property.GetValue( getter.IsStatic ? null : target, null ) ) : null, reportedName );
+                        written = ConvertValue( value, property.PropertyType, readable ? (Func<object>)( () => property.GetValue( getter.IsStatic ? null : target, null ) ) : null,
+                            reportedName );
                         property.SetValue( setter != null && setter.IsStatic ? null : target, written, null );
                         return null;
                     }
@@ -553,7 +557,7 @@ namespace Unity_Inspector_Mod
 
         private static void CheckKeys( JToken value, string member, string[] keys )
         {
-            var unknown = ( (JObject)value ).Properties().Select( p => p.Name ).Where( name => Array.IndexOf( keys, name ) < 0 ).ToArray();
+            string[] unknown = ( (JObject)value ).Properties().Select( p => p.Name ).Where( name => Array.IndexOf( keys, name ) < 0 ).ToArray();
             if ( unknown.Length > 0 )
             {
                 throw new ArgumentException( $"{member} takes the keys {string.Join( ", ", keys )}; got {string.Join( ", ", unknown )}" );
@@ -562,7 +566,7 @@ namespace Unity_Inspector_Mod
 
         private static float Part( JToken value, string key, float current, string member )
         {
-            var part = value[key];
+            JToken part = value[key];
             if ( part == null || part.Type == JTokenType.Null )
             {
                 return current;
@@ -600,45 +604,47 @@ namespace Unity_Inspector_Mod
                 }
 
                 object now = null;
-                if ( current != null && ( type == typeof( Vector2 ) || type == typeof( Vector3 ) || type == typeof( Vector4 )
-                                          || type == typeof( Color ) || type == typeof( Quaternion ) || type == typeof( Rect ) ) )
+                if ( current != null && ( type == typeof( Vector2 ) || type == typeof( Vector3 ) || type == typeof( Vector4 ) || type == typeof( Color ) ||
+                                          type == typeof( Quaternion ) || type == typeof( Rect ) ) )
                 {
                     now = current();
                 }
 
                 if ( type == typeof( Vector3 ) )
                 {
-                    var v = now is Vector3 ? (Vector3)now : Vector3.zero;
+                    Vector3 v = now is Vector3 ? (Vector3)now : Vector3.zero;
                     return new Vector3( Part( value, "x", v.x, member ), Part( value, "y", v.y, member ), Part( value, "z", v.z, member ) );
                 }
                 if ( type == typeof( Vector2 ) )
                 {
-                    var v = now is Vector2 ? (Vector2)now : Vector2.zero;
+                    Vector2 v = now is Vector2 ? (Vector2)now : Vector2.zero;
                     return new Vector2( Part( value, "x", v.x, member ), Part( value, "y", v.y, member ) );
                 }
                 if ( type == typeof( Vector4 ) )
                 {
-                    var v = now is Vector4 ? (Vector4)now : Vector4.zero;
+                    Vector4 v = now is Vector4 ? (Vector4)now : Vector4.zero;
                     return new Vector4( Part( value, "x", v.x, member ), Part( value, "y", v.y, member ), Part( value, "z", v.z, member ), Part( value, "w", v.w, member ) );
                 }
                 if ( type == typeof( Color ) )
                 {
-                    var c = now is Color ? (Color)now : new Color( 0f, 0f, 0f, 1f );
+                    Color c = now is Color ? (Color)now : new Color( 0f, 0f, 0f, 1f );
                     return new Color( Part( value, "r", c.r, member ), Part( value, "g", c.g, member ), Part( value, "b", c.b, member ), Part( value, "a", c.a, member ) );
                 }
                 if ( type == typeof( Rect ) )
                 {
-                    var r = now is Rect ? (Rect)now : new Rect();
-                    return new Rect( Part( value, "x", r.x, member ), Part( value, "y", r.y, member ), Part( value, "width", r.width, member ), Part( value, "height", r.height, member ) );
+                    Rect r = now is Rect ? (Rect)now : new Rect();
+                    return new Rect( Part( value, "x", r.x, member ), Part( value, "y", r.y, member ), Part( value, "width", r.width, member ),
+                        Part( value, "height", r.height, member ) );
                 }
                 if ( type == typeof( Quaternion ) )
                 {
-                    var q = now is Quaternion ? (Quaternion)now : Quaternion.identity;
-                    var euler = value["euler"];
+                    Quaternion q = now is Quaternion ? (Quaternion)now : Quaternion.identity;
+                    JToken euler = value["euler"];
                     if ( euler != null && euler.Type == JTokenType.Object )
                     {
-                        var e = q.eulerAngles;
-                        return Quaternion.Euler( Part( euler, "x", e.x, member + ".euler" ), Part( euler, "y", e.y, member + ".euler" ), Part( euler, "z", e.z, member + ".euler" ) );
+                        Vector3 e = q.eulerAngles;
+                        return Quaternion.Euler( Part( euler, "x", e.x, member + ".euler" ), Part( euler, "y", e.y, member + ".euler" ),
+                            Part( euler, "z", e.z, member + ".euler" ) );
                     }
 
                     float x = Part( value, "x", q.x, member ), y = Part( value, "y", q.y, member ), z = Part( value, "z", q.z, member ), w = Part( value, "w", q.w, member );
@@ -711,8 +717,8 @@ namespace Unity_Inspector_Mod
         private static bool IsIntegral( Type type )
         {
             type = Nullable.GetUnderlyingType( type ) ?? type;
-            return type == typeof( int ) || type == typeof( long ) || type == typeof( short ) || type == typeof( byte )
-                   || type == typeof( uint ) || type == typeof( ulong ) || type == typeof( ushort ) || type == typeof( sbyte );
+            return type == typeof( int ) || type == typeof( long ) || type == typeof( short ) || type == typeof( byte ) || type == typeof( uint ) || type == typeof( ulong ) ||
+                   type == typeof( ushort ) || type == typeof( sbyte );
         }
 
         #region Level and Player Slots
@@ -789,7 +795,7 @@ namespace Unity_Inspector_Mod
 
         public static SlotState ReadSlot( int index )
         {
-            var slot = new SlotState { Index = index, State = "empty" };
+            SlotState slot = new SlotState { Index = index, State = "empty" };
             Player[] players = HeroController.players;
             if ( players == null || index < 0 || index >= players.Length )
             {
@@ -842,9 +848,8 @@ namespace Unity_Inspector_Mod
 
         private static bool InOpeningTransport( TestVanDammeAnim character )
         {
-            return Holds( TruckBros, HeroTransport.instance, character )
-                   || Holds( HelicopterBros, Helicopter.DropOffHeliInstance, character )
-                   || Holds( PortalBros, HeroLevelEnterPortal.instance, character );
+            return Holds( TruckBros, HeroTransport.instance, character ) || Holds( HelicopterBros, Helicopter.DropOffHeliInstance, character ) ||
+                   Holds( PortalBros, HeroLevelEnterPortal.instance, character );
         }
 
         private static bool Holds( FieldInfo contained, UnityEngine.Object transport, TestVanDammeAnim character )
@@ -853,7 +858,7 @@ namespace Unity_Inspector_Mod
             {
                 return false;
             }
-            var bros = contained.GetValue( transport ) as List<TestVanDammeAnim>;
+            List<TestVanDammeAnim> bros = contained.GetValue( transport ) as List<TestVanDammeAnim>;
             return bros != null && bros.Contains( character );
         }
 
@@ -955,8 +960,8 @@ namespace Unity_Inspector_Mod
 
             if ( playerNum == -1 )
             {
-                var results = new List<object>();
-                var skipped = new List<object>();
+                List<object> results = new List<object>();
+                List<object> skipped = new List<object>();
                 object lastPosition = null;
 
                 for ( int i = 0; i < Nums.PLAYER_MAX; i++ )
@@ -978,7 +983,7 @@ namespace Unity_Inspector_Mod
                     return new { success = false, error = "No player could be teleported", skipped = skipped.ToArray() };
                 }
 
-                var all = JObject.FromObject( new
+                JObject all = JObject.FromObject( new
                 {
                     success = true,
                     newPosition = lastPosition,
@@ -1000,7 +1005,7 @@ namespace Unity_Inspector_Mod
                 return new { success = false, error = $"Cannot teleport: {targetRefusal}", reason = SlotReasonCode( target ) };
             }
 
-            var reply = JObject.FromObject( new
+            JObject reply = JObject.FromObject( new
             {
                 success = true,
                 newPosition = MoveCharacter( target.Character, x, y ),
@@ -1072,8 +1077,8 @@ namespace Unity_Inspector_Mod
 
             if ( playerNum == -1 )
             {
-                var results = new List<object>();
-                var skipped = new List<object>();
+                List<object> results = new List<object>();
+                List<object> skipped = new List<object>();
                 string failure = null;
 
                 for ( int i = 0; i < Nums.PLAYER_MAX; i++ )
@@ -1101,7 +1106,7 @@ namespace Unity_Inspector_Mod
                     return new { success = false, error = "No player's health could be set", skipped = skipped.ToArray() };
                 }
 
-                var all = JObject.FromObject( new
+                JObject all = JObject.FromObject( new
                 {
                     success = failure == null,
                     health = health,
@@ -1125,7 +1130,7 @@ namespace Unity_Inspector_Mod
 
             string targetError;
             bool targetKilled = ApplyHealth( target, health, out targetError );
-            var reply = JObject.FromObject( new
+            JObject reply = JObject.FromObject( new
             {
                 success = targetError == null,
                 health = target.Character.health,
@@ -1327,7 +1332,8 @@ namespace Unity_Inspector_Mod
                 return new
                 {
                     success = false,
-                    error = $"Unknown unit type '{entityType}' - names are RocketLib UnitType values, written either as the enum name (SuicideMook) or as the display name (Suicide Mook){civilianHint}",
+                    error =
+                        $"Unknown unit type '{entityType}' - names are RocketLib UnitType values, written either as the enum name (SuicideMook) or as the display name (Suicide Mook){civilianHint}",
                     availableTypes = UnitTypes.AllUnitNames.Concat( civilianNames ).ToArray()
                 };
             }
@@ -1513,8 +1519,7 @@ namespace Unity_Inspector_Mod
                     continue;
                 }
 
-                if ( normalized == NormalizeUnitName( candidate.ToString() ) ||
-                     normalized == NormalizeUnitName( candidate.ToDisplayString() ) )
+                if ( normalized == NormalizeUnitName( candidate.ToString() ) || normalized == NormalizeUnitName( candidate.ToDisplayString() ) )
                 {
                     return candidate;
                 }
@@ -1534,9 +1539,7 @@ namespace Unity_Inspector_Mod
         {
             string normalized = NormalizeUnitName( ( requested ?? string.Empty ).Trim() );
 
-            return normalized.Length > 0 &&
-                   ( normalized == NormalizeUnitName( UnitType.Bro.ToString() ) ||
-                     normalized == NormalizeUnitName( UnitType.Bro.ToDisplayString() ) );
+            return normalized.Length > 0 && ( normalized == NormalizeUnitName( UnitType.Bro.ToString() ) || normalized == NormalizeUnitName( UnitType.Bro.ToDisplayString() ) );
         }
 
         private static Unit FindCivilianPrefab( string requested )
@@ -1601,7 +1604,7 @@ namespace Unity_Inspector_Mod
 
         private static string NormalizeUnitName( string name )
         {
-            var normalized = new StringBuilder( name.Length );
+            StringBuilder normalized = new StringBuilder( name.Length );
 
             foreach ( char character in name )
             {
@@ -1643,7 +1646,7 @@ namespace Unity_Inspector_Mod
         // Utility Mod registers its prefixes unconditionally and tests the setting inside them, so only the setting says whether spawning is actually suppressed.
         public static string[] GetActiveEnemySpawnSuppressors()
         {
-            var suppressors = new List<string>();
+            List<string> suppressors = new List<string>();
 
             if ( IsUtilityModSuppressingEnemySpawns() )
             {
@@ -1708,7 +1711,7 @@ namespace Unity_Inspector_Mod
             reason = null;
 
             Type mainType = null;
-            foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
+            foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
             {
                 if ( assembly is System.Reflection.Emit.AssemblyBuilder || assembly.GetName().Name != "Utility Mod" )
                 {
@@ -1743,8 +1746,7 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            FieldInfo disableField = settings.GetType().GetField( "disableEnemySpawn",
-                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance );
+            FieldInfo disableField = settings.GetType().GetField( "disableEnemySpawn", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance );
             if ( disableField == null || disableField.FieldType != typeof( bool ) )
             {
                 reason = "Utility Mod is loaded but its disableEnemySpawn setting is missing";
@@ -1761,9 +1763,9 @@ namespace Unity_Inspector_Mod
 
         private static string[] GetPrefixOwners( KeyValuePair<Type, string>[] targets )
         {
-            var owners = new List<string>();
+            List<string> owners = new List<string>();
 
-            foreach ( var target in targets )
+            foreach ( KeyValuePair<Type, string> target in targets )
             {
                 try
                 {
@@ -1779,7 +1781,7 @@ namespace Unity_Inspector_Mod
                         continue;
                     }
 
-                    foreach ( var patch in patches.Prefixes )
+                    foreach ( Patch patch in patches.Prefixes )
                     {
                         if ( patch.owner == SpawnTrace.HarmonyId )
                         {
@@ -1901,8 +1903,8 @@ namespace Unity_Inspector_Mod
                 else if ( settled != expected )
                 {
                     reply["success"] = false;
-                    reply["error"] = $"The game's own time effect set timeScale to {settled} after the write of {expected}"
-                                     + ( reply["gameTimeEffect"] != null ? $" ({reply["gameTimeEffect"]})" : "" );
+                    reply["error"] = $"The game's own time effect set timeScale to {settled} after the write of {expected}" +
+                                     ( reply["gameTimeEffect"] != null ? $" ({reply["gameTimeEffect"]})" : "" );
                 }
 
                 return reply;
@@ -1989,7 +1991,7 @@ namespace Unity_Inspector_Mod
                 return campaignName;
             }
 
-            foreach ( var known in CampaignNames )
+            foreach ( string known in CampaignNames )
             {
                 if ( string.Equals( known, campaignName, StringComparison.OrdinalIgnoreCase ) )
                 {
@@ -2019,7 +2021,7 @@ namespace Unity_Inspector_Mod
         {
             try
             {
-                var campaigns = new List<object>();
+                List<object> campaigns = new List<object>();
                 for ( int i = 0; i < CampaignNames.Length; i++ )
                 {
                     campaigns.Add( new
@@ -2128,7 +2130,7 @@ namespace Unity_Inspector_Mod
                     return new { success = false, error = $"Cannot load {CampaignNames[campaignIndex]}: {refusal}", reason = "no-save-slot" };
                 }
 
-                var result = JObject.FromObject( new
+                JObject result = JObject.FromObject( new
                 {
                     success = true,
                     message = $"Loading {CampaignNames[campaignIndex]} - Level {levelIndex + 1}"
@@ -2186,7 +2188,7 @@ namespace Unity_Inspector_Mod
 
         private static string AwaitLevelInPlay( Func<string> pending, JObject reply, out string waited )
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Stopwatch watch = Stopwatch.StartNew();
             int startFrame = MainThreadDispatcher.LatestFrame;
             Func<string> span = () => $"after {System.Math.Round( watch.Elapsed.TotalSeconds )}s and {MainThreadDispatcher.LatestFrame - startFrame} frames";
             waited = null;
@@ -2253,7 +2255,8 @@ namespace Unity_Inspector_Mod
                         if ( pause == PauseStatus.CutscenePause )
                         {
                             reply["cutscene"] = pause.ToString();
-                            reply["warning"] = "A cutscene holds the game paused (CutscenePause) until a key is pressed, and no bro moves until it ends: simulate_input with action start skips it";
+                            reply["warning"] =
+                                "A cutscene holds the game paused (CutscenePause) until a key is pressed, and no bro moves until it ends: simulate_input with action start skips it";
                         }
                         return null;
                     }
@@ -2415,7 +2418,11 @@ namespace Unity_Inspector_Mod
             string version = SwapBrosIntegration.OutdatedVersion;
             if ( version != null )
             {
-                return new { success = false, error = $"Swap Bros Mod {version} is installed, but list_bros and swap_bro need Swap Bros Mod 2.2.0 or later", reason = "swap-bros-incompatible" };
+                return new
+                {
+                    success = false, error = $"Swap Bros Mod {version} is installed, but list_bros and swap_bro need Swap Bros Mod 2.2.0 or later",
+                    reason = "swap-bros-incompatible"
+                };
             }
             return new { success = false, error = SwapBrosRequired, reason = "swap-bros-missing" };
         }
@@ -2807,15 +2814,15 @@ namespace Unity_Inspector_Mod
 
                 MainThreadDispatcher.EnqueueAndWait( () =>
                 {
-                    var available = SwapBrosIntegration.GetAvailableBros();
-                    var normal = SwapBrosIntegration.GetAllNormalBros();
-                    var expendabros = SwapBrosIntegration.GetAllExpendabros();
-                    var unfinished = SwapBrosIntegration.GetAllUnfinishedBros();
+                    List<string> available = SwapBrosIntegration.GetAvailableBros();
+                    List<string> normal = SwapBrosIntegration.GetAllNormalBros();
+                    List<string> expendabros = SwapBrosIntegration.GetAllExpendabros();
+                    List<string> unfinished = SwapBrosIntegration.GetAllUnfinishedBros();
 
-                    var players = HeroController.players;
+                    Player[] players = HeroController.players;
                     TestVanDammeAnim character = players != null && playerNum < players.Length ? players[playerNum]?.character : null;
 
-                    var currentBros = new List<object>();
+                    List<object> currentBros = new List<object>();
                     if ( players != null )
                     {
                         for ( int i = 0; i < players.Length; i++ )
@@ -2893,11 +2900,10 @@ namespace Unity_Inspector_Mod
 
                     Map.ClearSuperCheckpointStatus();
 
-                    var field = typeof( TriggerManager ).GetField( "alreadyTriggeredTriggerOnceTriggers",
-                        BindingFlags.Static | BindingFlags.NonPublic );
+                    FieldInfo field = typeof( TriggerManager ).GetField( "alreadyTriggeredTriggerOnceTriggers", BindingFlags.Static | BindingFlags.NonPublic );
                     if ( field != null )
                     {
-                        var triggers = field.GetValue( null ) as List<string>;
+                        List<string> triggers = field.GetValue( null ) as List<string>;
                         if ( triggers != null )
                         {
                             triggers.Clear();

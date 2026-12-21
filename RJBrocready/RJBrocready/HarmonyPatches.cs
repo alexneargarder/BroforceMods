@@ -7,10 +7,10 @@ using HarmonyLib;
 
 namespace RJBrocready
 {
-    class HarmonyPatches
+    internal class HarmonyPatches
     {
         [HarmonyPatch( typeof( ZipLine ), "ShouldUnitAttach" )]
-        static class ZipLine_ShouldUnitAttach_Patch
+        private static class ZipLine_ShouldUnitAttach_Patch
         {
             public static bool Prefix( ref Unit unit, ref bool __result )
             {
@@ -29,7 +29,7 @@ namespace RJBrocready
         }
 
         [HarmonyPatch( typeof( SaveSlotsMenu ), "SelectSlot" )]
-        static class SaveSlotsMenu_SelectSlot_Patch
+        private static class SaveSlotsMenu_SelectSlot_Patch
         {
             public static void Prefix( SaveSlotsMenu __instance, ref int slot )
             {

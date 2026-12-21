@@ -5,7 +5,6 @@ using System.Reflection;
 using BroMakerLib;
 using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.Extensions;
-using BroMakerLib.Loggers;
 using HarmonyLib;
 using RocketLib;
 using RocketLib.CustomTriggers;
@@ -59,7 +58,7 @@ namespace Furibrosa
         // Melee
         protected MeshRenderer holdingArm;
         public static HashSet<Unit> grabbedUnits = new HashSet<Unit>();
-        Unit grabbedUnit;
+        private Unit grabbedUnit;
         protected bool unitWasGrabbed = false;
         protected bool throwingMook = false;
         protected float holdingXOffset = 0f;
@@ -85,9 +84,19 @@ namespace Furibrosa
 
         public override void PreloadAssets()
         {
-            PreloadSprites( DirectoryPath, new List<string> { "gunSpriteCrossbow.png", "gunSpriteCrossbowHolding.png", "gunSpriteFlareGun.png", "gunSpriteFlareGunHolding.png", "special.png", "gunSpriteHolding.png", "vehicleSprite.png", "vehicleCrossbow.png", "vehicleFlareGun.png", "vehicleCrossbow.png", "vehicleWheels.png", "vehicleBumper.png", "vehicleLongSmokestacks.png", "vehicleShortSmokestacks.png", "vehicleFrontSmokestacks.png", "vehicleSpecial.png", "boltExplosive.png", "bolt.png", "harpoon.png" } );
+            PreloadSprites( DirectoryPath, new List<string>
+            {
+                "gunSpriteCrossbow.png", "gunSpriteCrossbowHolding.png", "gunSpriteFlareGun.png", "gunSpriteFlareGunHolding.png", "special.png", "gunSpriteHolding.png",
+                "vehicleSprite.png", "vehicleCrossbow.png", "vehicleFlareGun.png", "vehicleCrossbow.png", "vehicleWheels.png", "vehicleBumper.png",
+                "vehicleLongSmokestacks.png", "vehicleShortSmokestacks.png", "vehicleFrontSmokestacks.png", "vehicleSpecial.png", "boltExplosive.png", "bolt.png", "harpoon.png"
+            } );
 
-            PreloadSounds( SoundPath, new List<string> { "crossbowShot1.wav", "crossbowShot2.wav", "crossbowShot3.wav", "crossbowShot4.wav", "flareShot1.wav", "flareShot2.wav", "flareShot3.wav", "flareShot4.wav", "charged.wav", "weaponSwap.wav", "meleeSwing1.wav", "meleeSwing2.wav", "meleeSwing3.wav", "vehicleIdleLoop.wav", "vehicleBoost.wav", "vehicleHornMedium.wav", "vehicleHornLong.wav", "vehicleHit1.wav", "vehicleHit2.wav", "vehicleHit3.wav", "harpoon.wav" } );
+            PreloadSounds( SoundPath, new List<string>
+            {
+                "crossbowShot1.wav", "crossbowShot2.wav", "crossbowShot3.wav", "crossbowShot4.wav", "flareShot1.wav", "flareShot2.wav", "flareShot3.wav", "flareShot4.wav",
+                "charged.wav", "weaponSwap.wav", "meleeSwing1.wav", "meleeSwing2.wav", "meleeSwing3.wav", "vehicleIdleLoop.wav", "vehicleBoost.wav", "vehicleHornMedium.wav",
+                "vehicleHornLong.wav", "vehicleHit1.wav", "vehicleHit2.wav", "vehicleHit3.wav", "harpoon.wav"
+            } );
         }
 
         public override void HarmonyPatches( Harmony harmony )
@@ -98,7 +107,8 @@ namespace Furibrosa
 
         public override void RegisterCustomTriggers()
         {
-            CustomTriggerManager.RegisterCustomTrigger( typeof( FuribrosaSummonWarRigAction ), typeof( FuribrosaSummonWarRigActionInfo ), "Furibrosa - Summon War Rig", "Custom Bros" );
+            CustomTriggerManager.RegisterCustomTrigger( typeof( FuribrosaSummonWarRigAction ), typeof( FuribrosaSummonWarRigActionInfo ), "Furibrosa - Summon War Rig",
+                "Custom Bros" );
         }
 
         protected override void Start()
@@ -120,7 +130,8 @@ namespace Furibrosa
 
             if ( boltPrefab == null )
             {
-                boltPrefab = new GameObject( "Bolt", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Bolt ) } ).GetComponent<Bolt>();
+                boltPrefab = new GameObject( "Bolt", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Bolt ) } )
+                    .GetComponent<Bolt>();
                 boltPrefab.gameObject.SetActive( false );
                 boltPrefab.soundHolder = ( HeroController.GetHeroPrefab( HeroType.Predabro ) as Predabro ).projectile.soundHolder;
                 boltPrefab.Setup( false );
@@ -129,7 +140,8 @@ namespace Furibrosa
 
             if ( explosiveBoltPrefab == null )
             {
-                explosiveBoltPrefab = new GameObject( "ExplosiveBolt", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Bolt ) } ).GetComponent<Bolt>();
+                explosiveBoltPrefab = new GameObject( "ExplosiveBolt",
+                    new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Bolt ) } ).GetComponent<Bolt>();
                 explosiveBoltPrefab.gameObject.SetActive( false );
                 explosiveBoltPrefab.soundHolder = ( HeroController.GetHeroPrefab( HeroType.Predabro ) as Predabro ).projectile.soundHolder;
                 explosiveBoltPrefab.Setup( true );
@@ -258,7 +270,10 @@ namespace Furibrosa
         protected override void Update()
         {
             base.Update();
-            if ( acceptedDeath ) return;
+            if ( acceptedDeath )
+            {
+                return;
+            }
 
             // Switch Weapon Pressed
             if ( playerNum >= 0 && playerNum < 4 && switchWeaponKey.IsDown( playerNum ) )
@@ -295,8 +310,7 @@ namespace Furibrosa
                 holdingYOffset = Mathf.Lerp( holdingYOffset, targetHoldingYOffset, Time.deltaTime * interpolationSpeed );
 
                 // Check if we're close enough to stop interpolating
-                if ( Mathf.Abs( holdingXOffset - targetHoldingXOffset ) < 0.01f &&
-                     Mathf.Abs( holdingYOffset - targetHoldingYOffset ) < 0.01f )
+                if ( Mathf.Abs( holdingXOffset - targetHoldingXOffset ) < 0.01f && Mathf.Abs( holdingYOffset - targetHoldingYOffset ) < 0.01f )
                 {
                     holdingXOffset = targetHoldingXOffset;
                     holdingYOffset = targetHoldingYOffset;
@@ -353,7 +367,7 @@ namespace Furibrosa
         {
             GUILayout.Space( 10 );
             // Only display tooltip if it's currently unset (otherwise we'll display BroMaker's tooltips
-            switchWeaponKey.OnGUI( out _, ( GUI.tooltip == string.Empty ) );
+            switchWeaponKey.OnGUI( out _, GUI.tooltip == string.Empty );
             GUILayout.Space( 10 );
 
             if ( doubleTapSwitch != ( doubleTapSwitch = GUILayout.Toggle( doubleTapSwitch, "Double Tap Down to Switch Weapons" ) ) )
@@ -486,7 +500,7 @@ namespace Furibrosa
             releasedFire = false;
             if ( Connect.IsOffline )
             {
-                syncedDirection = ( int )transform.localScale.x;
+                syncedDirection = (int)transform.localScale.x;
             }
 
             FireWeapon( 0f, 0f, 0f, 0 );
@@ -503,7 +517,7 @@ namespace Furibrosa
                 {
                     x = X + transform.localScale.x * 8f;
                     y = Y + 8f;
-                    xSpeed = transform.localScale.x * 500 + ( xI / 2 );
+                    xSpeed = transform.localScale.x * 500 + xI / 2;
                     ySpeed = 0;
                     gunFrame = 3;
                     SetGunSprite( gunFrame, 0 );
@@ -516,7 +530,7 @@ namespace Furibrosa
                 {
                     x = X + transform.localScale.x * 8f;
                     y = Y + 8f;
-                    xSpeed = transform.localScale.x * 400 + ( xI / 2 );
+                    xSpeed = transform.localScale.x * 400 + xI / 2;
                     ySpeed = 0;
                     gunFrame = 3;
                     SetGunSprite( gunFrame, 0 );
@@ -835,10 +849,10 @@ namespace Furibrosa
             if ( !jumpingMelee )
             {
                 dashingMelee = true;
-                xI = ( float )Direction * speed;
+                xI = (float)Direction * speed;
             }
 
-            throwingMook = ( nearbyMook != null && nearbyMook.CanBeThrown() );
+            throwingMook = nearbyMook != null && nearbyMook.CanBeThrown();
 
             if ( !doingMelee )
             {
@@ -987,13 +1001,16 @@ namespace Furibrosa
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit2 = Map.units[i];
-                if ( unit2 != null && !unit2.invulnerable && unit2.health > 0 && GameModeController.DoesPlayerNumDamage( playerNum, unit2.playerNum ) && !alreadyFoundUnits.Contains( unit2 ) )
+                if ( unit2 != null && !unit2.invulnerable && unit2.health > 0 && GameModeController.DoesPlayerNumDamage( playerNum, unit2.playerNum ) &&
+                     !alreadyFoundUnits.Contains( unit2 ) )
                 {
                     float num2 = unit2.Y + unit2.height / 2f + 3f - y;
                     if ( Mathf.Abs( num2 ) - yRange < unit2.height )
                     {
                         float num3 = unit2.X - x;
-                        if ( Mathf.Abs( num3 ) - num < unit2.width && ( ( direction == DirectionEnum.Down && num2 < 0f ) || ( direction == DirectionEnum.Up && num2 > 0f ) || ( direction == DirectionEnum.Right && num3 > 0f ) || ( direction == DirectionEnum.Left && num3 < 0f ) || direction == DirectionEnum.Any ) )
+                        if ( Mathf.Abs( num3 ) - num < unit2.width && ( ( direction == DirectionEnum.Down && num2 < 0f ) || ( direction == DirectionEnum.Up && num2 > 0f ) ||
+                                                                        ( direction == DirectionEnum.Right && num3 > 0f ) || ( direction == DirectionEnum.Left && num3 < 0f ) ||
+                                                                        direction == DirectionEnum.Any ) )
                         {
                             unit = unit2;
                             num = Mathf.Abs( num2 );
@@ -1018,9 +1035,10 @@ namespace Furibrosa
         protected void GrabUnit()
         {
             bool flag;
-            Map.DamageDoodads( 3, DamageType.Knock, X + ( float )( Direction * 4 ), Y, 0f, 0f, 6f, playerNum, out flag, null );
+            Map.DamageDoodads( 3, DamageType.Knock, X + (float)( Direction * 4 ), Y, 0f, 0f, 6f, playerNum, out flag, null );
             KickDoors( 24f );
-            Unit unit = GetNextClosestUnit( playerNum, transform.localScale.x > 0 ? DirectionEnum.Right : DirectionEnum.Left, 22f, 14f, X - transform.localScale.x * 4, Y + height / 2f, new List<Unit>() );
+            Unit unit = GetNextClosestUnit( playerNum, transform.localScale.x > 0 ? DirectionEnum.Right : DirectionEnum.Left, 22f, 14f, X - transform.localScale.x * 4,
+                Y + height / 2f, new List<Unit>() );
             if ( unit != null )
             {
                 // Pickup unit if not heavy and not a dog and not on the ground
@@ -1051,7 +1069,7 @@ namespace Furibrosa
                 else
                 {
                     meleeHasHit = true;
-                    Map.KnockAndDamageUnit( this, unit, 5, DamageType.Knock, 200f, 100f, ( int )Mathf.Sign( transform.localScale.x ), true, X, Y, false );
+                    Map.KnockAndDamageUnit( this, unit, 5, DamageType.Knock, 200f, 100f, (int)Mathf.Sign( transform.localScale.x ), true, X, Y, false );
                     sound.PlaySoundEffectAt( soundHolder.alternateMeleeHitSound, 0.3f, transform.position, 1f, true, false, false, 0f );
                     EffectsController.CreateProjectilePopWhiteEffect( X + ( width + 4f ) * transform.localScale.x, Y + height + 4f );
                 }
@@ -1130,7 +1148,8 @@ namespace Furibrosa
         public override void Damage( int damage, DamageType damageType, float xI, float yI, int direction, MonoBehaviour damageSender, float hitX, float hitY )
         {
             // Check if we're holding a unit as a shield and facing the explosion
-            if ( ( damageType == DamageType.Explosion || damageType == DamageType.Fire || damageType == DamageType.Acid ) && grabbedUnit != null && direction != transform.localScale.x )
+            if ( ( damageType == DamageType.Explosion || damageType == DamageType.Fire || damageType == DamageType.Acid ) && grabbedUnit != null &&
+                 direction != transform.localScale.x )
             {
                 Unit previousUnit = grabbedUnit;
                 ReleaseUnit( false );
@@ -1161,7 +1180,7 @@ namespace Furibrosa
             currentWarRig = null;
         }
 
-        Vector3 DetermineWarRigSpawn()
+        private Vector3 DetermineWarRigSpawn()
         {
             // Facing right
             if ( transform.localScale.x > 0 )
@@ -1183,7 +1202,8 @@ namespace Furibrosa
                 // Only clear reference, don't destroy existing War Rigs
                 ClearCurrentWarRig();
                 currentWarRig = Instantiate<WarRig>( warRigPrefab, DetermineWarRigSpawn(), Quaternion.identity );
-                currentWarRig.SetTarget( this, X + transform.localScale.x * 10f, new Vector3( transform.localScale.x, currentWarRig.transform.localScale.y, currentWarRig.transform.localScale.z ), transform.localScale.x );
+                currentWarRig.SetTarget( this, X + transform.localScale.x * 10f,
+                    new Vector3( transform.localScale.x, currentWarRig.transform.localScale.y, currentWarRig.transform.localScale.z ), transform.localScale.x );
                 currentWarRig.gameObject.SetActive( true );
                 if ( special )
                 {

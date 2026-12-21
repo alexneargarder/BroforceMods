@@ -15,7 +15,7 @@ namespace RJBrocready
     public class RJBrocready : CustomHero
     {
         // Primary
-        Projectile[] projectiles;
+        private Projectile[] projectiles;
         public AudioSource flameSource;
         public AudioClip flameStart, flameLoop, flameBurst;
         protected float fireFlashCounter = 0f;
@@ -24,7 +24,7 @@ namespace RJBrocready
         protected const float originalFirerate = 0.2f;
 
         // Special
-        Dynamite dynamitePrefab;
+        private Dynamite dynamitePrefab;
         protected bool spawnedDynamite = false;
 
         // Melee
@@ -43,15 +43,16 @@ namespace RJBrocready
             HumanForm = 2,
             EnteringMonsterForm = 3,
             MonsterForm = 4,
-            Reforming = 5,
+            Reforming = 5
         }
+
         protected bool gibbed = false;
         protected bool canBecomeThing = true;
         protected bool theThing = false;
         public ThingState currentState = ThingState.Human;
         protected float fakeDeathTime = 0f;
         protected const float fakeDeathMaxTime = 1.25f;
-        Material thingMaterial, thingGunMaterial, thingSpecialIconMaterial, thingArmlessMaterial, thingAvatarMaterial, thingMonsterFormMaterial;
+        private Material thingMaterial, thingGunMaterial, thingSpecialIconMaterial, thingArmlessMaterial, thingAvatarMaterial, thingMonsterFormMaterial;
         protected float MonsterFormCounter = 0f;
         protected const float MaxMonsterFormTime = 3f;
         protected const float MaxMonsterFormTimeReduced = 0.2f;
@@ -83,8 +84,9 @@ namespace RJBrocready
         public AudioClip[] biteSound;
 
         // The Thing Special
-        SpriteSM tentacleWhipSprite;
-        LineRenderer tentacleLine;
+        private SpriteSM tentacleWhipSprite;
+        private LineRenderer tentacleLine;
+
         public enum TentacleState
         {
             Inactive = 0,
@@ -93,6 +95,7 @@ namespace RJBrocready
             Retracting = 3,
             ReadyToEat = 4
         }
+
         protected bool tentacleHitUnit = false;
         protected bool tentacleHitGround = false;
         protected Unit unitHit;
@@ -118,18 +121,29 @@ namespace RJBrocready
         protected const float AttackingMonsterFormSpeed = 50f;
         protected bool startAsTheThing = false;
         public static bool jsonLoaded = false;
-        [SaveableSetting]
-        public static List<bool> previouslyDiedInIronBro = new List<bool>() { false, false, false, false, false };
-        [SaveableSetting]
-        public static bool permanentlyBecomeThingInIronBro = true;
+        [SaveableSetting] public static List<bool> previouslyDiedInIronBro = new List<bool> { false, false, false, false, false };
+        [SaveableSetting] public static bool permanentlyBecomeThingInIronBro = true;
 
         #region General
         public override void PreloadAssets()
         {
-            CustomHero.PreloadSprites( DirectoryPath, new List<string> { "tentacle.png", "tentacleLine.png", "thingSprite.png", "thingGunSprite.png", "thingSpecial.png", "armlessSprite.png", "thingAvatar.png", "thingMonsterSprite.png" } );
-            CustomHero.PreloadSprites( ProjectilePath, new List<string> { "Dynamite.png" } );
-            CustomHero.PreloadSounds( SoundPath, new List<string>() { "dynamiteExplosion.wav", "flameStart.wav", "flameLoop.wav", "fireAxe1.wav", "fireAxe2.wav", "fireAxe3.wav", "axeHit1.wav", "axeHit2.wav", "axeHit3.wav" } );
-            CustomHero.PreloadSounds( Path.Combine( SoundPath, "ThingSounds" ), new List<string>() { "transform1.wav", "transform2.wav", "transform3.wav", "transformBack.wav", "whipStart1.wav", "whipStart2.wav", "whipStart3.wav", "KnifeStab2.wav", "tentacleHit1.wav", "tentacleHit2.wav", "tentacleHit3.wav", "tentacleHitTerrain1.wav", "tentacleHitTerrain2.wav", "whipHit11.wav", "whipHit12.wav", "whipHit13.wav", "whipHit21.wav", "whipHit22.wav", "whipHit23.wav", "whipMiss1.wav", "whipMiss2.wav", "whipMiss3.wav", "bite.wav", "bite2.wav", "bite3.wav", "tentacleImpale1.wav", "tentacleImpale2.wav", "tentacleImpale3.wav" } );
+            PreloadSprites( DirectoryPath, new List<string>
+            {
+                "tentacle.png", "tentacleLine.png", "thingSprite.png", "thingGunSprite.png", "thingSpecial.png", "armlessSprite.png", "thingAvatar.png",
+                "thingMonsterSprite.png"
+            } );
+            PreloadSprites( ProjectilePath, new List<string> { "Dynamite.png" } );
+            PreloadSounds( SoundPath, new List<string>
+            {
+                "dynamiteExplosion.wav", "flameStart.wav", "flameLoop.wav", "fireAxe1.wav", "fireAxe2.wav", "fireAxe3.wav", "axeHit1.wav", "axeHit2.wav", "axeHit3.wav"
+            } );
+            PreloadSounds( Path.Combine( SoundPath, "ThingSounds" ), new List<string>
+            {
+                "transform1.wav", "transform2.wav", "transform3.wav", "transformBack.wav", "whipStart1.wav", "whipStart2.wav", "whipStart3.wav", "KnifeStab2.wav",
+                "tentacleHit1.wav", "tentacleHit2.wav", "tentacleHit3.wav", "tentacleHitTerrain1.wav", "tentacleHitTerrain2.wav", "whipHit11.wav", "whipHit12.wav",
+                "whipHit13.wav", "whipHit21.wav", "whipHit22.wav", "whipHit23.wav", "whipMiss1.wav", "whipMiss2.wav", "whipMiss3.wav", "bite.wav", "bite2.wav", "bite3.wav",
+                "tentacleImpale1.wav", "tentacleImpale2.wav", "tentacleImpale3.wav"
+            } );
         }
 
         public override void HarmonyPatches( Harmony harmony )
@@ -142,7 +156,8 @@ namespace RJBrocready
         {
             base.RegisterCustomTriggers();
 
-            RocketLib.CustomTriggers.CustomTriggerManager.RegisterCustomTrigger( typeof( RJBrocreadyAction ), typeof( RJBrocreadyActionInfo ), "R.J. Brocready - Disable The Thing", "Custom Bros" );
+            RocketLib.CustomTriggers.CustomTriggerManager.RegisterCustomTrigger( typeof( RJBrocreadyAction ), typeof( RJBrocreadyActionInfo ), "R.J. Brocready - Disable The Thing",
+                "Custom Bros" );
         }
 
         protected override void Start()
@@ -152,7 +167,7 @@ namespace RJBrocready
 
             BaBroracus bro = HeroController.GetHeroPrefab( HeroType.BaBroracus ) as BaBroracus;
             projectiles = new Projectile[] { bro.projectile, bro.projectile2, bro.projectile3 };
-            this.flameBurst = bro.flameSoundEnd;
+            flameBurst = bro.flameSoundEnd;
 
             dynamitePrefab = CustomGrenade.CreatePrefab<Dynamite>();
 
@@ -160,7 +175,7 @@ namespace RJBrocready
             MeshRenderer renderer = tentacleWhipSprite.GetComponent<MeshRenderer>();
             renderer.material = ResourcesController.GetMaterial( DirectoryPath, "tentacle.png" );
             renderer.material.mainTexture.wrapMode = TextureWrapMode.Clamp;
-            tentacleWhipSprite.transform.parent = this.transform;
+            tentacleWhipSprite.transform.parent = transform;
             tentacleWhipSprite.lowerLeftPixel = new Vector2( 0, 16 );
             tentacleWhipSprite.pixelDimensions = new Vector2( 128, 16 );
             tentacleWhipSprite.plane = SpriteBase.SPRITE_PLANE.XY;
@@ -171,38 +186,38 @@ namespace RJBrocready
             tentacleWhipSprite.gameObject.SetActive( false );
 
             tentacleLine = new GameObject( "TentacleLine", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
-            tentacleLine.transform.parent = this.transform;
+            tentacleLine.transform.parent = transform;
             tentacleLine.material = ResourcesController.GetMaterial( DirectoryPath, "tentacleLine.png" );
             tentacleLine.material.mainTexture.wrapMode = TextureWrapMode.Repeat;
 
-            this.tentacleImpaler = new GameObject( "TentacleImpaler" ).transform;
+            tentacleImpaler = new GameObject( "TentacleImpaler" ).transform;
 
-            this.fragileGroundLayer = this.fragileLayer | this.groundLayer;
+            fragileGroundLayer = fragileLayer | groundLayer;
 
-            this.thingMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingSprite.png" );
-            this.thingGunMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingGunSprite.png" );
-            this.thingSpecialIconMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingSpecial.png" );
-            this.thingArmlessMaterial = ResourcesController.GetMaterial( DirectoryPath, "armlessSprite.png" );
-            this.thingAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingAvatar.png" );
-            this.thingMonsterFormMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingMonsterSprite.png" );
+            thingMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingSprite.png" );
+            thingGunMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingGunSprite.png" );
+            thingSpecialIconMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingSpecial.png" );
+            thingArmlessMaterial = ResourcesController.GetMaterial( DirectoryPath, "armlessSprite.png" );
+            thingAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingAvatar.png" );
+            thingMonsterFormMaterial = ResourcesController.GetMaterial( DirectoryPath, "thingMonsterSprite.png" );
 
-            this.flameSource = base.gameObject.AddComponent<AudioSource>();
-            this.flameSource.rolloffMode = AudioRolloffMode.Linear;
-            this.flameSource.maxDistance = 500f;
-            this.flameSource.spatialBlend = 1f;
-            this.flameSource.volume = 0.4f;
-            this.flameSource.playOnAwake = false;
-            this.flameSource.Stop();
+            flameSource = gameObject.AddComponent<AudioSource>();
+            flameSource.rolloffMode = AudioRolloffMode.Linear;
+            flameSource.maxDistance = 500f;
+            flameSource.spatialBlend = 1f;
+            flameSource.volume = 0.4f;
+            flameSource.playOnAwake = false;
+            flameSource.Stop();
 
-            if ( GameModeController.IsHardcoreMode && RJBrocready.permanentlyBecomeThingInIronBro )
+            if ( GameModeController.IsHardcoreMode && permanentlyBecomeThingInIronBro )
             {
                 startAsTheThing = previouslyDiedInIronBro[PlayerProgress.currentWorldMapSaveSlot];
             }
 
             if ( startAsTheThing )
             {
-                this.theThing = true;
-                this.BecomeTheThing();
+                theThing = true;
+                BecomeTheThing();
             }
         }
 
@@ -210,66 +225,66 @@ namespace RJBrocready
         {
             string thingSoundPath = Path.Combine( SoundPath, "ThingSounds" );
 
-            this.flameStart = ResourcesController.GetAudioClip( SoundPath, "flameStart.wav" );
-            this.flameLoop = ResourcesController.GetAudioClip( SoundPath, "flameLoop.wav" );
+            flameStart = ResourcesController.GetAudioClip( SoundPath, "flameStart.wav" );
+            flameLoop = ResourcesController.GetAudioClip( SoundPath, "flameLoop.wav" );
 
-            this.fireAxeSound = new AudioClip[3];
-            this.fireAxeSound[0] = ResourcesController.GetAudioClip( SoundPath, "fireAxe1.wav" );
-            this.fireAxeSound[1] = ResourcesController.GetAudioClip( SoundPath, "fireAxe2.wav" );
-            this.fireAxeSound[2] = ResourcesController.GetAudioClip( SoundPath, "fireAxe3.wav" );
+            fireAxeSound = new AudioClip[3];
+            fireAxeSound[0] = ResourcesController.GetAudioClip( SoundPath, "fireAxe1.wav" );
+            fireAxeSound[1] = ResourcesController.GetAudioClip( SoundPath, "fireAxe2.wav" );
+            fireAxeSound[2] = ResourcesController.GetAudioClip( SoundPath, "fireAxe3.wav" );
 
-            this.axeHitSound = new AudioClip[3];
-            this.axeHitSound[0] = ResourcesController.GetAudioClip( SoundPath, "axeHit1.wav" );
-            this.axeHitSound[1] = ResourcesController.GetAudioClip( SoundPath, "axeHit2.wav" );
-            this.axeHitSound[2] = ResourcesController.GetAudioClip( SoundPath, "axeHit3.wav" );
+            axeHitSound = new AudioClip[3];
+            axeHitSound[0] = ResourcesController.GetAudioClip( SoundPath, "axeHit1.wav" );
+            axeHitSound[1] = ResourcesController.GetAudioClip( SoundPath, "axeHit2.wav" );
+            axeHitSound[2] = ResourcesController.GetAudioClip( SoundPath, "axeHit3.wav" );
 
-            this.thingTransformSounds = new AudioClip[3];
-            this.thingTransformSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "transform1.wav" );
-            this.thingTransformSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "transform2.wav" );
-            this.thingTransformSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "transform3.wav" );
+            thingTransformSounds = new AudioClip[3];
+            thingTransformSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "transform1.wav" );
+            thingTransformSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "transform2.wav" );
+            thingTransformSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "transform3.wav" );
 
-            this.reformSound = ResourcesController.GetAudioClip( thingSoundPath, "transformBack.wav" );
+            reformSound = ResourcesController.GetAudioClip( thingSoundPath, "transformBack.wav" );
 
-            this.whipStartSounds = new AudioClip[3];
-            this.whipStartSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart1.wav" );
-            this.whipStartSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart2.wav" );
-            this.whipStartSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart3.wav" );
+            whipStartSounds = new AudioClip[3];
+            whipStartSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart1.wav" );
+            whipStartSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart2.wav" );
+            whipStartSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipStart3.wav" );
 
-            this.whipStartSound = ResourcesController.GetAudioClip( thingSoundPath, "KnifeStab2.wav" );
+            whipStartSound = ResourcesController.GetAudioClip( thingSoundPath, "KnifeStab2.wav" );
 
-            this.tentacleHitSounds = new AudioClip[3];
-            this.tentacleHitSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit1.wav" );
-            this.tentacleHitSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit2.wav" );
-            this.tentacleHitSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit3.wav" );
+            tentacleHitSounds = new AudioClip[3];
+            tentacleHitSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit1.wav" );
+            tentacleHitSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit2.wav" );
+            tentacleHitSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHit3.wav" );
 
-            this.tentacleHitTerrainSounds = new AudioClip[2];
-            this.tentacleHitTerrainSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHitTerrain1.wav" );
-            this.tentacleHitTerrainSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHitTerrain2.wav" );
+            tentacleHitTerrainSounds = new AudioClip[2];
+            tentacleHitTerrainSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHitTerrain1.wav" );
+            tentacleHitTerrainSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleHitTerrain2.wav" );
 
-            this.whipHitSounds = new AudioClip[3];
-            this.whipHitSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit11.wav" );
-            this.whipHitSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit12.wav" );
-            this.whipHitSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit13.wav" );
+            whipHitSounds = new AudioClip[3];
+            whipHitSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit11.wav" );
+            whipHitSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit12.wav" );
+            whipHitSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit13.wav" );
 
-            this.whipHitSounds2 = new AudioClip[3];
-            this.whipHitSounds2[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit21.wav" );
-            this.whipHitSounds2[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit22.wav" );
-            this.whipHitSounds2[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit23.wav" );
+            whipHitSounds2 = new AudioClip[3];
+            whipHitSounds2[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit21.wav" );
+            whipHitSounds2[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit22.wav" );
+            whipHitSounds2[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipHit23.wav" );
 
-            this.whipMissSounds = new AudioClip[3];
-            this.whipMissSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss1.wav" );
-            this.whipMissSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss2.wav" );
-            this.whipMissSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss3.wav" );
+            whipMissSounds = new AudioClip[3];
+            whipMissSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss1.wav" );
+            whipMissSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss2.wav" );
+            whipMissSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "whipMiss3.wav" );
 
-            this.biteSound = new AudioClip[3];
-            this.biteSound[0] = ResourcesController.GetAudioClip( thingSoundPath, "bite.wav" );
-            this.biteSound[1] = ResourcesController.GetAudioClip( thingSoundPath, "bite2.wav" );
-            this.biteSound[2] = ResourcesController.GetAudioClip( thingSoundPath, "bite3.wav" );
+            biteSound = new AudioClip[3];
+            biteSound[0] = ResourcesController.GetAudioClip( thingSoundPath, "bite.wav" );
+            biteSound[1] = ResourcesController.GetAudioClip( thingSoundPath, "bite2.wav" );
+            biteSound[2] = ResourcesController.GetAudioClip( thingSoundPath, "bite3.wav" );
 
-            this.tentacleImpaleSounds = new AudioClip[3];
-            this.tentacleImpaleSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale1.wav" );
-            this.tentacleImpaleSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale2.wav" );
-            this.tentacleImpaleSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale3.wav" );
+            tentacleImpaleSounds = new AudioClip[3];
+            tentacleImpaleSounds[0] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale1.wav" );
+            tentacleImpaleSounds[1] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale2.wav" );
+            tentacleImpaleSounds[2] = ResourcesController.GetAudioClip( thingSoundPath, "tentacleImpale3.wav" );
         }
 
         public override int GetVariant()
@@ -286,96 +301,99 @@ namespace RJBrocready
             }
             else
             {
-                this.SetDeltaTime();
-                this.RunMovement();
-                this.counter += this.t;
-                if ( this.counter > this.frameRate )
+                SetDeltaTime();
+                RunMovement();
+                counter += t;
+                if ( counter > frameRate )
                 {
-                    this.counter -= this.frameRate;
-                    this.IncreaseFrame();
-                    this.AnimateFakeDeath();
+                    counter -= frameRate;
+                    IncreaseFrame();
+                    AnimateFakeDeath();
                 }
 
-                if ( this.fakeDeathTime < fakeDeathMaxTime )
+                if ( fakeDeathTime < fakeDeathMaxTime )
                 {
-                    this.fakeDeathTime += this.t;
-                    if ( this.fakeDeathTime >= fakeDeathMaxTime )
+                    fakeDeathTime += t;
+                    if ( fakeDeathTime >= fakeDeathMaxTime )
                     {
-                        base.frame = 0;
+                        frame = 0;
                     }
                 }
                 else
                 {
-                    this.scareDelay -= this.t;
-                    if ( this.scareDelay <= 0f && base.frame > 4 )
+                    scareDelay -= t;
+                    if ( scareDelay <= 0f && frame > 4 )
                     {
-                        this.scareDelay = 0.0667f;
-                        Map.PanicUnits( base.X, base.Y, 100f, 6f, 2f, true, false );
+                        scareDelay = 0.0667f;
+                        Map.PanicUnits( X, Y, 100f, 6f, 2f, true, false );
                     }
                 }
-                this.CheckFacingDirection();
+                CheckFacingDirection();
             }
 
-            if ( this.acceptedDeath ) return;
+            if ( acceptedDeath )
+            {
+                return;
+            }
 
             // Stop flamethrower when getting on helicopter
-            if ( this.isOnHelicopter )
+            if ( isOnHelicopter )
             {
-                this.flameSource.enabled = false;
-                this.tentacleLine.enabled = false;
-                this.tentacleWhipSprite.gameObject.SetActive( false );
+                flameSource.enabled = false;
+                tentacleLine.enabled = false;
+                tentacleWhipSprite.gameObject.SetActive( false );
                 // Release unit if one is impaled
-                if ( this.unitHit != null )
+                if ( unitHit != null )
                 {
-                    this.unitHit.Unimpale( 3, DamageType.Blade, 0f, 0f, this );
+                    unitHit.Unimpale( 3, DamageType.Blade, 0f, 0f, this );
                     if ( unitHit is Mook )
                     {
                         unitHit.useImpaledFrames = false;
                     }
-                    this.unitHit = null;
-                    this.tentacleHitUnit = false;
+                    unitHit = null;
+                    tentacleHitUnit = false;
                 }
             }
 
             // Count down thing timer
-            if ( this.MonsterFormCounter > 0f )
+            if ( MonsterFormCounter > 0f )
             {
-                if ( this.down && this.ducking )
+                if ( down && ducking )
                 {
-                    this.MonsterFormCounter = Mathf.Min( this.MonsterFormCounter, MaxMonsterFormTimeReduced );
+                    MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
                 }
-                this.MonsterFormCounter -= this.t;
-                if ( this.MonsterFormCounter <= 0f )
+                MonsterFormCounter -= t;
+                if ( MonsterFormCounter <= 0f )
                 {
-                    this.currentState = ThingState.Reforming;
-                    this.gunFrame = 0;
-                    base.GetComponent<Renderer>().material = this.thingArmlessMaterial;
-                    this.sprite.pixelDimensions = new Vector2( 32f, 32f );
-                    this.sprite.SetSize( 32, 32 );
-                    this.sprite.RecalcTexture();
-                    this.spritePixelHeight = 32;
-                    this.spritePixelWidth = 32;
-                    this.SpriteOffsetX = 0f;
-                    this.SpriteOffsetY = 0f;
-                    this.sprite.SetLowerLeftPixel( 0f, 32f );
-                    this.ActivateGun();
-                    this.gunSprite.SetLowerLeftPixel( ( this.gunFrame + 12 ) * 64f, 64f );
-                    this.ChangeFrame();
-                    Sound.GetInstance().PlaySoundEffectAt( this.reformSound, 1f, base.transform.position, 1f, true, false, false, 0f );
+                    currentState = ThingState.Reforming;
+                    gunFrame = 0;
+                    GetComponent<Renderer>().material = thingArmlessMaterial;
+                    sprite.pixelDimensions = new Vector2( 32f, 32f );
+                    sprite.SetSize( 32, 32 );
+                    sprite.RecalcTexture();
+                    spritePixelHeight = 32;
+                    spritePixelWidth = 32;
+                    SpriteOffsetX = 0f;
+                    SpriteOffsetY = 0f;
+                    sprite.SetLowerLeftPixel( 0f, 32f );
+                    ActivateGun();
+                    gunSprite.SetLowerLeftPixel( ( gunFrame + 12 ) * 64f, 64f );
+                    ChangeFrame();
+                    Sound.GetInstance().PlaySoundEffectAt( reformSound, 1f, transform.position, 1f, true, false, false, 0f );
                 }
             }
 
             // Update thing's special tentacle
-            if ( this.usingSpecial && this.currentTentacleState > TentacleState.Inactive )
+            if ( usingSpecial && currentTentacleState > TentacleState.Inactive )
             {
-                this.UpdateTentacle();
+                UpdateTentacle();
             }
 
         }
 
         public override void UIOptions()
         {
-            RJBrocready.permanentlyBecomeThingInIronBro = GUILayout.Toggle( RJBrocready.permanentlyBecomeThingInIronBro, "Carry over death between levels in IronBro" );
+            permanentlyBecomeThingInIronBro = GUILayout.Toggle( permanentlyBecomeThingInIronBro, "Carry over death between levels in IronBro" );
         }
         #endregion
 
@@ -385,17 +403,17 @@ namespace RJBrocready
             if ( !theThing )
             {
                 base.StartFiring();
-                this.flameSource.loop = false;
-                this.flameSource.clip = flameStart;
-                this.flameSource.Play();
-                this.fireFlashCounter = 0f;
-                this.burstCooldown = UnityEngine.Random.Range( 1f, 2f );
-                this.burstCount = 0;
-                this.fireRate = originalFirerate;
+                flameSource.loop = false;
+                flameSource.clip = flameStart;
+                flameSource.Play();
+                fireFlashCounter = 0f;
+                burstCooldown = UnityEngine.Random.Range( 1f, 2f );
+                burstCount = 0;
+                fireRate = originalFirerate;
             }
             else
             {
-                this.ThingStartFiring();
+                ThingStartFiring();
             }
         }
 
@@ -404,87 +422,89 @@ namespace RJBrocready
             if ( !theThing )
             {
                 base.StopFiring();
-                this.flameSource.Stop();
+                flameSource.Stop();
             }
             else
             {
-                this.ThingStopFiring();
+                ThingStopFiring();
             }
         }
 
         protected override void RunFiring()
         {
-            if ( this.health <= 0 )
+            if ( health <= 0 )
             {
                 return;
             }
             if ( !theThing )
             {
-                this.fireDelay -= this.t;
-                if ( this.fire )
+                fireDelay -= t;
+                if ( fire )
                 {
-                    this.StopRolling();
+                    StopRolling();
                 }
-                if ( this.fire && this.fireDelay <= 0f )
+                if ( fire && fireDelay <= 0f )
                 {
-                    this.fireCounter += this.t;
-                    this.fireFlashCounter += this.t;
-                    if ( this.fireCounter >= this.fireRate )
+                    fireCounter += t;
+                    fireFlashCounter += t;
+                    if ( fireCounter >= fireRate )
                     {
-                        this.fireCounter -= this.fireRate;
-                        this.UseFire();
-                        this.SetGestureAnimation( GestureElement.Gestures.None );
+                        fireCounter -= fireRate;
+                        UseFire();
+                        SetGestureAnimation( GestureElement.Gestures.None );
                     }
-                    if ( this.fireFlashCounter >= 0.1f )
+                    if ( fireFlashCounter >= 0.1f )
                     {
-                        this.fireFlashCounter -= 0.1f;
-                        EffectsController.CreateMuzzleFlashEffect( base.X + base.transform.localScale.x * 11f, base.Y + 10f, -25f, ( base.transform.localScale.x * 60f + this.xI ) * 0.01f, ( UnityEngine.Random.value * 60f - 30f ) * 0.01f, base.transform );
-                        this.FireFlashAvatar();
+                        fireFlashCounter -= 0.1f;
+                        EffectsController.CreateMuzzleFlashEffect( X + transform.localScale.x * 11f, Y + 10f, -25f, ( transform.localScale.x * 60f + xI ) * 0.01f,
+                            ( UnityEngine.Random.value * 60f - 30f ) * 0.01f, transform );
+                        FireFlashAvatar();
                     }
                 }
 
-                this.fireDelay -= this.t;
-                if ( this.fire )
+                fireDelay -= t;
+                if ( fire )
                 {
                     // Start flame loop
-                    if ( !this.flameSource.loop && ( this.flameSource.clip.length - this.flameSource.time ) <= 0.02f )
+                    if ( !flameSource.loop && flameSource.clip.length - flameSource.time <= 0.02f )
                     {
-                        this.flameSource.clip = flameLoop;
-                        this.flameSource.loop = true;
-                        this.flameSource.Play();
+                        flameSource.clip = flameLoop;
+                        flameSource.loop = true;
+                        flameSource.Play();
                     }
-                    if ( this.fireDelay <= 0f )
+                    if ( fireDelay <= 0f )
                     {
-                        this.fireCounter += this.t;
-                        this.fireFlashCounter += this.t;
+                        fireCounter += t;
+                        fireFlashCounter += t;
                         if ( burstCooldown > 0 )
                         {
-                            this.burstCooldown -= this.t;
+                            burstCooldown -= t;
                             if ( burstCooldown < 0 )
                             {
-                                this.fireRate = 0.1f;
-                                this.burstCount = UnityEngine.Random.Range( 12, 20 );
-                                this.sound.PlaySoundEffectAt( this.flameBurst, 0.5f, base.transform.position, 1f, true, false, false, 0f );
+                                fireRate = 0.1f;
+                                burstCount = UnityEngine.Random.Range( 12, 20 );
+                                sound.PlaySoundEffectAt( flameBurst, 0.5f, transform.position, 1f, true, false, false, 0f );
                             }
                         }
 
-                        if ( this.fireCounter >= this.fireRate )
+                        if ( fireCounter >= fireRate )
                         {
-                            this.fireCounter -= this.fireRate;
-                            this.UseFire();
+                            fireCounter -= fireRate;
+                            UseFire();
                         }
-                        if ( this.fireFlashCounter >= 0.1f )
+                        if ( fireFlashCounter >= 0.1f )
                         {
-                            this.fireFlashCounter -= 0.1f;
-                            EffectsController.CreateMuzzleFlashEffect( base.X + base.transform.localScale.x * 11f, base.Y + 10f, -25f, ( base.transform.localScale.x * 60f + this.xI ) * 0.01f, ( UnityEngine.Random.value * 60f - 30f ) * 0.01f, base.transform );
-                            this.FireFlashAvatar();
+                            fireFlashCounter -= 0.1f;
+                            EffectsController.CreateMuzzleFlashEffect( X + transform.localScale.x * 11f, Y + 10f, -25f, ( transform.localScale.x * 60f + xI ) * 0.01f,
+                                ( UnityEngine.Random.value * 60f - 30f ) * 0.01f, transform );
+                            FireFlashAvatar();
                         }
                     }
                 }
             }
             else
             {
-                this.ThingRunFiring();
+                ThingRunFiring();
             }
         }
 
@@ -492,60 +512,60 @@ namespace RJBrocready
         {
             if ( !theThing )
             {
-                if ( this.burstCooldown <= 0f )
+                if ( burstCooldown <= 0f )
                 {
-                    this.FireWeapon( base.X + base.transform.localScale.x * 11f, base.Y + 10f, base.transform.localScale.x * 180f + this.xI, UnityEngine.Random.value * 30 - 15f );
-                    this.FireWeapon( base.X + base.transform.localScale.x * 11f, base.Y + 11f, base.transform.localScale.x * 210f + this.xI, UnityEngine.Random.value * 40f - 20f );
-                    --this.burstCount;
-                    if ( this.burstCount <= 0 )
+                    FireWeapon( X + transform.localScale.x * 11f, Y + 10f, transform.localScale.x * 180f + xI, UnityEngine.Random.value * 30 - 15f );
+                    FireWeapon( X + transform.localScale.x * 11f, Y + 11f, transform.localScale.x * 210f + xI, UnityEngine.Random.value * 40f - 20f );
+                    --burstCount;
+                    if ( burstCount <= 0 )
                     {
-                        this.fireRate = originalFirerate;
-                        this.burstCooldown = UnityEngine.Random.Range( 0.5f, 2f );
+                        fireRate = originalFirerate;
+                        burstCooldown = UnityEngine.Random.Range( 0.5f, 2f );
                     }
                 }
                 else
                 {
-                    this.FireWeapon( base.X + base.transform.localScale.x * 11f, base.Y + 10f, base.transform.localScale.x * 30f + this.xI, UnityEngine.Random.value * 20f - 15f );
-                    this.FireWeapon( base.X + base.transform.localScale.x * 11f, base.Y + 11f, base.transform.localScale.x * 40f + this.xI, UnityEngine.Random.value * 30f - 20f );
+                    FireWeapon( X + transform.localScale.x * 11f, Y + 10f, transform.localScale.x * 30f + xI, UnityEngine.Random.value * 20f - 15f );
+                    FireWeapon( X + transform.localScale.x * 11f, Y + 11f, transform.localScale.x * 40f + xI, UnityEngine.Random.value * 30f - 20f );
                 }
-                Map.DisturbWildLife( base.X, base.Y, 60f, base.playerNum );
+                Map.DisturbWildLife( X, Y, 60f, playerNum );
             }
             else
             {
-                this.ThingUseFire();
+                ThingUseFire();
             }
         }
 
         protected override void FireWeapon( float x, float y, float xSpeed, float ySpeed )
         {
-            this.gunFrame = 3;
-            this.SetGunSprite( this.gunFrame, 0 );
-            ProjectileController.SpawnProjectileLocally( this.projectiles[UnityEngine.Random.Range( 0, 3 )], this, x, y, xSpeed, ySpeed, base.playerNum );
+            gunFrame = 3;
+            SetGunSprite( gunFrame, 0 );
+            ProjectileController.SpawnProjectileLocally( projectiles[UnityEngine.Random.Range( 0, 3 )], this, x, y, xSpeed, ySpeed, playerNum );
         }
 
         protected override void RunGun()
         {
             if ( !theThing )
             {
-                if ( this.fire )
+                if ( fire )
                 {
-                    this.gunFrame = 3;
-                    this.SetGunSprite( this.gunFrame, 0 );
+                    gunFrame = 3;
+                    SetGunSprite( gunFrame, 0 );
                 }
-                else if ( this.gunFrame > 0 )
+                else if ( gunFrame > 0 )
                 {
-                    this.gunCounter += this.t;
-                    if ( this.gunCounter > 0.05f )
+                    gunCounter += t;
+                    if ( gunCounter > 0.05f )
                     {
-                        this.gunCounter -= 0.05f;
-                        this.gunFrame--;
-                        this.SetGunSprite( this.gunFrame, 0 );
+                        gunCounter -= 0.05f;
+                        gunFrame--;
+                        SetGunSprite( gunFrame, 0 );
                     }
                 }
             }
             else
             {
-                this.ThingRunGun();
+                ThingRunGun();
             }
         }
 
@@ -558,25 +578,25 @@ namespace RJBrocready
             else
             {
                 // Mess with gunsprite in Monster form
-                if ( this.currentState != ThingState.HumanForm )
+                if ( currentState != ThingState.HumanForm )
                 {
                     return;
                 }
-                if ( base.actionState == ActionState.Hanging )
+                if ( actionState == ActionState.Hanging )
                 {
-                    this.gunSprite.SetLowerLeftPixel( 64f, 128f );
+                    gunSprite.SetLowerLeftPixel( 64f, 128f );
                 }
-                else if ( base.actionState == ActionState.ClimbingLadder && this.hangingOneArmed )
+                else if ( actionState == ActionState.ClimbingLadder && hangingOneArmed )
                 {
-                    this.gunSprite.SetLowerLeftPixel( 64f, 128f );
+                    gunSprite.SetLowerLeftPixel( 64f, 128f );
                 }
-                else if ( this.attachedToZipline != null && base.actionState == ActionState.Jumping )
+                else if ( attachedToZipline != null && actionState == ActionState.Jumping )
                 {
-                    this.gunSprite.SetLowerLeftPixel( 64f, 128f );
+                    gunSprite.SetLowerLeftPixel( 64f, 128f );
                 }
                 else
                 {
-                    this.gunSprite.SetLowerLeftPixel( (float)( 64f * spriteFrame ), 128 );
+                    gunSprite.SetLowerLeftPixel( (float)( 64f * spriteFrame ), 128 );
                 }
             }
         }
@@ -585,40 +605,42 @@ namespace RJBrocready
         #region Special
         protected override void PressSpecial()
         {
-            if ( !this.theThing )
+            if ( !theThing )
             {
-                this.spawnedDynamite = false;
+                spawnedDynamite = false;
                 base.PressSpecial();
             }
             else
             {
-                this.ThingPressSpecial();
+                ThingPressSpecial();
             }
         }
 
         protected override void UseSpecial()
         {
-            if ( this.SpecialAmmo > 0 )
+            if ( SpecialAmmo > 0 )
             {
                 if ( !theThing )
                 {
-                    if ( !this.spawnedDynamite )
+                    if ( !spawnedDynamite )
                     {
-                        if ( this.down && this.IsOnGround() && this.ducking )
+                        if ( down && IsOnGround() && ducking )
                         {
-                            this.dynamitePrefab.SpawnGrenadeLocally( this, base.X + Mathf.Sign( base.transform.localScale.x ) * 6f, base.Y + 10f, 0.001f, 0.011f, Mathf.Sign( base.transform.localScale.x ) * 30f, 70f, base.playerNum, 0 );
+                            dynamitePrefab.SpawnGrenadeLocally( this, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 10f, 0.001f, 0.011f,
+                                Mathf.Sign( transform.localScale.x ) * 30f, 70f, playerNum, 0 );
                         }
                         else
                         {
-                            this.dynamitePrefab.SpawnGrenadeLocally( this, base.X + Mathf.Sign( base.transform.localScale.x ) * 6f, base.Y + 10f, 0.001f, 0.011f, Mathf.Sign( base.transform.localScale.x ) * 300f, 250f, base.playerNum, 0 );
+                            dynamitePrefab.SpawnGrenadeLocally( this, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 10f, 0.001f, 0.011f,
+                                Mathf.Sign( transform.localScale.x ) * 300f, 250f, playerNum, 0 );
                         }
-                        --this.SpecialAmmo;
-                        this.spawnedDynamite = true;
+                        --SpecialAmmo;
+                        spawnedDynamite = true;
                     }
                 }
                 else
                 {
-                    this.ThingUseSpecial();
+                    ThingUseSpecial();
                 }
             }
             else
@@ -629,13 +651,13 @@ namespace RJBrocready
 
         protected override void AnimateSpecial()
         {
-            if ( !this.theThing )
+            if ( !theThing )
             {
                 base.AnimateSpecial();
             }
             else
             {
-                this.ThingAnimateSpecial();
+                ThingAnimateSpecial();
             }
         }
 
@@ -644,19 +666,19 @@ namespace RJBrocready
             // Override knock function to allow greater knockback from dynamite
             if ( damageType == DamageType.SelfEsteem )
             {
-                this.impaledBy = null;
-                this.impaledByTransform = null;
-                if ( this.frozenTime > 0f )
+                impaledBy = null;
+                impaledByTransform = null;
+                if ( frozenTime > 0f )
                 {
                     return;
                 }
                 this.xI = Mathf.Clamp( this.xI + xI / 2f, -1200f, 1200f );
-                this.xIBlast = Mathf.Clamp( this.xIBlast + xI / 2f, -1200f, 1200f );
+                xIBlast = Mathf.Clamp( xIBlast + xI / 2f, -1200f, 1200f );
                 this.yI = this.yI + yI;
-                if ( this.IsParachuteActive && yI > 0f )
+                if ( IsParachuteActive && yI > 0f )
                 {
-                    this.IsParachuteActive = false;
-                    this.Tumble();
+                    IsParachuteActive = false;
+                    Tumble();
                 }
             }
             else
@@ -670,76 +692,78 @@ namespace RJBrocready
         protected void MeleeAttack( bool shouldTryHitTerrain, bool playMissSound )
         {
             bool flag;
-            Map.DamageDoodads( 3, DamageType.Fire, base.X + (float)( base.Direction * 4 ), base.Y, 0f, 0f, 8f, base.playerNum, out flag, null );
-            this.KickDoors( 24f );
+            Map.DamageDoodads( 3, DamageType.Fire, X + (float)( Direction * 4 ), Y, 0f, 0f, 8f, playerNum, out flag, null );
+            KickDoors( 24f );
             Unit hitUnit;
-            if ( hitUnit = Map.HitClosestUnit( this, base.playerNum, 2, DamageType.Blade, 12f, 24f, base.X + base.transform.localScale.x * 8f, base.Y + 8f, base.transform.localScale.x * 100f, 100f, true, true, base.IsMine, false, true ) )
+            if ( hitUnit = Map.HitClosestUnit( this, playerNum, 2, DamageType.Blade, 12f, 24f, X + transform.localScale.x * 8f, Y + 8f, transform.localScale.x * 100f, 100f, true,
+                    true, IsMine, false, true ) )
             {
                 if ( hitUnit.health > 30 )
                 {
-                    hitUnit.Damage( 7, DamageType.Fire, base.transform.localScale.x * 100f, 100f, (int)base.transform.localScale.x, this, base.X + base.transform.localScale.x * 8f, base.Y + 8f );
+                    hitUnit.Damage( 7, DamageType.Fire, transform.localScale.x * 100f, 100f, (int)transform.localScale.x, this, X + transform.localScale.x * 8f, Y + 8f );
                 }
                 else
                 {
-                    hitUnit.Damage( 5, DamageType.Fire, base.transform.localScale.x * 100f, 100f, (int)base.transform.localScale.x, this, base.X + base.transform.localScale.x * 8f, base.Y + 8f );
+                    hitUnit.Damage( 5, DamageType.Fire, transform.localScale.x * 100f, 100f, (int)transform.localScale.x, this, X + transform.localScale.x * 8f, Y + 8f );
                 }
                 // Don't play hit sound multiple times
-                if ( !this.meleeHasHit )
+                if ( !meleeHasHit )
                 {
                     // Play default knife sound if we hit a metal enemy
                     if ( hitUnit.gameObject.CompareTag( "Metal" ) )
                     {
-                        this.sound.PlaySoundEffectAt( this.soundHolder.meleeHitTerrainSound, 0.5f, base.transform.position, 1f, true, false, false, 0f );
+                        sound.PlaySoundEffectAt( soundHolder.meleeHitTerrainSound, 0.5f, transform.position, 1f, true, false, false, 0f );
                     }
                     else
                     {
-                        this.sound.PlaySoundEffectAt( this.axeHitSound, 0.8f, base.transform.position, 1f, true, false, false, 0f );
+                        sound.PlaySoundEffectAt( axeHitSound, 0.8f, transform.position, 1f, true, false, false, 0f );
                     }
                 }
-                this.meleeHasHit = true;
+                meleeHasHit = true;
             }
             else if ( playMissSound )
             {
             }
-            this.meleeChosenUnit = null;
-            if ( shouldTryHitTerrain && this.TryMeleeTerrain( 0, 20 ) )
+            meleeChosenUnit = null;
+            if ( shouldTryHitTerrain && TryMeleeTerrain( 0, 20 ) )
             {
-                this.meleeHasHit = true;
+                meleeHasHit = true;
             }
-            this.TriggerBroMeleeEvent();
+            TriggerBroMeleeEvent();
         }
 
         protected override bool TryMeleeTerrain( int offset = 0, int meleeDamage = 2 )
         {
-            if ( !Physics.Raycast( new Vector3( base.X - base.transform.localScale.x * 4f, base.Y + 4f, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, (float)( 22 + offset ), this.groundLayer )
-                && !Physics.Raycast( new Vector3( base.X - base.transform.localScale.x * 4f, base.Y + 12f, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, (float)( 22 + offset ), this.groundLayer ) )
+            if ( !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 4f, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit,
+                    (float)( 22 + offset ), groundLayer ) && !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 12f, 0f ),
+                    new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit, (float)( 22 + offset ), groundLayer ) )
             {
                 return false;
             }
-            Cage component = this.raycastHit.collider.GetComponent<Cage>();
-            if ( component == null && this.raycastHit.collider.transform.parent != null )
+            Cage component = raycastHit.collider.GetComponent<Cage>();
+            if ( component == null && raycastHit.collider.transform.parent != null )
             {
-                component = this.raycastHit.collider.transform.parent.GetComponent<Cage>();
+                component = raycastHit.collider.transform.parent.GetComponent<Cage>();
             }
             if ( component != null )
             {
-                MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, component.health, DamageType.Melee, 0f, 40f, this.raycastHit.point.x, this.raycastHit.point.y );
+                MapController.Damage_Networked( this, raycastHit.collider.gameObject, component.health, DamageType.Melee, 0f, 40f, raycastHit.point.x, raycastHit.point.y );
                 return true;
             }
-            if ( this.raycastHit.collider.GetComponent<Block>() != null )
+            if ( raycastHit.collider.GetComponent<Block>() != null )
             {
                 meleeDamage *= 4;
             }
             // Hit non block entity so don't continue dealing damage
             else
             {
-                this.meleeHasHitTerrain = true;
+                meleeHasHitTerrain = true;
             }
-            MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, meleeDamage, DamageType.Melee, 0f, 40f, this.raycastHit.point.x, this.raycastHit.point.y );
-            if ( !this.meleeHasHit )
+            MapController.Damage_Networked( this, raycastHit.collider.gameObject, meleeDamage, DamageType.Melee, 0f, 40f, raycastHit.point.x, raycastHit.point.y );
+            if ( !meleeHasHit )
             {
-                this.sound.PlaySoundEffectAt( this.soundHolder.meleeHitTerrainSound, 0.3f, base.transform.position, 1f, true, false, false, 0f );
-                EffectsController.CreateProjectilePopWhiteEffect( base.X + this.width * base.transform.localScale.x, base.Y + this.height + 4f );
+                sound.PlaySoundEffectAt( soundHolder.meleeHitTerrainSound, 0.3f, transform.position, 1f, true, false, false, 0f );
+                EffectsController.CreateProjectilePopWhiteEffect( X + width * transform.localScale.x, Y + height + 4f );
             }
             return true;
         }
@@ -747,80 +771,80 @@ namespace RJBrocready
         protected override void StartMelee()
         {
             // Make it so we use the knife melee when touching walls so we don't fall off and have no way to get through
-            if ( !this.doingMelee && this.theThing && ( this.wallDrag || this.currentlyAnticipatingWallClimb ) )
+            if ( !doingMelee && theThing && ( wallDrag || currentlyAnticipatingWallClimb ) )
             {
-                this.meleeType = MeleeType.Knife;
+                meleeType = MeleeType.Knife;
             }
-            else if ( this.doingMelee )
+            else if ( doingMelee )
             {
-                this.meleeType = currentMeleeType;
+                meleeType = currentMeleeType;
             }
             base.StartMelee();
-            this.meleeType = MeleeType.Custom;
+            meleeType = MeleeType.Custom;
         }
 
         // Sets up melee attack
         protected override void StartCustomMelee()
         {
-            if ( this.IsInseminated() || this.HasFaceHugger() )
+            if ( IsInseminated() || HasFaceHugger() )
             {
                 return;
             }
-            if ( this.CanStartNewMelee() )
+            if ( CanStartNewMelee() )
             {
-                base.frame = 1;
-                base.counter = -0.05f;
-                this.AnimateMelee();
-                this.throwingMook = ( this.nearbyMook != null && this.nearbyMook.CanBeThrown() );
-                this.playedAxeSound = false;
-                this.meleeBufferedPress = false;
+                frame = 1;
+                counter = -0.05f;
+                AnimateMelee();
+                throwingMook = nearbyMook != null && nearbyMook.CanBeThrown();
+                playedAxeSound = false;
+                meleeBufferedPress = false;
             }
-            else if ( this.CanStartMeleeFollowUp() )
+            else if ( CanStartMeleeFollowUp() )
             {
-                this.meleeBufferedPress = true;
+                meleeBufferedPress = true;
             }
-            this.StartMeleeCommon();
+            StartMeleeCommon();
         }
 
         protected override void SetMeleeType()
         {
             base.SetMeleeType();
             // Set dashing melee to true if we're jumping and dashing so that we can transition to dashing on landing
-            if ( this.jumpingMelee && ( this.right || this.left ) )
+            if ( jumpingMelee && ( right || left ) )
             {
-                this.dashingMelee = true;
+                dashingMelee = true;
             }
         }
 
         protected override void StartMeleeCommon()
         {
-            if ( !this.meleeFollowUp && this.CanStartNewMelee() )
+            if ( !meleeFollowUp && CanStartNewMelee() )
             {
-                if ( this.theThing )
+                if ( theThing )
                 {
-                    base.frame = 0;
-                    base.counter = -0.05f;
-                    this.ResetMeleeValues();
-                    this.lerpToMeleeTargetPos = 0f;
-                    this.doingMelee = true;
-                    this.showHighFiveAfterMeleeTimer = 0f;
-                    this.SetMeleeType();
-                    this.meleeStartPos = base.transform.position;
+                    frame = 0;
+                    counter = -0.05f;
+                    ResetMeleeValues();
+                    lerpToMeleeTargetPos = 0f;
+                    doingMelee = true;
+                    showHighFiveAfterMeleeTimer = 0f;
+                    SetMeleeType();
+                    meleeStartPos = transform.position;
                     ThingStartMelee();
-                    this.AnimateMelee();
+                    AnimateMelee();
                 }
                 else
                 {
-                    base.frame = 0;
-                    base.counter = -0.05f;
-                    this.ResetMeleeValues();
-                    this.lerpToMeleeTargetPos = 0f;
-                    this.doingMelee = true;
-                    this.showHighFiveAfterMeleeTimer = 0f;
-                    this.DeactivateGun();
-                    this.SetMeleeType();
-                    this.meleeStartPos = base.transform.position;
-                    this.AnimateMelee();
+                    frame = 0;
+                    counter = -0.05f;
+                    ResetMeleeValues();
+                    lerpToMeleeTargetPos = 0f;
+                    doingMelee = true;
+                    showHighFiveAfterMeleeTimer = 0f;
+                    DeactivateGun();
+                    SetMeleeType();
+                    meleeStartPos = transform.position;
+                    AnimateMelee();
                 }
             }
         }
@@ -828,12 +852,12 @@ namespace RJBrocready
         protected override void ResetMeleeValues()
         {
             base.ResetMeleeValues();
-            this.meleeHasHitTerrain = false;
+            meleeHasHitTerrain = false;
         }
 
         protected override bool CanStartNewMelee()
         {
-            return !( this.doingMelee || this.usingSpecial );
+            return !( doingMelee || usingSpecial );
         }
 
         protected override bool CanStartMeleeFollowUp()
@@ -845,65 +869,65 @@ namespace RJBrocready
         protected override void AnimateCustomMelee()
         {
             // AnimateMeleeCommon except throwing mooks is disabled for the thing
-            this.SetSpriteOffset( 0f, 0f );
-            this.rollingFrames = 0;
-            if ( base.frame == 1 )
+            SetSpriteOffset( 0f, 0f );
+            rollingFrames = 0;
+            if ( frame == 1 )
             {
-                base.counter -= 0.0334f;
+                counter -= 0.0334f;
             }
-            if ( base.frame == 6 && this.meleeFollowUp )
+            if ( frame == 6 && meleeFollowUp )
             {
-                base.counter -= 0.08f;
-                base.frame = 1;
-                this.meleeFollowUp = false;
-                this.ResetMeleeValues();
+                counter -= 0.08f;
+                frame = 1;
+                meleeFollowUp = false;
+                ResetMeleeValues();
             }
-            this.frameRate = 0.025f;
-            if ( !this.theThing && base.frame == 2 && this.nearbyMook != null && this.nearbyMook.CanBeThrown() && this.highFive )
+            frameRate = 0.025f;
+            if ( !theThing && frame == 2 && nearbyMook != null && nearbyMook.CanBeThrown() && highFive )
             {
-                this.CancelMelee();
-                this.ThrowBackMook( this.nearbyMook );
-                this.nearbyMook = null;
+                CancelMelee();
+                ThrowBackMook( nearbyMook );
+                nearbyMook = null;
             }
 
             if ( !theThing )
             {
-                if ( !this.throwingMook )
+                if ( !throwingMook )
                 {
-                    base.frameRate = 0.06f;
+                    frameRate = 0.06f;
                 }
-                int num = 24 + Mathf.Clamp( base.frame, 0, 7 );
+                int num = 24 + Mathf.Clamp( frame, 0, 7 );
                 int num2 = 10;
-                this.sprite.SetLowerLeftPixel( (float)( num * this.spritePixelWidth ), (float)( num2 * this.spritePixelHeight ) );
-                if ( !this.throwingMook && ( base.frame == 0 || base.frame == 1 ) && !this.playedAxeSound )
+                sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( num2 * spritePixelHeight ) );
+                if ( !throwingMook && ( frame == 0 || frame == 1 ) && !playedAxeSound )
                 {
-                    this.sound.PlaySoundEffectAt( this.fireAxeSound, 1f, base.transform.position, 1f, true, false, false, 0f );
-                    this.playedAxeSound = true;
+                    sound.PlaySoundEffectAt( fireAxeSound, 1f, transform.position, 1f, true, false, false, 0f );
+                    playedAxeSound = true;
                 }
-                else if ( base.frame == 3 )
+                else if ( frame == 3 )
                 {
-                    base.counter -= 0.066f;
-                    this.MeleeAttack( true, true );
+                    counter -= 0.066f;
+                    MeleeAttack( true, true );
                 }
-                else if ( base.frame > 3 && base.frame < 6 )
+                else if ( frame > 3 && frame < 6 )
                 {
-                    if ( !this.meleeHasHit )
+                    if ( !meleeHasHit )
                     {
-                        this.MeleeAttack( false, false );
+                        MeleeAttack( false, false );
                     }
-                    else if ( !this.meleeHasHitTerrain )
+                    else if ( !meleeHasHitTerrain )
                     {
-                        this.TryMeleeTerrain( 0, 15 );
+                        TryMeleeTerrain( 0, 15 );
                     }
                 }
-                if ( base.frame >= 8 )
+                if ( frame >= 8 )
                 {
-                    base.frame = 0;
-                    this.CancelMelee();
-                    if ( this.meleeBufferedPress )
+                    frame = 0;
+                    CancelMelee();
+                    if ( meleeBufferedPress )
                     {
-                        this.meleeBufferedPress = false;
-                        this.StartCustomMelee();
+                        meleeBufferedPress = false;
+                        StartCustomMelee();
                     }
                 }
             }
@@ -917,52 +941,52 @@ namespace RJBrocready
         {
             if ( !theThing )
             {
-                if ( this.jumpingMelee )
+                if ( jumpingMelee )
                 {
-                    this.ApplyFallingGravity();
-                    if ( this.yI < this.maxFallSpeed )
+                    ApplyFallingGravity();
+                    if ( yI < maxFallSpeed )
                     {
-                        this.yI = this.maxFallSpeed;
+                        yI = maxFallSpeed;
                     }
                 }
-                else if ( this.dashingMelee )
+                else if ( dashingMelee )
                 {
-                    if ( base.frame <= 1 )
+                    if ( frame <= 1 )
                     {
-                        this.xI = 0f;
-                        this.yI = 0f;
+                        xI = 0f;
+                        yI = 0f;
                     }
-                    else if ( base.frame <= 3 )
+                    else if ( frame <= 3 )
                     {
-                        if ( this.meleeChosenUnit == null )
+                        if ( meleeChosenUnit == null )
                         {
-                            if ( !this.isInQuicksand )
+                            if ( !isInQuicksand )
                             {
-                                this.xI = this.speed * 1f * base.transform.localScale.x;
+                                xI = speed * 1f * transform.localScale.x;
                             }
-                            this.yI = 0f;
+                            yI = 0f;
                         }
-                        else if ( !this.isInQuicksand )
+                        else if ( !isInQuicksand )
                         {
-                            this.xI = this.speed * 0.5f * base.transform.localScale.x + ( this.meleeChosenUnit.X - base.X ) * 6f;
+                            xI = speed * 0.5f * transform.localScale.x + ( meleeChosenUnit.X - X ) * 6f;
                         }
                     }
-                    else if ( base.frame <= 7 )
+                    else if ( frame <= 7 )
                     {
-                        if ( !this.isInQuicksand )
+                        if ( !isInQuicksand )
                         {
-                            this.xI = this.speed * 0.3f * base.transform.localScale.x;
+                            xI = speed * 0.3f * transform.localScale.x;
                         }
-                        this.ApplyFallingGravity();
+                        ApplyFallingGravity();
                     }
                     else
                     {
-                        this.ApplyFallingGravity();
+                        ApplyFallingGravity();
                     }
                 }
-                else if ( base.Y > this.groundHeight + 1f )
+                else if ( Y > groundHeight + 1f )
                 {
-                    this.CancelMelee();
+                    CancelMelee();
                 }
             }
             else
@@ -973,11 +997,11 @@ namespace RJBrocready
 
         protected override void CancelMelee()
         {
-            if ( this.theThing && this.currentMeleeType != MeleeType.Knife )
+            if ( theThing && currentMeleeType != MeleeType.Knife )
             {
-                this.ThingCancelMelee();
+                ThingCancelMelee();
             }
-            this.playedAxeSound = false;
+            playedAxeSound = false;
             base.CancelMelee();
         }
 
@@ -995,16 +1019,16 @@ namespace RJBrocready
         #region TheThing
         public void SetCanBecomeThing( bool enabled )
         {
-            this.canBecomeThing = enabled;
+            canBecomeThing = enabled;
         }
 
         protected override void Gib( DamageType damageType, float xI, float yI )
         {
             gibbed = true;
             // Cancel out of fake death state to allow character to actually die
-            if ( this.currentState == ThingState.FakeDeath )
+            if ( currentState == ThingState.FakeDeath )
             {
-                this.currentState = ThingState.Human;
+                currentState = ThingState.Human;
             }
             base.Gib( damageType, xI, yI );
         }
@@ -1013,23 +1037,23 @@ namespace RJBrocready
         {
             if ( !theThing && canBecomeThing && !gibbed && damage.damageType != DamageType.Acid && damage.damageType != DamageType.Spikes )
             {
-                if ( this.IsInseminated() || this.HasFaceHugger() )
+                if ( IsInseminated() || HasFaceHugger() )
                 {
-                    this.DisConnectFaceHugger();
-                    this.inseminatedCounter = 0f;
+                    DisConnectFaceHugger();
+                    inseminatedCounter = 0f;
                 }
                 FakeDeath( xI, yI, damage );
             }
             else if ( theThing )
             {
-                ThingState previousState = this.currentState;
+                ThingState previousState = currentState;
                 ExitMonsterForm();
                 // Explode into blood if we're in monster form and not coming back to life
-                if ( previousState > ThingState.HumanForm && !this.willComeBackToLife )
+                if ( previousState > ThingState.HumanForm && !willComeBackToLife )
                 {
                     damage.damageType = DamageType.Crush;
-                    this.Gib( damage.damageType, Mathf.Sign( xI ) * 50, yI );
-                    EffectsController.CreateSlimeExplosion( base.X, base.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, BloodColor.Red );
+                    Gib( damage.damageType, Mathf.Sign( xI ) * 50, yI );
+                    EffectsController.CreateSlimeExplosion( X, Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, BloodColor.Red );
                 }
                 base.Death( xI, yI, damage );
             }
@@ -1037,25 +1061,26 @@ namespace RJBrocready
             {
                 base.Death( xI, yI, damage );
             }
-            this.flameSource.Stop();
+            flameSource.Stop();
         }
 
         public void FakeDeath( float xI, float yI, DamageObject damage )
         {
-            this.flameSource.Stop();
-            this.DeactivateGun();
+            flameSource.Stop();
+            DeactivateGun();
 
-            this.health = 1;
+            health = 1;
             currentState = ThingState.FakeDeath;
-            this.CancelMelee();
-            this.rollingFrames = 0;
-            this.doRollOnLand = false;
-            this.canWallClimb = false;
-            this.canChimneyFlip = false;
-            this.theThing = true;
+            CancelMelee();
+            rollingFrames = 0;
+            doRollOnLand = false;
+            canWallClimb = false;
+            canChimneyFlip = false;
+            theThing = true;
             if ( damage != null )
             {
-                if ( damage.damageType != DamageType.Fall && damage.damageType != DamageType.ChainsawImpale && damage.damageType != DamageType.SilencedBullet && damage.damageType != DamageType.Disembowel && damage.damageType != DamageType.Acid )
+                if ( damage.damageType != DamageType.Fall && damage.damageType != DamageType.ChainsawImpale && damage.damageType != DamageType.SilencedBullet &&
+                     damage.damageType != DamageType.Disembowel && damage.damageType != DamageType.Acid )
                 {
                     this.xI = xI * 0.3f;
                     if ( yI < 0f )
@@ -1072,46 +1097,48 @@ namespace RJBrocready
                     }
                 }
             }
-            if ( this.impaledByTransform == null && !this.isInQuicksand && damage != null && damage.damageType != DamageType.Acid && damage.damageType != DamageType.SilencedBullet && damage.damageType != DamageType.Disembowel && damage.damageType != DamageType.ChainsawImpale )
+            if ( impaledByTransform == null && !isInQuicksand && damage != null && damage.damageType != DamageType.Acid && damage.damageType != DamageType.SilencedBullet &&
+                 damage.damageType != DamageType.Disembowel && damage.damageType != DamageType.ChainsawImpale )
             {
                 this.yI += 25f;
-                float num2 = this.CalculateCeilingHeight();
-                if ( base.Y + this.headHeight < num2 - 5f && damage != null && damage.damageType != DamageType.Chainsaw && damage.damageType != DamageType.Shock && !this.isInQuicksand )
+                float num2 = CalculateCeilingHeight();
+                if ( Y + headHeight < num2 - 5f && damage != null && damage.damageType != DamageType.Chainsaw && damage.damageType != DamageType.Shock && !isInQuicksand )
                 {
-                    base.Y += 5f;
+                    Y += 5f;
                 }
             }
-            if ( damage != null && damage.damageType != DamageType.SelfEsteem && damage.damageType != DamageType.SilencedBullet && damage.damageType != DamageType.Disembowel && damage.damageType != DamageType.Acid && damage.damageType != DamageType.Shock && this.frozenTime <= 0f )
+            if ( damage != null && damage.damageType != DamageType.SelfEsteem && damage.damageType != DamageType.SilencedBullet && damage.damageType != DamageType.Disembowel &&
+                 damage.damageType != DamageType.Acid && damage.damageType != DamageType.Shock && frozenTime <= 0f )
             {
-                EffectsController.CreateBloodParticles( this.bloodColor, base.X, base.Y + 6f, 10, 4f, 5f, 60f, this.xI * 0.5f, this.yI * 0.5f );
+                EffectsController.CreateBloodParticles( bloodColor, X, Y + 6f, 10, 4f, 5f, 60f, this.xI * 0.5f, this.yI * 0.5f );
             }
-            this.ReleaseHeldObject( false );
-            if ( base.GetComponent<Collider>() != null )
+            ReleaseHeldObject( false );
+            if ( GetComponent<Collider>() != null )
             {
-                base.GetComponent<Collider>().enabled = false;
+                GetComponent<Collider>().enabled = false;
             }
-            Map.ForgetPlayer( base.playerNum, false, false );
-            base.GetComponent<Renderer>().material = this.thingMaterial;
-            base.frame = 0;
-            this.up = this.down = this.left = this.right = this.wasUp = this.wasDown = this.wasLeft = this.wasRight = this.dashing = false;
-            this.throwingHeldObject = this.throwingMook = false;
-            base.actionState = ActionState.Idle;
-            HeroController.SetAvatarCalm( base.playerNum, this.usePrimaryAvatar );
-            this.SetGestureAnimation( GestureElement.Gestures.None );
-            if ( GameModeController.IsHardcoreMode && RJBrocready.permanentlyBecomeThingInIronBro )
+            Map.ForgetPlayer( playerNum, false, false );
+            GetComponent<Renderer>().material = thingMaterial;
+            frame = 0;
+            up = down = left = right = wasUp = wasDown = wasLeft = wasRight = dashing = false;
+            throwingHeldObject = throwingMook = false;
+            actionState = ActionState.Idle;
+            HeroController.SetAvatarCalm( playerNum, usePrimaryAvatar );
+            SetGestureAnimation( GestureElement.Gestures.None );
+            if ( GameModeController.IsHardcoreMode && permanentlyBecomeThingInIronBro )
             {
                 previouslyDiedInIronBro[PlayerProgress.currentWorldMapSaveSlot] = true;
-                this.SaveSettings();
+                SaveSettings();
             }
 
-            this.GetComponent<InvulnerabilityFlash>().enabled = false;
-            this.invulnerable = true;
-            this.AnimateFakeDeath();
+            GetComponent<InvulnerabilityFlash>().enabled = false;
+            invulnerable = true;
+            AnimateFakeDeath();
         }
 
         public override void Damage( int damage, DamageType damageType, float xI, float yI, int direction, MonoBehaviour damageSender, float hitX, float hitY )
         {
-            if ( currentState != ThingState.FakeDeath && !( this.theThing && this.usingSpecial ) )
+            if ( currentState != ThingState.FakeDeath && !( theThing && usingSpecial ) )
             {
                 base.Damage( damage, damageType, xI, yI, direction, damageSender, hitX, hitY );
             }
@@ -1119,12 +1146,12 @@ namespace RJBrocready
 
         public override bool IsInStealthMode()
         {
-            return this.currentState == ThingState.FakeDeath || base.IsInStealthMode();
+            return currentState == ThingState.FakeDeath || base.IsInStealthMode();
         }
 
         protected override void AlertNearbyMooks()
         {
-            if ( this.currentState != ThingState.FakeDeath )
+            if ( currentState != ThingState.FakeDeath )
             {
                 base.AlertNearbyMooks();
             }
@@ -1138,245 +1165,245 @@ namespace RJBrocready
             }
             else
             {
-                ActionState currentState = this.actionState;
-                this.actionState = ActionState.Dead;
+                ActionState currentState = actionState;
+                actionState = ActionState.Dead;
                 base.RunMovement();
-                this.actionState = currentState;
+                actionState = currentState;
             }
         }
 
         protected void AnimateFakeDeath()
         {
-            this.frameRate = 0.0334f;
-            if ( this.fakeDeathTime >= fakeDeathMaxTime )
+            frameRate = 0.0334f;
+            if ( fakeDeathTime >= fakeDeathMaxTime )
             {
-                this.frameRate = 0.12f;
-                this.sprite.SetLowerLeftPixel( ( ( base.frame - 1 ) * this.spritePixelWidth ), 10 * this.spritePixelHeight );
+                frameRate = 0.12f;
+                sprite.SetLowerLeftPixel( ( frame - 1 ) * spritePixelWidth, 10 * spritePixelHeight );
                 // Finished turning
-                if ( base.frame == 11 )
+                if ( frame == 11 )
                 {
-                    this.GetComponent<InvulnerabilityFlash>().enabled = true;
-                    this.invulnerable = false;
-                    this.BecomeTheThing();
+                    GetComponent<InvulnerabilityFlash>().enabled = true;
+                    invulnerable = false;
+                    BecomeTheThing();
                 }
             }
-            else if ( base.Y > this.groundHeight + 0.2f && this.impaledByTransform == null )
+            else if ( Y > groundHeight + 0.2f && impaledByTransform == null )
             {
-                this.AnimateFallingDeath();
+                AnimateFallingDeath();
             }
             else
             {
-                this.AnimateActualDeath();
+                AnimateActualDeath();
             }
         }
 
         protected void BecomeTheThing()
         {
-            if ( base.GetComponent<Collider>() != null )
+            if ( GetComponent<Collider>() != null )
             {
-                base.GetComponent<Collider>().enabled = true;
+                GetComponent<Collider>().enabled = true;
             }
-            this.SwitchVariant( 1 );
-            this.headHeight = this.standingHeadHeight;
-            this.waistHeight = this.standingWaistHeight;
-            this.doRollOnLand = true;
-            this.canWallClimb = true;
-            this.canChimneyFlip = true;
-            this.currentState = ThingState.HumanForm;
-            this.xI = 0;
-            this.xIBlast = 0;
-            this.counter = 1;
-            this.lastParentedToTransform = null;
-            this.gunFrame = 0;
-            this.gunSprite.meshRender.material = this.thingGunMaterial;
-            this.gunSprite.pixelDimensions = new Vector2( 64f, 64f );
-            this.gunSprite.SetSize( 64, 64 );
-            this.gunSprite.RecalcTexture();
-            this.SpecialAmmo = 2;
-            this.originalSpecialAmmo = 2;
+            SwitchVariant( 1 );
+            headHeight = standingHeadHeight;
+            waistHeight = standingWaistHeight;
+            doRollOnLand = true;
+            canWallClimb = true;
+            canChimneyFlip = true;
+            currentState = ThingState.HumanForm;
+            xI = 0;
+            xIBlast = 0;
+            counter = 1;
+            lastParentedToTransform = null;
+            gunFrame = 0;
+            gunSprite.meshRender.material = thingGunMaterial;
+            gunSprite.pixelDimensions = new Vector2( 64f, 64f );
+            gunSprite.SetSize( 64, 64 );
+            gunSprite.RecalcTexture();
+            SpecialAmmo = 2;
+            originalSpecialAmmo = 2;
         }
 
         protected void EnterMonsterForm()
         {
-            if ( this.hasBeenCoverInAcid )
+            if ( hasBeenCoverInAcid )
             {
                 return;
             }
 
-            if ( this.currentState < ThingState.EnteringMonsterForm )
+            if ( currentState < ThingState.EnteringMonsterForm )
             {
                 // Start entering monster form
-                this.currentState = ThingState.EnteringMonsterForm;
-                this.gunFrame = 0;
-                Sound.GetInstance().PlaySoundEffectAt( this.thingTransformSounds, 1f, base.transform.position, 1f, true, false, false, 0f );
+                currentState = ThingState.EnteringMonsterForm;
+                gunFrame = 0;
+                Sound.GetInstance().PlaySoundEffectAt( thingTransformSounds, 1f, transform.position, 1f, true, false, false, 0f );
             }
-            else if ( this.currentState == ThingState.Reforming )
+            else if ( currentState == ThingState.Reforming )
             {
                 // Turn back into a monster
-                if ( this.gunFrame < 2 )
+                if ( gunFrame < 2 )
                 {
-                    this.currentState = ThingState.MonsterForm;
+                    currentState = ThingState.MonsterForm;
                 }
                 else
                 {
-                    this.gunFrame = 0;
-                    this.currentState = ThingState.EnteringMonsterForm;
+                    gunFrame = 0;
+                    currentState = ThingState.EnteringMonsterForm;
                 }
-                Sound.GetInstance().PlaySoundEffectAt( this.thingTransformSounds, 1f, base.transform.position, 1f, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( thingTransformSounds, 1f, transform.position, 1f, true, false, false, 0f );
             }
 
-            this.releasedFire = false;
-            this.firedOnce = false;
+            releasedFire = false;
+            firedOnce = false;
 
-            if ( this.attachedToZipline != null )
+            if ( attachedToZipline != null )
             {
-                this.attachedToZipline.DetachUnit( this );
+                attachedToZipline.DetachUnit( this );
             }
             // Disable counter so we don't revert in the middle of an attack
-            this.MonsterFormCounter = -1f;
-            this.speed = MonsterFormSpeed;
-            this.doRollOnLand = false;
-            this.canWallClimb = false;
-            this.canChimneyFlip = false;
-            this.canCeilingHang = false;
+            MonsterFormCounter = -1f;
+            speed = MonsterFormSpeed;
+            doRollOnLand = false;
+            canWallClimb = false;
+            canChimneyFlip = false;
+            canCeilingHang = false;
             SetGestureAnimation( GestureElement.Gestures.None );
 
-            this.ActivateGun();
+            ActivateGun();
 
             // Switch to armless sprite
-            if ( base.GetComponent<Renderer>().material != this.thingArmlessMaterial )
+            if ( GetComponent<Renderer>().material != thingArmlessMaterial )
             {
-                base.GetComponent<Renderer>().material = this.thingArmlessMaterial;
-                this.sprite.pixelDimensions = new Vector2( 32f, 32f );
-                this.sprite.SetSize( 32, 32 );
-                this.sprite.RecalcTexture();
-                this.spritePixelHeight = 32;
-                this.spritePixelWidth = 32;
-                this.SpriteOffsetX = 0f;
-                this.SpriteOffsetY = 0f;
+                GetComponent<Renderer>().material = thingArmlessMaterial;
+                sprite.pixelDimensions = new Vector2( 32f, 32f );
+                sprite.SetSize( 32, 32 );
+                sprite.RecalcTexture();
+                spritePixelHeight = 32;
+                spritePixelWidth = 32;
+                SpriteOffsetX = 0f;
+                SpriteOffsetY = 0f;
             }
-            this.sprite.SetLowerLeftPixel( 0f, 32f );
-            this.ChangeFrame();
-            this.gunCounter = 1f;
-            this.ThingRunGun();
-            this.gunCounter = 0f;
+            sprite.SetLowerLeftPixel( 0f, 32f );
+            ChangeFrame();
+            gunCounter = 1f;
+            ThingRunGun();
+            gunCounter = 0f;
         }
 
         protected void EnterMonsterFormIdle()
         {
-            if ( this.hasBeenCoverInAcid )
+            if ( hasBeenCoverInAcid )
             {
                 return;
             }
 
-            this.releasedFire = false;
-            this.firedOnce = false;
+            releasedFire = false;
+            firedOnce = false;
 
-            if ( this.attachedToZipline != null )
+            if ( attachedToZipline != null )
             {
-                this.attachedToZipline.DetachUnit( this );
+                attachedToZipline.DetachUnit( this );
             }
-            this.speed = MonsterFormSpeed;
-            this.currentState = ThingState.MonsterForm;
-            this.MonsterFormCounter = MaxMonsterFormTime;
-            this.doRollOnLand = false;
-            this.canWallClimb = false;
-            this.canChimneyFlip = false;
+            speed = MonsterFormSpeed;
+            currentState = ThingState.MonsterForm;
+            MonsterFormCounter = MaxMonsterFormTime;
+            doRollOnLand = false;
+            canWallClimb = false;
+            canChimneyFlip = false;
             SetGestureAnimation( GestureElement.Gestures.None );
 
-            this.gunFrame = 0;
-            this.DeactivateGun();
+            gunFrame = 0;
+            DeactivateGun();
 
-            if ( base.GetComponent<Renderer>().material != this.thingMonsterFormMaterial )
+            if ( GetComponent<Renderer>().material != thingMonsterFormMaterial )
             {
-                base.GetComponent<Renderer>().material = this.thingMonsterFormMaterial;
-                this.sprite.pixelDimensions = new Vector2( 64f, 64f );
-                this.sprite.SetSize( 64, 64 );
-                this.sprite.RecalcTexture();
-                this.spritePixelHeight = 64;
-                this.spritePixelWidth = 64;
-                this.SpriteOffsetX = 16f;
-                this.SpriteOffsetY = 16f;
+                GetComponent<Renderer>().material = thingMonsterFormMaterial;
+                sprite.pixelDimensions = new Vector2( 64f, 64f );
+                sprite.SetSize( 64, 64 );
+                sprite.RecalcTexture();
+                spritePixelHeight = 64;
+                spritePixelWidth = 64;
+                SpriteOffsetX = 16f;
+                SpriteOffsetY = 16f;
             }
-            this.ChangeFrame();
+            ChangeFrame();
         }
 
         protected void ExitMonsterForm()
         {
-            this.MonsterFormCounter = -1f;
-            this.speed = OriginalSpeed;
-            this.currentState = ThingState.HumanForm;
-            this.doRollOnLand = true;
-            this.canWallClimb = true;
-            this.canChimneyFlip = true;
-            this.canCeilingHang = true;
+            MonsterFormCounter = -1f;
+            speed = OriginalSpeed;
+            currentState = ThingState.HumanForm;
+            doRollOnLand = true;
+            canWallClimb = true;
+            canChimneyFlip = true;
+            canCeilingHang = true;
 
-            this.SetGunPosition( 0, 0 );
-            this.CurrentGunSpriteOffset = new Vector2( -2f, 0f );
-            this.SetGunSprite( 0, 0 );
+            SetGunPosition( 0, 0 );
+            CurrentGunSpriteOffset = new Vector2( -2f, 0f );
+            SetGunSprite( 0, 0 );
 
-            base.GetComponent<Renderer>().material = this.thingMaterial;
-            this.sprite.pixelDimensions = new Vector2( 32f, 32f );
-            this.sprite.SetSize( 32, 32 );
-            this.sprite.RecalcTexture();
-            this.spritePixelHeight = 32;
-            this.spritePixelWidth = 32;
-            this.SpriteOffsetX = 0f;
-            this.SpriteOffsetY = 0f;
-            this.ChangeFrame();
+            GetComponent<Renderer>().material = thingMaterial;
+            sprite.pixelDimensions = new Vector2( 32f, 32f );
+            sprite.SetSize( 32, 32 );
+            sprite.RecalcTexture();
+            spritePixelHeight = 32;
+            spritePixelWidth = 32;
+            SpriteOffsetX = 0f;
+            SpriteOffsetY = 0f;
+            ChangeFrame();
         }
 
         protected void AnimateBecomingMonster()
         {
-            if ( this.gunFrame >= 6 )
+            if ( gunFrame >= 6 )
             {
-                this.currentState = ThingState.MonsterForm;
+                currentState = ThingState.MonsterForm;
             }
 
-            this.gunSprite.SetLowerLeftPixel( this.gunFrame * 64f, 64f );
+            gunSprite.SetLowerLeftPixel( gunFrame * 64f, 64f );
         }
 
         protected void AnimateBecomingHuman()
         {
-            this.gunCounter += this.t;
-            if ( this.gunCounter > 0.08f )
+            gunCounter += t;
+            if ( gunCounter > 0.08f )
             {
-                this.gunCounter -= 0.08f;
-                ++this.gunFrame;
-                if ( this.gunFrame > 5 )
+                gunCounter -= 0.08f;
+                ++gunFrame;
+                if ( gunFrame > 5 )
                 {
                     ExitMonsterForm();
                 }
                 else
                 {
-                    this.gunSprite.SetLowerLeftPixel( ( this.gunFrame + 12 ) * 64f, 64f );
+                    gunSprite.SetLowerLeftPixel( ( gunFrame + 12 ) * 64f, 64f );
                 }
             }
         }
 
         protected override void SetSpriteOffset( float xOffset, float yOffset )
         {
-            base.SetSpriteOffset( this.SpriteOffsetX + xOffset, this.SpriteOffsetY + yOffset );
+            base.SetSpriteOffset( SpriteOffsetX + xOffset, SpriteOffsetY + yOffset );
         }
 
         protected override void AnimateWallAnticipation()
         {
             // Don't animate wall anticipation if in monster form
-            if ( this.currentState <= ThingState.HumanForm )
+            if ( currentState <= ThingState.HumanForm )
             {
                 base.AnimateWallAnticipation();
             }
             else
             {
-                this.AnimateJumping();
-                this.MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
+                AnimateJumping();
+                MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
             }
-            this.wasAnticipatingWallClimb = true;
+            wasAnticipatingWallClimb = true;
         }
 
         protected override void Jump( bool wallJump )
         {
-            if ( this.currentState > ThingState.HumanForm && wallJump )
+            if ( currentState > ThingState.HumanForm && wallJump )
             {
                 return;
             }
@@ -1386,37 +1413,37 @@ namespace RJBrocready
         protected override void ChangeFrame()
         {
             base.ChangeFrame();
-            if ( this.theThing && !( this.usingSpecial || this.doingMelee ) && this.currentState == ThingState.MonsterForm )
+            if ( theThing && !( usingSpecial || doingMelee ) && currentState == ThingState.MonsterForm )
             {
-                this.frameRate = Mathf.Max( 0.0334f, this.frameRate );
+                frameRate = Mathf.Max( 0.0334f, frameRate );
             }
-            if ( this.wasAnticipatingWallClimb )
+            if ( wasAnticipatingWallClimb )
             {
-                this.currentlyAnticipatingWallClimb = true;
+                currentlyAnticipatingWallClimb = true;
             }
             else
             {
-                this.currentlyAnticipatingWallClimb = false;
+                currentlyAnticipatingWallClimb = false;
             }
-            this.wasAnticipatingWallClimb = false;
+            wasAnticipatingWallClimb = false;
         }
 
         public override void SetGestureAnimation( GestureElement.Gestures gesture )
         {
-            if ( !( gesture != GestureElement.Gestures.None && this.theThing && this.currentState > ThingState.HumanForm ) )
+            if ( !( gesture != GestureElement.Gestures.None && theThing && currentState > ThingState.HumanForm ) )
             {
                 base.SetGestureAnimation( gesture );
             }
             else
             {
-                this.MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
+                MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
             }
         }
 
         protected override void CoverInAcidRPC()
         {
             // if current state is greater than human form, exit monster form before covering in acid
-            if ( this.currentState > ThingState.HumanForm )
+            if ( currentState > ThingState.HumanForm )
             {
                 ExitMonsterForm();
             }
@@ -1425,7 +1452,7 @@ namespace RJBrocready
 
         public override bool Inseminate( AlienFaceHugger unit, float xForce, float yForce )
         {
-            if ( this.theThing )
+            if ( theThing )
             {
                 ExitMonsterForm();
             }
@@ -1434,26 +1461,26 @@ namespace RJBrocready
 
         protected override void PressHighFiveMelee( bool forceHighFive = false )
         {
-            if ( this.health <= 0 )
+            if ( health <= 0 )
             {
                 return;
             }
-            if ( this.MustIgnoreHighFiveMeleePress() )
+            if ( MustIgnoreHighFiveMeleePress() )
             {
                 return;
             }
-            this.SetGestureAnimation( GestureElement.Gestures.None );
-            Grenade nearbyGrenade = Map.GetNearbyGrenade( 20f, base.X, base.Y + this.waistHeight );
-            this.FindNearbyMook();
-            TeleportDoor nearbyTeleportDoor = Map.GetNearbyTeleportDoor( base.X, base.Y );
-            if ( nearbyTeleportDoor != null && this.CanUseSwitch() && nearbyTeleportDoor.Activate( this ) )
+            SetGestureAnimation( GestureElement.Gestures.None );
+            Grenade nearbyGrenade = Map.GetNearbyGrenade( 20f, X, Y + waistHeight );
+            FindNearbyMook();
+            TeleportDoor nearbyTeleportDoor = Map.GetNearbyTeleportDoor( X, Y );
+            if ( nearbyTeleportDoor != null && CanUseSwitch() && nearbyTeleportDoor.Activate( this ) )
             {
                 return;
             }
-            Switch nearbySwitch = Map.GetNearbySwitch( base.X, base.Y );
+            Switch nearbySwitch = Map.GetNearbySwitch( X, Y );
             if ( GameModeController.IsDeathMatchMode || GameModeController.GameMode == GameMode.BroDown )
             {
-                if ( nearbySwitch != null && this.CanUseSwitch() )
+                if ( nearbySwitch != null && CanUseSwitch() )
                 {
                     nearbySwitch.Activate( this );
                 }
@@ -1462,58 +1489,58 @@ namespace RJBrocready
                     bool flag = false;
                     for ( int i = -1; i < 4; i++ )
                     {
-                        if ( i != base.playerNum && Map.IsUnitNearby( i, base.X + base.transform.localScale.x * 16f, base.Y + 8f, 28f, 14f, true, out this.meleeChosenUnit ) )
+                        if ( i != playerNum && Map.IsUnitNearby( i, X + transform.localScale.x * 16f, Y + 8f, 28f, 14f, true, out meleeChosenUnit ) )
                         {
-                            this.StartMelee();
+                            StartMelee();
                             flag = true;
                         }
                     }
-                    if ( !flag && nearbySwitch != null && this.CanUseSwitch() )
+                    if ( !flag && nearbySwitch != null && CanUseSwitch() )
                     {
                         nearbySwitch.Activate( this );
                     }
                 }
             }
-            if ( nearbyGrenade != null && this.currentState <= ThingState.HumanForm )
+            if ( nearbyGrenade != null && currentState <= ThingState.HumanForm )
             {
-                this.doingMelee = ( this.dashingMelee = false );
-                this.ThrowBackGrenade( nearbyGrenade );
+                doingMelee = dashingMelee = false;
+                ThrowBackGrenade( nearbyGrenade );
             }
-            else if ( !GameModeController.IsDeathMatchMode || !this.doingMelee )
+            else if ( !GameModeController.IsDeathMatchMode || !doingMelee )
             {
-                if ( Map.IsCitizenNearby( base.X, base.Y, 32, 32 ) )
+                if ( Map.IsCitizenNearby( X, Y, 32, 32 ) )
                 {
-                    if ( !this.doingMelee )
+                    if ( !doingMelee )
                     {
-                        this.StartHighFive();
+                        StartHighFive();
                     }
                 }
-                else if ( forceHighFive && !this.doingMelee )
+                else if ( forceHighFive && !doingMelee )
                 {
-                    this.StartHighFive();
+                    StartHighFive();
                 }
-                else if ( nearbySwitch != null && this.CanUseSwitch() )
+                else if ( nearbySwitch != null && CanUseSwitch() )
                 {
                     nearbySwitch.Activate( this );
                 }
-                else if ( this.meleeChosenUnit == null && Map.IsUnitNearby( -1, base.X + base.transform.localScale.x * 16f, base.Y + 8f, 28f, 14f, false, out this.meleeChosenUnit ) )
+                else if ( meleeChosenUnit == null && Map.IsUnitNearby( -1, X + transform.localScale.x * 16f, Y + 8f, 28f, 14f, false, out meleeChosenUnit ) )
                 {
-                    this.StartMelee();
+                    StartMelee();
                 }
-                else if ( this.CheckBustCage() )
+                else if ( CheckBustCage() )
                 {
-                    this.StartMelee();
+                    StartMelee();
                 }
-                else if ( HeroController.IsAnotherPlayerNearby( base.playerNum, base.X, base.Y, 32f, 32f ) )
+                else if ( HeroController.IsAnotherPlayerNearby( playerNum, X, Y, 32f, 32f ) )
                 {
-                    if ( !this.doingMelee )
+                    if ( !doingMelee )
                     {
-                        this.StartHighFive();
+                        StartHighFive();
                     }
                 }
                 else
                 {
-                    this.StartMelee();
+                    StartMelee();
                 }
             }
         }
@@ -1522,25 +1549,25 @@ namespace RJBrocready
         #region ThingPrimary
         protected void ThingStartFiring()
         {
-            if ( !this.IsInseminated() && !this.HasFaceHugger() && !this.hasBeenCoverInAcid && !this.releasedFire && !( this.usingSpecial || this.doingMelee ) )
+            if ( !IsInseminated() && !HasFaceHugger() && !hasBeenCoverInAcid && !releasedFire && !( usingSpecial || doingMelee ) )
             {
                 // Switch sprites to monster sprites
                 EnterMonsterForm();
             }
-            else if ( this.releasedFire )
+            else if ( releasedFire )
             {
-                this.firedOnce = false;
+                firedOnce = false;
             }
-            this.firePressed = 0f;
+            firePressed = 0f;
         }
 
         protected void ThingStopFiring()
         {
-            if ( !( this.usingSpecial || this.doingMelee ) )
+            if ( !( usingSpecial || doingMelee ) )
             {
-                if ( this.currentState == ThingState.EnteringMonsterForm || this.currentState == ThingState.MonsterForm )
+                if ( currentState == ThingState.EnteringMonsterForm || currentState == ThingState.MonsterForm )
                 {
-                    this.releasedFire = true;
+                    releasedFire = true;
                 }
             }
         }
@@ -1551,11 +1578,12 @@ namespace RJBrocready
 
         protected void ThingUseFire()
         {
-            this.ThingFireWeapon( base.X, base.Y + 8f, base.transform.localScale.x * 300f, 600f );
-            Map.DisturbWildLife( base.X, base.Y, 60f, base.playerNum );
+            ThingFireWeapon( X, Y + 8f, transform.localScale.x * 300f, 600f );
+            Map.DisturbWildLife( X, Y, 60f, playerNum );
         }
 
-        public static bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool penetrates, bool knock, bool canGib, bool canHeadShot, List<Unit> hitUnits, bool onlyDamageInRadius = false )
+        public static bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI,
+            bool penetrates, bool knock, bool canGib, bool canHeadShot, List<Unit> hitUnits, bool onlyDamageInRadius = false )
         {
             if ( Map.units == null )
             {
@@ -1567,7 +1595,8 @@ namespace RJBrocready
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit = Map.units[i];
-                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) && !unit.invulnerable && unit.health <= num )
+                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) &&
+                     !unit.invulnerable && unit.health <= num )
                 {
                     float num2 = unit.X - x;
                     if ( Mathf.Abs( num2 ) - xRange < unit.width )
@@ -1597,11 +1626,13 @@ namespace RJBrocready
                                 }
                                 else if ( num3 < -unit.height && canHeadShot && unit.CanHeadShot() )
                                 {
-                                    Map.HeadShotUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ), knock, x, y );
+                                    Map.HeadShotUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ),
+                                        knock, x, y );
                                 }
                                 else
                                 {
-                                    Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ), knock, x, y, false );
+                                    Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ),
+                                        knock, x, y, false );
                                 }
                                 result = true;
                                 if ( flag )
@@ -1618,167 +1649,168 @@ namespace RJBrocready
 
         protected void ThingFireWeapon( float x, float y, float xSpeed, float ySpeed )
         {
-            Map.DamageDoodads( 5, DamageType.Blade, x, y, xSpeed, ySpeed, 14f, base.playerNum, out _, null );
-            if ( Physics.Raycast( new Vector3( base.X - 6f * base.transform.localScale.x, base.Y + this.waistHeight, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, 33f, this.fragileLayer ) && this.raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
+            Map.DamageDoodads( 5, DamageType.Blade, x, y, xSpeed, ySpeed, 14f, playerNum, out _, null );
+            if ( Physics.Raycast( new Vector3( X - 6f * transform.localScale.x, Y + waistHeight, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit, 33f,
+                    fragileLayer ) && raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
             {
-                this.raycastHit.collider.gameObject.SendMessage( "Open", (int)base.transform.localScale.x );
-                MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, 1, DamageType.Crush, base.transform.localScale.x * 500f, 50f, base.X, base.Y );
+                raycastHit.collider.gameObject.SendMessage( "Open", (int)transform.localScale.x );
+                MapController.Damage_Networked( this, raycastHit.collider.gameObject, 1, DamageType.Crush, transform.localScale.x * 500f, 50f, X, Y );
             }
-            if ( HitUnits( this, playerNum, 9, DamageType.Blade, 20f, 24f, x + base.transform.localScale.x * 5f, y, xSpeed, ySpeed, true, true, true, false, alreadyHitUnits ) )
+            if ( HitUnits( this, playerNum, 9, DamageType.Blade, 20f, 24f, x + transform.localScale.x * 5f, y, xSpeed, ySpeed, true, true, true, false, alreadyHitUnits ) )
             {
             }
 
-            if ( !this.hasHitTerrain )
+            if ( !hasHitTerrain )
             {
-                this.hasHitTerrain = this.ThingHitTerrain( 33f, 4f, 0, 14f, 5, false );
+                hasHitTerrain = ThingHitTerrain( 33f, 4f, 0, 14f, 5, false );
             }
         }
 
         protected override void ClearFireInput()
         {
-            if ( this.theThing && this.fire )
+            if ( theThing && fire )
             {
-                this.releasedFire = true;
+                releasedFire = true;
             }
             base.ClearFireInput();
         }
 
         public override void ClearAllInput()
         {
-            if ( this.theThing && this.fire )
+            if ( theThing && fire )
             {
-                this.releasedFire = true;
+                releasedFire = true;
             }
             base.ClearAllInput();
         }
 
         protected void ThingRunGun()
         {
-            this.firePressed += this.t;
-            if ( this.hasBeenCoverInAcid || this.doingMelee || this.usingSpecial || base.actionState == ActionState.Recalling )
+            firePressed += t;
+            if ( hasBeenCoverInAcid || doingMelee || usingSpecial || actionState == ActionState.Recalling )
             {
                 // Do nothing
             }
-            else if ( this.currentState == ThingState.EnteringMonsterForm )
+            else if ( currentState == ThingState.EnteringMonsterForm )
             {
-                this.gunCounter += this.t;
-                if ( this.gunCounter > 0.08f )
+                gunCounter += t;
+                if ( gunCounter > 0.08f )
                 {
-                    this.gunCounter -= 0.08f;
-                    ++this.gunFrame;
+                    gunCounter -= 0.08f;
+                    ++gunFrame;
 
                     AnimateBecomingMonster();
                 }
-                if ( this.currentState == ThingState.MonsterForm )
+                if ( currentState == ThingState.MonsterForm )
                 {
-                    this.gunFrame = 0;
+                    gunFrame = 0;
                 }
             }
             // Going from monster back to human
-            else if ( this.currentState == ThingState.Reforming )
+            else if ( currentState == ThingState.Reforming )
             {
                 AnimateBecomingHuman();
             }
             // Human form
-            else if ( this.currentState == ThingState.HumanForm )
+            else if ( currentState == ThingState.HumanForm )
             {
-                this.gunFrame = 0;
-                this.SetGunSprite( 0, 0 );
+                gunFrame = 0;
+                SetGunSprite( 0, 0 );
             }
             // Attacking
-            else if ( this.fire || ( this.releasedFire && !this.firedOnce ) )
+            else if ( fire || ( releasedFire && !firedOnce ) )
             {
                 // Animate thing attack
-                this.gunCounter += this.t;
-                if ( this.gunCounter > 0.065f )
+                gunCounter += t;
+                if ( gunCounter > 0.065f )
                 {
-                    this.gunCounter -= 0.065f;
-                    ++this.gunFrame;
-                    if ( this.gunFrame < 2 )
+                    gunCounter -= 0.065f;
+                    ++gunFrame;
+                    if ( gunFrame < 2 )
                     {
-                        this.gunFrame = 2;
+                        gunFrame = 2;
                     }
-                    if ( this.gunFrame > 11 )
+                    if ( gunFrame > 11 )
                     {
-                        this.gunFrame = 5;
-                    }
-
-                    if ( this.gunFrame == 5 )
-                    {
-                        this.alreadyHitUnits = new List<Unit>();
-                        this.hasHitTerrain = false;
-                        this.playedHitSound = false;
-                        this.playedMissSound = false;
-                        Sound.GetInstance().PlaySoundEffectAt( this.whipStartSounds, 0.4f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                        gunFrame = 5;
                     }
 
-                    if ( this.gunFrame > 8 && this.gunFrame < 11 )
+                    if ( gunFrame == 5 )
                     {
-                        this.ThingUseFire();
+                        alreadyHitUnits = new List<Unit>();
+                        hasHitTerrain = false;
+                        playedHitSound = false;
+                        playedMissSound = false;
+                        Sound.GetInstance().PlaySoundEffectAt( whipStartSounds, 0.4f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
+                    }
+
+                    if ( gunFrame > 8 && gunFrame < 11 )
+                    {
+                        ThingUseFire();
                     }
 
                     // Play whip sound
-                    if ( this.gunFrame >= 9 && this.gunFrame < 11 )
+                    if ( gunFrame >= 9 && gunFrame < 11 )
                     {
-                        if ( !this.playedHitSound && this.alreadyHitUnits.Count > 0 )
+                        if ( !playedHitSound && alreadyHitUnits.Count > 0 )
                         {
-                            this.playedHitSound = true;
-                            Sound.GetInstance().PlaySoundEffectAt( this.tentacleHitSounds, 0.7f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                            playedHitSound = true;
+                            Sound.GetInstance().PlaySoundEffectAt( tentacleHitSounds, 0.7f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                         }
-                        else if ( !this.playedHitSound && this.hasHitTerrain )
+                        else if ( !playedHitSound && hasHitTerrain )
                         {
-                            this.playedHitSound = true;
-                            Sound.GetInstance().PlaySoundEffectAt( this.tentacleHitTerrainSounds, 0.4f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                            playedHitSound = true;
+                            Sound.GetInstance().PlaySoundEffectAt( tentacleHitTerrainSounds, 0.4f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                         }
-                        else if ( !this.playedMissSound && !this.playedHitSound )
+                        else if ( !playedMissSound && !playedHitSound )
                         {
-                            this.playedMissSound = true;
-                            Sound.GetInstance().PlaySoundEffectAt( this.whipMissSounds, 0.2f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                            playedMissSound = true;
+                            Sound.GetInstance().PlaySoundEffectAt( whipMissSounds, 0.2f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                         }
                     }
                     // If we're on the last frame of the firing animation and the fire button hasn't been pressed since the last loop,
                     // then allow firing to stop if the button is no longer being held
-                    else if ( this.gunFrame == 11 && this.firePressed > 0.3f )
+                    else if ( gunFrame == 11 && firePressed > 0.3f )
                     {
-                        this.firedOnce = true;
+                        firedOnce = true;
                     }
 
-                    this.gunSprite.SetLowerLeftPixel( this.gunFrame * 64f, 192f );
+                    gunSprite.SetLowerLeftPixel( gunFrame * 64f, 192f );
                 }
             }
-            else if ( this.releasedFire )
+            else if ( releasedFire )
             {
-                if ( this.gunFrame > 4 )
+                if ( gunFrame > 4 )
                 {
-                    this.gunFrame = 4;
+                    gunFrame = 4;
                 }
-                this.gunCounter += this.t;
-                if ( this.gunCounter > 0.07f )
+                gunCounter += t;
+                if ( gunCounter > 0.07f )
                 {
-                    this.gunCounter -= 0.07f;
-                    --this.gunFrame;
+                    gunCounter -= 0.07f;
+                    --gunFrame;
                 }
-                if ( this.gunFrame > 1 )
+                if ( gunFrame > 1 )
                 {
-                    this.gunSprite.SetLowerLeftPixel( this.gunFrame * 64f, 192f );
+                    gunSprite.SetLowerLeftPixel( gunFrame * 64f, 192f );
                 }
                 else
                 {
-                    this.releasedFire = false;
+                    releasedFire = false;
                     EnterMonsterFormIdle();
                 }
             }
             // Monster form
-            else if ( this.currentState == ThingState.MonsterForm )
+            else if ( currentState == ThingState.MonsterForm )
             {
-                this.gunFrame = 0;
-                this.DeactivateGun();
+                gunFrame = 0;
+                DeactivateGun();
             }
         }
 
         protected override void SetGunPosition( float xOffset, float yOffset )
         {
-            if ( this.theThing )
+            if ( theThing )
             {
                 base.SetGunPosition( 16f + xOffset, 16f + yOffset );
             }
@@ -1793,41 +1825,41 @@ namespace RJBrocready
         protected override void StartPockettedSpecial()
         {
             // Don't use special if in thing form
-            if ( !( this.theThing && this.currentState != ThingState.HumanForm ) )
+            if ( !( theThing && currentState != ThingState.HumanForm ) )
             {
                 base.StartPockettedSpecial();
             }
             else
             {
                 // Hasten turning back into human form so we can use the pocketted special
-                this.MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
+                MonsterFormCounter = Mathf.Min( MonsterFormCounter, MaxMonsterFormTimeReduced );
             }
         }
 
         protected void ThingPressSpecial()
         {
-            if ( !this.usingSpecial && this.SpecialAmmo > 0 && !this.hasBeenCoverInAcid && !this.doingMelee && !this.acceptedDeath && !this.IsInseminated() && !this.HasFaceHugger() )
+            if ( !usingSpecial && SpecialAmmo > 0 && !hasBeenCoverInAcid && !doingMelee && !acceptedDeath && !IsInseminated() && !HasFaceHugger() )
             {
                 SetGestureAnimation( GestureElement.Gestures.None );
-                this.usingSpecial = true;
-                this.actuallyUsingSpecial = true;
-                this.canDuck = false;
-                this.ducking = false;
-                this.pressSpecialFacingDirection = (int)base.transform.localScale.x;
+                usingSpecial = true;
+                actuallyUsingSpecial = true;
+                canDuck = false;
+                ducking = false;
+                pressSpecialFacingDirection = (int)transform.localScale.x;
 
-                this.currentTentacleState = TentacleState.Inactive;
-                this.tentacleHitUnit = false;
+                currentTentacleState = TentacleState.Inactive;
+                tentacleHitUnit = false;
 
-                this.EnterMonsterForm();
-                this.gunFrame = -1;
-                this.speed = AttackingMonsterFormSpeed;
-                --this.SpecialAmmo;
-                this.GetComponent<InvulnerabilityFlash>().enabled = false;
-                this.invulnerable = true;
+                EnterMonsterForm();
+                gunFrame = -1;
+                speed = AttackingMonsterFormSpeed;
+                --SpecialAmmo;
+                GetComponent<InvulnerabilityFlash>().enabled = false;
+                invulnerable = true;
             }
-            else if ( this.SpecialAmmo <= 0 )
+            else if ( SpecialAmmo <= 0 )
             {
-                HeroController.FlashSpecialAmmo( base.playerNum );
+                HeroController.FlashSpecialAmmo( playerNum );
             }
         }
 
@@ -1838,61 +1870,61 @@ namespace RJBrocready
 
         protected void ThingAnimateSpecial()
         {
-            ++this.gunFrame;
+            ++gunFrame;
             // Make feet animated
-            this.usingSpecial = false;
-            this.ChangeFrame();
-            this.usingSpecial = true;
-            this.ActivateGun();
-            if ( this.currentState == ThingState.EnteringMonsterForm )
+            usingSpecial = false;
+            ChangeFrame();
+            usingSpecial = true;
+            ActivateGun();
+            if ( currentState == ThingState.EnteringMonsterForm )
             {
-                base.frameRate = 0.08f;
-                this.AnimateBecomingMonster();
-                if ( this.currentState == ThingState.MonsterForm )
+                frameRate = 0.08f;
+                AnimateBecomingMonster();
+                if ( currentState == ThingState.MonsterForm )
                 {
-                    this.gunFrame = 0;
+                    gunFrame = 0;
                 }
             }
             else
             {
-                this.gunSprite.SetLowerLeftPixel( this.gunFrame * 64f, 256f );
+                gunSprite.SetLowerLeftPixel( gunFrame * 64f, 256f );
 
-                base.frameRate = 0.08f;
+                frameRate = 0.08f;
 
-                if ( this.gunFrame == 5 )
+                if ( gunFrame == 5 )
                 {
-                    Sound.GetInstance().PlaySoundEffectAt( this.whipStartSounds, 0.4f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                    Sound.GetInstance().PlaySoundEffectAt( whipStartSounds, 0.4f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                 }
-                else if ( this.gunFrame == 7 && this.currentTentacleState == TentacleState.Inactive )
+                else if ( gunFrame == 7 && currentTentacleState == TentacleState.Inactive )
                 {
                     StartTentacleWhip();
                 }
-                else if ( this.currentTentacleState > TentacleState.Inactive && this.currentTentacleState < TentacleState.ReadyToEat && this.gunFrame > 8 )
+                else if ( currentTentacleState > TentacleState.Inactive && currentTentacleState < TentacleState.ReadyToEat && gunFrame > 8 )
                 {
-                    this.gunFrame = 8;
+                    gunFrame = 8;
                 }
                 else if ( gunFrame == 10 )
                 {
-                    this.sound.PlaySoundEffectAt( this.biteSound, 0.45f, base.transform.position, 1f, true, false, false, 0f );
+                    sound.PlaySoundEffectAt( biteSound, 0.45f, transform.position, 1f, true, false, false, 0f );
                 }
                 // Eat mook
-                else if ( this.gunFrame == 12 )
+                else if ( gunFrame == 12 )
                 {
-                    this.EatMook();
+                    EatMook();
                 }
-                else if ( this.gunFrame > 15 )
+                else if ( gunFrame > 15 )
                 {
-                    this.usingSpecial = this.usingPockettedSpecial = false;
-                    this.actuallyUsingSpecial = false;
-                    this.canDuck = true;
-                    this.invulnerable = false;
-                    this.GetComponent<InvulnerabilityFlash>().enabled = true;
-                    this.EnterMonsterFormIdle();
+                    usingSpecial = usingPockettedSpecial = false;
+                    actuallyUsingSpecial = false;
+                    canDuck = true;
+                    invulnerable = false;
+                    GetComponent<InvulnerabilityFlash>().enabled = true;
+                    EnterMonsterFormIdle();
                 }
 
-                if ( this.currentTentacleState == TentacleState.ReadyToEat )
+                if ( currentTentacleState == TentacleState.ReadyToEat )
                 {
-                    base.frameRate = 0.07f;
+                    frameRate = 0.07f;
                 }
             }
         }
@@ -1900,17 +1932,17 @@ namespace RJBrocready
         protected void EatMook()
         {
             // Eat Mook
-            this.ThingMeleeAttack( true, true );
-            this.tentacleLine.enabled = false;
-            this.currentTentacleState = TentacleState.Inactive;
-            if ( this.unitHit == null )
+            ThingMeleeAttack( true, true );
+            tentacleLine.enabled = false;
+            currentTentacleState = TentacleState.Inactive;
+            if ( unitHit == null )
             {
                 return;
             }
             // Release unit if still alive
-            if ( this.unitHit.health > 0 )
+            if ( unitHit.health > 0 )
             {
-                this.unitHit.Unimpale( 3, DamageType.Blade, 0f, 0f, this );
+                unitHit.Unimpale( 3, DamageType.Blade, 0f, 0f, this );
                 if ( unitHit is Mook )
                 {
                     unitHit.useImpaledFrames = false;
@@ -1921,27 +1953,28 @@ namespace RJBrocready
             {
                 float range = 25f;
                 float blastForce = 15f;
-                EffectsController.CreateExplosionRangePop( base.X + base.transform.localScale.x * 3f, base.Y + 3f, -1f, range * 2 );
-                Map.ExplodeUnits( this, 13, DamageType.Explosion, range, range, base.X + base.transform.localScale.x * 3f, base.Y + 3f, blastForce * 40f, blastForce * 15f, base.playerNum, false, false, true );
-                EffectsController.CreateSlimeExplosion( base.X + base.transform.localScale.x * 3f, base.Y + 3f, 15f, 15f, 140f, 0f, 0f, 0f, 0f, 0, 20, 120f, 0f, Vector3.up, BloodColor.Red );
-                Map.DisturbWildLife( base.X, base.Y, 80f, base.playerNum );
-                Map.DamageDoodads( 20, DamageType.Explosion, base.X, base.Y, 0f, 0f, range, base.playerNum, out _, null );
+                EffectsController.CreateExplosionRangePop( X + transform.localScale.x * 3f, Y + 3f, -1f, range * 2 );
+                Map.ExplodeUnits( this, 13, DamageType.Explosion, range, range, X + transform.localScale.x * 3f, Y + 3f, blastForce * 40f, blastForce * 15f, playerNum, false,
+                    false, true );
+                EffectsController.CreateSlimeExplosion( X + transform.localScale.x * 3f, Y + 3f, 15f, 15f, 140f, 0f, 0f, 0f, 0f, 0, 20, 120f, 0f, Vector3.up, BloodColor.Red );
+                Map.DisturbWildLife( X, Y, 80f, playerNum );
+                Map.DamageDoodads( 20, DamageType.Explosion, X, Y, 0f, 0f, range, playerNum, out _, null );
             }
-            this.unitHit = null;
+            unitHit = null;
         }
 
         protected void StartTentacleWhip()
         {
-            this.currentTentacleState = TentacleState.Extending;
-            this.tentacleExtendTime = 0.02f;
-            this.tentacleRetractTimer = 0f;
-            this.tentacleDirection = new Vector3( base.transform.localScale.x, 0f, 0f );
-            this.tentacleDirection.Normalize();
-            this.tentacleWhipSprite.gameObject.SetActive( true );
+            currentTentacleState = TentacleState.Extending;
+            tentacleExtendTime = 0.02f;
+            tentacleRetractTimer = 0f;
+            tentacleDirection = new Vector3( transform.localScale.x, 0f, 0f );
+            tentacleDirection.Normalize();
+            tentacleWhipSprite.gameObject.SetActive( true );
             impaled = false;
             tentacleHitGround = false;
             tentacleHitUnit = false;
-            this.unitHit = null;
+            unitHit = null;
         }
 
         protected void UpdateTentacle()
@@ -1949,7 +1982,8 @@ namespace RJBrocready
             DrawTentacle();
         }
 
-        public Unit HitClosestUnit( MonoBehaviour damageSender, int playerNum, float xRange, float yRange, float x, float y, int direction, Vector3 startPoint, bool haveHitGround, Vector3 groundVector )
+        public Unit HitClosestUnit( MonoBehaviour damageSender, int playerNum, float xRange, float yRange, float x, float y, int direction, Vector3 startPoint, bool haveHitGround,
+            Vector3 groundVector )
         {
             if ( Map.units == null )
             {
@@ -2015,33 +2049,34 @@ namespace RJBrocready
 
         protected void TentacleLineHitDetection( float tentacleRange, Vector3 startPoint )
         {
-            RaycastHit groundHit = this.raycastHit;
+            RaycastHit groundHit = raycastHit;
             bool haveHitGround = false;
             float currentRange = tentacleRange;
             Vector3 endPoint;
 
             // Hit ground
-            if ( Physics.Raycast( startPoint, ( base.transform.localScale.x > 0 ? Vector3.right : Vector3.left ), out raycastHit, currentRange, this.fragileGroundLayer ) )
+            if ( Physics.Raycast( startPoint, transform.localScale.x > 0 ? Vector3.right : Vector3.left, out raycastHit, currentRange, fragileGroundLayer ) )
             {
                 // If hitting door, ignore hit and just destroy door instead
-                if ( this.raycastHit.collider.gameObject.GetComponent<DoorDoodad>() != null )
+                if ( raycastHit.collider.gameObject.GetComponent<DoorDoodad>() != null )
                 {
-                    this.raycastHit.collider.gameObject.SendMessage( "Open", (int)base.transform.localScale.x );
-                    DamageCollider( this.raycastHit );
-                    currentRange = this.raycastHit.distance;
+                    raycastHit.collider.gameObject.SendMessage( "Open", (int)transform.localScale.x );
+                    DamageCollider( raycastHit );
+                    currentRange = raycastHit.distance;
                 }
                 else
                 {
-                    groundHit = this.raycastHit;
+                    groundHit = raycastHit;
                     // Shorten the range we check for raycast hits, we don't care about hitting anything past the current terrain.
-                    currentRange = this.raycastHit.distance;
+                    currentRange = raycastHit.distance;
                     haveHitGround = true;
                 }
             }
 
             Unit unit;
             // Check for unit collision
-            if ( ( unit = HitClosestUnit( this, this.playerNum, currentRange, 6, startPoint.x, startPoint.y, (int)base.transform.localScale.x, startPoint, haveHitGround, groundHit.point ) ) != null )
+            if ( ( unit = HitClosestUnit( this, playerNum, currentRange, 6, startPoint.x, startPoint.y, (int)transform.localScale.x, startPoint, haveHitGround,
+                    groundHit.point ) ) != null )
             {
                 tentacleHitUnit = true;
                 unitHit = unit;
@@ -2057,10 +2092,11 @@ namespace RJBrocready
             // Nothing hit
             else
             {
-                endPoint = new Vector3( startPoint.x + base.transform.localScale.x * tentacleRange, startPoint.y, 0 );
+                endPoint = new Vector3( startPoint.x + transform.localScale.x * tentacleRange, startPoint.y, 0 );
             }
 
-            HitProjectiles( this.playerNum, tentacleDamage, DamageType.Knifed, Mathf.Abs( endPoint.x - startPoint.x ), 6f, startPoint.x, startPoint.y, base.transform.localScale.x * 30, 20, (int)base.transform.localScale.x );
+            HitProjectiles( playerNum, tentacleDamage, DamageType.Knifed, Mathf.Abs( endPoint.x - startPoint.x ), 6f, startPoint.x, startPoint.y, transform.localScale.x * 30, 20,
+                (int)transform.localScale.x );
         }
 
         protected void DamageCollider( RaycastHit hit )
@@ -2073,8 +2109,9 @@ namespace RJBrocready
                 if ( unit != null )
                 {
                     // Add damage if we're hitting a boss
-                    unit.Damage( tentacleDamage + ( unit.health > 30 ? 5 : 0 ), DamageType.Blade, base.transform.localScale.x, 0, (int)base.transform.localScale.x, this, hit.point.x, hit.point.y );
-                    unit.Knock( DamageType.Blade, base.transform.localScale.x * 100, 200, false );
+                    unit.Damage( tentacleDamage + ( unit.health > 30 ? 5 : 0 ), DamageType.Blade, transform.localScale.x, 0, (int)transform.localScale.x, this, hit.point.x,
+                        hit.point.y );
+                    unit.Knock( DamageType.Blade, transform.localScale.x * 100, 200, false );
                 }
                 // Damage other
                 else
@@ -2083,140 +2120,142 @@ namespace RJBrocready
                 }
             }
 
-            Puff puff = EffectsController.CreateEffect( EffectsController.instance.whiteFlashPopSmallPrefab, hit.point.x + base.transform.localScale.x * 4, hit.point.y + UnityEngine.Random.Range( -3, 3 ), 0f, 0f, Vector3.zero, null );
+            Puff puff = EffectsController.CreateEffect( EffectsController.instance.whiteFlashPopSmallPrefab, hit.point.x + transform.localScale.x * 4,
+                hit.point.y + UnityEngine.Random.Range( -3, 3 ), 0f, 0f, Vector3.zero, null );
         }
 
         protected void DrawTentacle()
         {
-            if ( this.currentTentacleState == TentacleState.Extending )
+            if ( currentTentacleState == TentacleState.Extending )
             {
-                float max = this.tentacleRange;
-                Vector2 tentaclePosition = new Vector2( 128f - Mathf.Clamp( this.tentacleExtendTime * 1280f, 0f, max ), 16f );
+                float max = tentacleRange;
+                Vector2 tentaclePosition = new Vector2( 128f - Mathf.Clamp( tentacleExtendTime * 1280f, 0f, max ), 16f );
                 float currentRange = 128f - tentaclePosition.x;
                 if ( !tentacleHitUnit && !tentacleHitGround )
                 {
-                    TentacleLineHitDetection( currentRange, base.transform.position + this.tentacleOffset );
+                    TentacleLineHitDetection( currentRange, transform.position + tentacleOffset );
                 }
 
                 if ( tentacleHitUnit )
                 {
-                    this.tentacleHitPoint = new Vector3( unitHit.transform.position.x, base.transform.position.y + this.tentacleOffset.y, 0 );
+                    tentacleHitPoint = new Vector3( unitHit.transform.position.x, transform.position.y + tentacleOffset.y, 0 );
                 }
                 else if ( tentacleHitGround )
                 {
-                    this.tentacleHitPoint = new Vector3( groundHit.point.x, base.transform.position.y + this.tentacleOffset.y, 0 );
+                    tentacleHitPoint = new Vector3( groundHit.point.x, transform.position.y + tentacleOffset.y, 0 );
                 }
                 else
                 {
-                    this.tentacleHitPoint = base.transform.position + this.tentacleOffset + this.tentacleDirection.normalized * this.tentacleRange;
+                    tentacleHitPoint = transform.position + tentacleOffset + tentacleDirection.normalized * tentacleRange;
                 }
-                float num = this.tentacleHitPoint.x - ( base.transform.position.x + this.tentacleOffset.x );
-                if ( num > 0f != base.transform.localScale.x > 0f )
+                float num = tentacleHitPoint.x - ( transform.position.x + tentacleOffset.x );
+                if ( num > 0f != transform.localScale.x > 0f )
                 {
                     num *= -1f;
                 }
-                num *= Mathf.Sign( this.tentacleHitPoint.x - ( base.transform.position.x + this.tentacleOffset.x ) );
-                this.tentacleWhipSprite.transform.localEulerAngles = new Vector3( 0f, 0f, 0f );
-                this.tentacleWhipSprite.gameObject.SetActive( true );
-                this.tentacleExtendTime += this.t / 2f;
-                this.tentacleWhipSprite.SetLowerLeftPixel( tentaclePosition );
-                this.tentacleWhipSprite.UpdateUVs();
-                if ( tentaclePosition.x <= 0 || this.tentacleHitUnit || this.tentacleHitGround )
+                num *= Mathf.Sign( tentacleHitPoint.x - ( transform.position.x + tentacleOffset.x ) );
+                tentacleWhipSprite.transform.localEulerAngles = new Vector3( 0f, 0f, 0f );
+                tentacleWhipSprite.gameObject.SetActive( true );
+                tentacleExtendTime += t / 2f;
+                tentacleWhipSprite.SetLowerLeftPixel( tentaclePosition );
+                tentacleWhipSprite.UpdateUVs();
+                if ( tentaclePosition.x <= 0 || tentacleHitUnit || tentacleHitGround )
                 {
-                    Sound.GetInstance().PlaySoundEffectAt( this.whipStartSound, 0.6f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
-                    if ( this.tentacleHitUnit || this.tentacleHitGround )
+                    Sound.GetInstance().PlaySoundEffectAt( whipStartSound, 0.6f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
+                    if ( tentacleHitUnit || tentacleHitGround )
                     {
-                        Sound.GetInstance().PlaySoundEffectAt( this.whipHitSounds, 0.6f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
-                        Sound.GetInstance().PlaySoundEffectAt( this.whipHitSounds2, 0.5f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                        Sound.GetInstance().PlaySoundEffectAt( whipHitSounds, 0.6f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
+                        Sound.GetInstance().PlaySoundEffectAt( whipHitSounds2, 0.5f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                     }
                     else
                     {
-                        Sound.GetInstance().PlaySoundEffectAt( this.whipMissSounds, 0.7f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                        Sound.GetInstance().PlaySoundEffectAt( whipMissSounds, 0.7f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
                     }
 
-                    this.currentTentacleState = TentacleState.Attached;
-                    this.tentacleWhipSprite.gameObject.SetActive( false );
-                    this.tentacleLine.enabled = true;
-                    this.tentacleLine.startWidth = 3f;
-                    this.tentacleLine.endWidth = 3f;
-                    this.tentacleLine.widthMultiplier = 1f;
-                    this.tentacleLine.textureMode = LineTextureMode.Stretch;
-                    this.tentacleLine.SetPosition( 0, base.transform.position + this.tentacleOffset );
-                    this.tentacleLine.SetPosition( 1, this.tentacleHitPoint );
-                    float magnitude = ( this.tentacleHitPoint - ( base.transform.position + this.tentacleOffset ) ).magnitude;
-                    if ( base.transform.localScale.x < 0f )
+                    currentTentacleState = TentacleState.Attached;
+                    tentacleWhipSprite.gameObject.SetActive( false );
+                    tentacleLine.enabled = true;
+                    tentacleLine.startWidth = 3f;
+                    tentacleLine.endWidth = 3f;
+                    tentacleLine.widthMultiplier = 1f;
+                    tentacleLine.textureMode = LineTextureMode.Stretch;
+                    tentacleLine.SetPosition( 0, transform.position + tentacleOffset );
+                    tentacleLine.SetPosition( 1, tentacleHitPoint );
+                    float magnitude = ( tentacleHitPoint - ( transform.position + tentacleOffset ) ).magnitude;
+                    if ( transform.localScale.x < 0f )
                     {
-                        this.tentacleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * tentacleMaterialScale, 1f ) );
-                        this.tentacleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * tentacleMaterialOffset, 0f ) );
+                        tentacleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * tentacleMaterialScale, 1f ) );
+                        tentacleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * tentacleMaterialOffset, 0f ) );
                     }
-                    else if ( base.transform.localScale.x > 0f )
+                    else if ( transform.localScale.x > 0f )
                     {
-                        this.tentacleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * tentacleMaterialScale, -1f ) );
-                        this.tentacleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * tentacleMaterialOffset, 0f ) );
+                        tentacleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * tentacleMaterialScale, -1f ) );
+                        tentacleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * tentacleMaterialOffset, 0f ) );
                     }
                 }
             }
-            else if ( this.currentTentacleState == TentacleState.Attached )
+            else if ( currentTentacleState == TentacleState.Attached )
             {
-                this.tentacleRetractTimer += this.t;
+                tentacleRetractTimer += t;
                 // Impale unit if possible or hit unit / ground if not
-                if ( !this.impaled )
+                if ( !impaled )
                 {
-                    if ( this.tentacleHitUnit )
+                    if ( tentacleHitUnit )
                     {
                         // If unit is heavy, hit enemy but don't impale
                         if ( unitHit.IsHeavy() )
                         {
-                            unitHit.Damage( 25, DamageType.Blade, base.transform.localScale.x * 500f, 200f, (int)base.transform.localScale.x, this, this.tentacleHitPoint.x, this.tentacleHitPoint.y );
-                            this.unitHit = null;
+                            unitHit.Damage( 25, DamageType.Blade, transform.localScale.x * 500f, 200f, (int)transform.localScale.x, this, tentacleHitPoint.x, tentacleHitPoint.y );
+                            unitHit = null;
                         }
                         else
                         {
                             // Play impale sound
-                            Sound.GetInstance().PlaySoundEffectAt( this.tentacleImpaleSounds, 0.7f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
-                            this.tentacleImpaler.position = tentacleHitPoint;
-                            this.unitHit.Impale( tentacleImpaler, new Vector3( base.transform.localScale.x, 0f, 0f ), 0, base.transform.localScale.x, 0, 0, 0 );
-                            this.unitHit.Y = this.tentacleHitPoint.y - 8f;
+                            Sound.GetInstance().PlaySoundEffectAt( tentacleImpaleSounds, 0.7f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
+                            tentacleImpaler.position = tentacleHitPoint;
+                            unitHit.Impale( tentacleImpaler, new Vector3( transform.localScale.x, 0f, 0f ), 0, transform.localScale.x, 0, 0, 0 );
+                            unitHit.Y = tentacleHitPoint.y - 8f;
                             if ( unitHit is Mook )
                             {
                                 unitHit.useImpaledFrames = true;
-                                Traverse.Create( ( unitHit as Mook ) ).Field( "impaledPosition" ).SetValue( new Vector3( base.transform.localScale.x < 0 ? float.MaxValue : float.MinValue, 0, 0 ) );
+                                Traverse.Create( unitHit as Mook ).Field( "impaledPosition" )
+                                    .SetValue( new Vector3( transform.localScale.x < 0 ? float.MaxValue : float.MinValue, 0, 0 ) );
                             }
                         }
                     }
-                    else if ( this.tentacleHitGround )
+                    else if ( tentacleHitGround )
                     {
                         DamageCollider( groundHit );
                     }
-                    this.impaled = true;
+                    impaled = true;
                 }
-                this.tentacleLine.SetPosition( 0, base.transform.position + this.tentacleOffset );
-                this.tentacleLine.SetPosition( 1, this.tentacleHitPoint );
-                this.tentacleLine.startWidth = 3f;
-                this.tentacleLine.endWidth = 3f;
-                this.tentacleLine.widthMultiplier = 1f;
-                if ( this.tentacleRetractTimer > 0.25f )
+                tentacleLine.SetPosition( 0, transform.position + tentacleOffset );
+                tentacleLine.SetPosition( 1, tentacleHitPoint );
+                tentacleLine.startWidth = 3f;
+                tentacleLine.endWidth = 3f;
+                tentacleLine.widthMultiplier = 1f;
+                if ( tentacleRetractTimer > 0.25f )
                 {
-                    this.currentTentacleState = TentacleState.Retracting;
+                    currentTentacleState = TentacleState.Retracting;
                 }
             }
-            else if ( this.currentTentacleState == TentacleState.Retracting || this.currentTentacleState == TentacleState.ReadyToEat )
+            else if ( currentTentacleState == TentacleState.Retracting || currentTentacleState == TentacleState.ReadyToEat )
             {
                 // Move tentacleHitPoint towards player
-                this.tentacleHitPoint = Vector3.MoveTowards( this.tentacleHitPoint, base.transform.position + this.tentacleOffset, ( tentacleHitUnit ? 200f : 400f ) * this.t );
+                tentacleHitPoint = Vector3.MoveTowards( tentacleHitPoint, transform.position + tentacleOffset, ( tentacleHitUnit ? 200f : 400f ) * t );
                 // Update tentacleImpaler position
-                this.tentacleImpaler.position = tentacleHitPoint;
+                tentacleImpaler.position = tentacleHitPoint;
 
-                this.tentacleLine.SetPosition( 0, base.transform.position + this.tentacleOffset );
-                this.tentacleLine.SetPosition( 1, this.tentacleHitPoint );
-                this.tentacleLine.startWidth = 3f;
-                this.tentacleLine.endWidth = 3f;
-                this.tentacleLine.widthMultiplier = 1f;
+                tentacleLine.SetPosition( 0, transform.position + tentacleOffset );
+                tentacleLine.SetPosition( 1, tentacleHitPoint );
+                tentacleLine.startWidth = 3f;
+                tentacleLine.endWidth = 3f;
+                tentacleLine.widthMultiplier = 1f;
 
                 // If tentacleHitPoint is close to player, move to ready to eat state
-                if ( this.currentTentacleState != TentacleState.ReadyToEat && Tools.FastAbsWithinRange( tentacleHitPoint.x - base.transform.position.x, 45f ) )
+                if ( currentTentacleState != TentacleState.ReadyToEat && Tools.FastAbsWithinRange( tentacleHitPoint.x - transform.position.x, 45f ) )
                 {
-                    this.currentTentacleState = TentacleState.ReadyToEat;
+                    currentTentacleState = TentacleState.ReadyToEat;
                 }
             }
         }
@@ -2225,7 +2264,8 @@ namespace RJBrocready
         #region ThingMelee
         protected override void DeactivateGun()
         {
-            if ( !( this.theThing && ( this.doingMelee || this.actuallyUsingSpecial || this.fire || this.releasedFire || this.currentState == ThingState.EnteringMonsterForm || this.currentState == ThingState.Reforming ) ) )
+            if ( !( theThing && ( doingMelee || actuallyUsingSpecial || fire || releasedFire || currentState == ThingState.EnteringMonsterForm ||
+                                  currentState == ThingState.Reforming ) ) )
             {
                 base.DeactivateGun();
             }
@@ -2235,56 +2275,62 @@ namespace RJBrocready
         {
             SetGestureAnimation( GestureElement.Gestures.None );
             EnterMonsterForm();
-            this.gunFrame = 0;
-            this.ActivateGun();
+            gunFrame = 0;
+            ActivateGun();
         }
 
         protected void ThingMeleeAttack( bool shouldTryHitTerrain, bool playMissSound )
         {
             bool flag;
-            Map.DamageDoodads( 3, DamageType.Blade, base.X + (float)( base.Direction * 4 ), base.Y, 0f, 0f, 14f, base.playerNum, out flag, null );
-            if ( Physics.Raycast( new Vector3( base.X - 6f * base.transform.localScale.x, base.Y + this.waistHeight, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, 20f, this.fragileLayer ) && this.raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
+            Map.DamageDoodads( 3, DamageType.Blade, X + (float)( Direction * 4 ), Y, 0f, 0f, 14f, playerNum, out flag, null );
+            if ( Physics.Raycast( new Vector3( X - 6f * transform.localScale.x, Y + waistHeight, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit, 20f,
+                    fragileLayer ) && raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
             {
-                this.raycastHit.collider.gameObject.SendMessage( "Open", (int)base.transform.localScale.x );
-                MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, 1, DamageType.Crush, base.transform.localScale.x * 500f, 50f, base.X, base.Y );
+                raycastHit.collider.gameObject.SendMessage( "Open", (int)transform.localScale.x );
+                MapController.Damage_Networked( this, raycastHit.collider.gameObject, 1, DamageType.Crush, transform.localScale.x * 500f, 50f, X, Y );
             }
             List<BroforceObject> temp = new List<BroforceObject>();
 
-            if ( Map.HitUnits( this, base.playerNum, 1, 1, DamageType.Blade, 12f, 24f, base.X + transform.localScale.x * 8f, base.Y + 8f, transform.localScale.x * 100f, 100f, true, true, true, temp ) )
+            if ( Map.HitUnits( this, playerNum, 1, 1, DamageType.Blade, 12f, 24f, X + transform.localScale.x * 8f, Y + 8f, transform.localScale.x * 100f, 100f, true, true, true,
+                    temp ) )
             {
                 temp.Clear();
-                Map.HitUnits( this, base.playerNum, 24, 25, DamageType.GibIfDead, 12f, 24f, base.X + transform.localScale.x * 8f, base.Y + 8f, transform.localScale.x * 100f, 100f, true, true, true, temp );
-                this.meleeHasHit = true;
+                Map.HitUnits( this, playerNum, 24, 25, DamageType.GibIfDead, 12f, 24f, X + transform.localScale.x * 8f, Y + 8f, transform.localScale.x * 100f, 100f, true, true,
+                    true, temp );
+                meleeHasHit = true;
             }
             else if ( playMissSound )
             {
             }
-            this.meleeChosenUnit = null;
-            if ( shouldTryHitTerrain && this.ThingHitTerrain( 20, 4, 0, 12f, 15, true ) )
+            meleeChosenUnit = null;
+            if ( shouldTryHitTerrain && ThingHitTerrain( 20, 4, 0, 12f, 15, true ) )
             {
-                this.meleeHasHit = true;
+                meleeHasHit = true;
             }
-            this.TriggerBroMeleeEvent();
+            TriggerBroMeleeEvent();
             SortOfFollow.Shake( 0.5f );
         }
 
         protected bool ThingHitTerrain( float xdistance, float ydistance, int offset, float yoffset, int meleeDamage, bool playSound )
         {
             // Check straight
-            bool hit = Physics.Raycast( new Vector3( base.X - base.transform.localScale.x * 4f, base.Y + yoffset, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, (float)( xdistance + offset ), this.groundLayer );
+            bool hit = Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + yoffset, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit,
+                (float)( xdistance + offset ), groundLayer );
 
             if ( ydistance > 0 )
             {
                 // Check down
                 if ( !hit )
                 {
-                    hit = Physics.Raycast( new Vector3( base.X - base.transform.localScale.x * 4f, base.Y + yoffset - ydistance, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, (float)( xdistance + offset ), this.groundLayer );
+                    hit = Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + yoffset - ydistance, 0f ), new Vector3( transform.localScale.x, 0f, 0f ),
+                        out raycastHit, (float)( xdistance + offset ), groundLayer );
                 }
 
                 // Check up
                 if ( !hit )
                 {
-                    hit = Physics.Raycast( new Vector3( base.X - base.transform.localScale.x * 4f, base.Y + yoffset + ydistance, 0f ), new Vector3( base.transform.localScale.x, 0f, 0f ), out this.raycastHit, (float)( xdistance + offset ), this.groundLayer );
+                    hit = Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + yoffset + ydistance, 0f ), new Vector3( transform.localScale.x, 0f, 0f ),
+                        out raycastHit, (float)( xdistance + offset ), groundLayer );
                 }
             }
 
@@ -2293,137 +2339,137 @@ namespace RJBrocready
                 return false;
             }
 
-            Cage component = this.raycastHit.collider.GetComponent<Cage>();
-            if ( component == null && this.raycastHit.collider.transform.parent != null )
+            Cage component = raycastHit.collider.GetComponent<Cage>();
+            if ( component == null && raycastHit.collider.transform.parent != null )
             {
-                component = this.raycastHit.collider.transform.parent.GetComponent<Cage>();
+                component = raycastHit.collider.transform.parent.GetComponent<Cage>();
             }
             if ( component != null )
             {
-                MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, component.health, DamageType.Melee, 0f, 40f, this.raycastHit.point.x, this.raycastHit.point.y );
+                MapController.Damage_Networked( this, raycastHit.collider.gameObject, component.health, DamageType.Melee, 0f, 40f, raycastHit.point.x, raycastHit.point.y );
                 return true;
             }
-            MapController.Damage_Networked( this, this.raycastHit.collider.gameObject, meleeDamage, DamageType.Melee, 0f, 40f, this.raycastHit.point.x, this.raycastHit.point.y );
+            MapController.Damage_Networked( this, raycastHit.collider.gameObject, meleeDamage, DamageType.Melee, 0f, 40f, raycastHit.point.x, raycastHit.point.y );
             // Play hitting terrain sound for the thing
             if ( playSound )
             {
-                this.sound.PlaySoundEffectAt( this.soundHolder.meleeHitTerrainSound, 0.35f, base.transform.position, 1f, true, false, false, 0f );
+                sound.PlaySoundEffectAt( soundHolder.meleeHitTerrainSound, 0.35f, transform.position, 1f, true, false, false, 0f );
             }
-            EffectsController.CreateProjectilePopWhiteEffect( this.raycastHit.point.x, this.raycastHit.point.y );
+            EffectsController.CreateProjectilePopWhiteEffect( raycastHit.point.x, raycastHit.point.y );
             return true;
         }
 
         protected void ThingAnimateMelee()
         {
-            if ( this.currentState == ThingState.EnteringMonsterForm )
+            if ( currentState == ThingState.EnteringMonsterForm )
             {
-                base.frameRate = 0.06f;
-                this.AnimateBecomingMonster();
-                if ( this.currentState == ThingState.MonsterForm )
+                frameRate = 0.06f;
+                AnimateBecomingMonster();
+                if ( currentState == ThingState.MonsterForm )
                 {
-                    this.gunFrame = 0;
+                    gunFrame = 0;
                 }
             }
             else
             {
-                if ( this.gunFrame < 2 )
+                if ( gunFrame < 2 )
                 {
-                    this.gunFrame = 2;
+                    gunFrame = 2;
                 }
-                base.frameRate = 0.07f;
-                this.sprite.SetLowerLeftPixel( 0f, 32f );
-                this.gunSprite.SetLowerLeftPixel( this.gunFrame * 64f, 320f );
-                if ( this.gunFrame == 3 && !this.playedAxeSound )
+                frameRate = 0.07f;
+                sprite.SetLowerLeftPixel( 0f, 32f );
+                gunSprite.SetLowerLeftPixel( gunFrame * 64f, 320f );
+                if ( gunFrame == 3 && !playedAxeSound )
                 {
-                    this.sound.PlaySoundEffectAt( this.biteSound, 0.45f, base.transform.position, 1f, true, false, false, 0f );
-                    this.playedAxeSound = true;
+                    sound.PlaySoundEffectAt( biteSound, 0.45f, transform.position, 1f, true, false, false, 0f );
+                    playedAxeSound = true;
                 }
-                else if ( this.gunFrame == 6 )
+                else if ( gunFrame == 6 )
                 {
-                    this.ThingMeleeAttack( true, true );
+                    ThingMeleeAttack( true, true );
                 }
-                else if ( this.gunFrame > 6 && this.gunFrame <= 7 && !this.meleeHasHit )
+                else if ( gunFrame > 6 && gunFrame <= 7 && !meleeHasHit )
                 {
-                    this.ThingMeleeAttack( false, false );
+                    ThingMeleeAttack( false, false );
                 }
-                if ( this.gunFrame > 9 )
+                if ( gunFrame > 9 )
                 {
-                    this.gunFrame = 0;
-                    this.CancelMelee();
-                    if ( this.meleeBufferedPress )
+                    gunFrame = 0;
+                    CancelMelee();
+                    if ( meleeBufferedPress )
                     {
-                        this.meleeBufferedPress = false;
-                        this.StartCustomMelee();
+                        meleeBufferedPress = false;
+                        StartCustomMelee();
                     }
                 }
             }
-            ++this.gunFrame;
+            ++gunFrame;
         }
 
         protected void ThingRunMeleeMovement()
         {
-            if ( this.jumpingMelee )
+            if ( jumpingMelee )
             {
-                this.ApplyFallingGravity();
-                if ( this.yI < this.maxFallSpeed )
+                ApplyFallingGravity();
+                if ( yI < maxFallSpeed )
                 {
-                    this.yI = this.maxFallSpeed;
+                    yI = maxFallSpeed;
                 }
             }
-            else if ( this.dashingMelee )
+            else if ( dashingMelee )
             {
                 // Stand still during transformation
-                if ( this.currentState == ThingState.EnteringMonsterForm )
+                if ( currentState == ThingState.EnteringMonsterForm )
                 {
-                    this.xI = 0f;
-                    this.yI = 0f;
+                    xI = 0f;
+                    yI = 0f;
                 }
-                else if ( this.gunFrame <= 1 )
+                else if ( gunFrame <= 1 )
                 {
-                    this.xI = this.speed * 0.1f * base.transform.localScale.x;
-                    this.yI = 0f;
+                    xI = speed * 0.1f * transform.localScale.x;
+                    yI = 0f;
                 }
-                else if ( this.gunFrame <= 5 )
+                else if ( gunFrame <= 5 )
                 {
-                    if ( this.meleeChosenUnit == null )
+                    if ( meleeChosenUnit == null )
                     {
-                        if ( !this.isInQuicksand )
+                        if ( !isInQuicksand )
                         {
-                            this.xI = this.speed * 1f * base.transform.localScale.x;
+                            xI = speed * 1f * transform.localScale.x;
                         }
-                        this.yI = 0f;
+                        yI = 0f;
                     }
-                    else if ( !this.isInQuicksand )
+                    else if ( !isInQuicksand )
                     {
-                        this.xI = this.speed * 0.6f * base.transform.localScale.x + ( this.meleeChosenUnit.X - base.X ) * 2f;
+                        xI = speed * 0.6f * transform.localScale.x + ( meleeChosenUnit.X - X ) * 2f;
                     }
                 }
-                else if ( this.gunFrame <= 9 )
+                else if ( gunFrame <= 9 )
                 {
-                    if ( !this.isInQuicksand )
+                    if ( !isInQuicksand )
                     {
-                        this.xI = this.speed * 0.2f * base.transform.localScale.x;
+                        xI = speed * 0.2f * transform.localScale.x;
                     }
-                    this.ApplyFallingGravity();
+                    ApplyFallingGravity();
                 }
                 else
                 {
-                    this.ApplyFallingGravity();
+                    ApplyFallingGravity();
                 }
             }
-            else if ( base.Y > this.groundHeight + 1f )
+            else if ( Y > groundHeight + 1f )
             {
-                this.CancelMelee();
+                CancelMelee();
             }
         }
 
         protected void ThingCancelMelee()
         {
-            if ( this.doingMelee )
+            if ( doingMelee )
             {
-                this.jumpTime = -1f;
-                this.gunSprite.meshRender.material = this.thingGunMaterial;
-                this.gunSprite.RecalcTexture();
+                jumpTime = -1f;
+                gunSprite.meshRender.material = thingGunMaterial;
+                gunSprite.RecalcTexture();
                 EnterMonsterFormIdle();
             }
         }

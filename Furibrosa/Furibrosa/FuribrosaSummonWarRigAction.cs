@@ -65,11 +65,14 @@ namespace Furibrosa
                 currentWarRig.SetToGround();
             }
 
-            currentWarRig.SetTarget( summoner, targetPoint.x, new Vector3( direction, currentWarRig.transform.localScale.y, currentWarRig.transform.localScale.z ), direction, true );
+            currentWarRig.SetTarget( summoner, targetPoint.x, new Vector3( direction, currentWarRig.transform.localScale.y, currentWarRig.transform.localScale.z ), direction,
+                true );
             currentWarRig.gameObject.SetActive( true );
 
             if ( summoner != null )
+            {
                 summoner.currentWarRig = currentWarRig;
+            }
 
             state = TriggerActionState.Done;
         }

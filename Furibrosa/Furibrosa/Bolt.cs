@@ -25,8 +25,8 @@ namespace Furibrosa
 
             canMakeEffectsMoreThanOnce = true;
             stunOnHit = false;
-            groundLayer = ( 1 << LayerMask.NameToLayer( "Ground" ) | 1 << LayerMask.NameToLayer( "LargeObjects" ) | 1 << LayerMask.NameToLayer( "FLUI" ) );
-            barrierLayer = ( 1 << LayerMask.NameToLayer( "MobileBarriers" ) | 1 << LayerMask.NameToLayer( "IndestructibleGround" ) );
+            groundLayer = ( 1 << LayerMask.NameToLayer( "Ground" ) ) | ( 1 << LayerMask.NameToLayer( "LargeObjects" ) ) | ( 1 << LayerMask.NameToLayer( "FLUI" ) );
+            barrierLayer = ( 1 << LayerMask.NameToLayer( "MobileBarriers" ) ) | ( 1 << LayerMask.NameToLayer( "IndestructibleGround" ) );
             friendlyBarrierLayer = 1 << LayerMask.NameToLayer( "FriendlyBarriers" );
             fragileLayer = 1 << LayerMask.NameToLayer( "DirtyHippie" );
             zOffset = ( 1f - Random.value * 2f ) * 0.04f;
@@ -151,11 +151,18 @@ namespace Furibrosa
             Map.DamageDoodads( damageInternal, damageType, X, Y, xI, yI, projectileSize, playerNum, out _, this );
             RegisterProjectile();
             CheckReturnZones();
-            if ( ( canReflect && playerNum >= 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ), new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, barrierLayer ) ) || ( !horizontalProjectile && Physics.Raycast( new Vector3( X, Y, 0f ), new Vector3( xI, yI, 0f ), out raycastHit, projectileSize + startProjectileSpeed * t, barrierLayer ) ) )
+            if ( ( canReflect && playerNum >= 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ),
+                    new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, barrierLayer ) ) || ( !horizontalProjectile && Physics.Raycast( new Vector3( X, Y, 0f ),
+                    new Vector3( xI, yI, 0f ), out raycastHit, projectileSize + startProjectileSpeed * t, barrierLayer ) ) )
             {
                 ReflectProjectile( raycastHit );
             }
-            else if ( ( canReflect && playerNum < 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ), new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, friendlyBarrierLayer ) ) || ( !horizontalProjectile && Physics.Raycast( new Vector3( X, Y, 0f ), new Vector3( xI, yI, 0f ), out raycastHit, projectileSize + startProjectileSpeed * t, friendlyBarrierLayer ) ) )
+            else if ( ( canReflect && playerNum < 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ),
+                         new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, friendlyBarrierLayer ) ) || ( !horizontalProjectile &&
+                                                                                                                       Physics.Raycast( new Vector3( X, Y, 0f ),
+                                                                                                                           new Vector3( xI, yI, 0f ), out raycastHit,
+                                                                                                                           projectileSize + startProjectileSpeed * t,
+                                                                                                                           friendlyBarrierLayer ) ) )
             {
                 playerNum = 5;
                 firedBy = null;
@@ -233,7 +240,7 @@ namespace Furibrosa
         {
             foreach ( Unit unit in hitUnits )
             {
-                unit.Damage( unit.health, DamageType.Spikes, xI, yI, ( int )Mathf.Sign( xI ), firedBy, X, Y );
+                unit.Damage( unit.health, DamageType.Spikes, xI, yI, (int)Mathf.Sign( xI ), firedBy, X, Y );
             }
 
             stuckInPlace = true;
@@ -258,7 +265,7 @@ namespace Furibrosa
                 {
                     if ( firstUnit.IsHeavy() )
                     {
-                        firstUnit.Damage( damageInternal, DamageType.Melee, xI, yI, ( int )Mathf.Sign( xI ), firedBy, X, Y );
+                        firstUnit.Damage( damageInternal, DamageType.Melee, xI, yI, (int)Mathf.Sign( xI ), firedBy, X, Y );
                         MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                         Sound.GetInstance().PlaySoundEffectAt( soundHolder.specialSounds, 0.4f, transform.position, 1f, true, false, false, 0f );
                         if ( !( firstUnit is DolphLundrenSoldier ) )

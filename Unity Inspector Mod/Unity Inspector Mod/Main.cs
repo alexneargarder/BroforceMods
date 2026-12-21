@@ -34,8 +34,8 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var harmony = new Harmony( modEntry.Info.Id );
-                var assembly = Assembly.GetExecutingAssembly();
+                Harmony harmony = new Harmony( modEntry.Info.Id );
+                Assembly assembly = Assembly.GetExecutingAssembly();
                 harmony.PatchAll( assembly );
                 Log( "Harmony patches applied successfully" );
                 InputSimulator.CheckPatches( harmony, null );
@@ -84,7 +84,8 @@ namespace Unity_Inspector_Mod
             // Drawn before the toggle so the Layout and event passes see the same value
             if ( settings.allowRemoteConnections )
             {
-                GUILayout.Label( $"Remote connections are on. A client on the network needs the token from {tokenFile}, which changes every time the server starts. The mod's log names its full path." );
+                GUILayout.Label(
+                    $"Remote connections are on. A client on the network needs the token from {tokenFile}, which changes every time the server starts. The mod's log names its full path." );
             }
 
             if ( settings.allowRemoteConnections != ( settings.allowRemoteConnections = GUILayout.Toggle( settings.allowRemoteConnections,

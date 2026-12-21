@@ -141,6 +141,5 @@ namespace Drunken_Broster.MeleeItems
             EffectsController.CreateSlimeCover( 15, X, Y + 8f, 60f );
 
         }
-
     }
 }

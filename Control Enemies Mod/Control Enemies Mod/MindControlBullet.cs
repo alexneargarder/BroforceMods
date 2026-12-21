@@ -77,7 +77,8 @@ namespace Control_Enemies_Mod
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit3 = Map.units[i];
-                if ( unit3 != null && !unit3.invulnerable && unit3.health <= num && GameModeController.DoesPlayerNumDamage( playerNum, unit3.playerNum ) && unit3 is TestVanDammeAnim )
+                if ( unit3 != null && !unit3.invulnerable && unit3.health <= num && GameModeController.DoesPlayerNumDamage( playerNum, unit3.playerNum ) &&
+                     unit3 is TestVanDammeAnim )
                 {
                     float f = unit3.X - x;
                     if ( Mathf.Abs( f ) - xRange < unit3.width )
@@ -92,7 +93,7 @@ namespace Control_Enemies_Mod
                                 {
                                     // Check if unit is a facehugger that is facehugging our current unit
                                     AlienFaceHugger facehugger = unit3 as AlienFaceHugger;
-                                    if ( facehugger != null && ( bool )facehugger.GetFieldValue( "connectedToFace" ) && facehugger.inseminatedUnit == firedBy )
+                                    if ( facehugger != null && (bool)facehugger.GetFieldValue( "connectedToFace" ) && facehugger.inseminatedUnit == firedBy )
                                     {
                                         // Skip this facehugger since they're facehugging us
                                         continue;

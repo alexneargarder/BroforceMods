@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace Captain_Ameribro
 {
-
     public class Shield : CustomProjectile
     {
         // General
@@ -74,19 +73,19 @@ namespace Captain_Ameribro
 
         protected override void Awake()
         {
-            this.SpriteWidth = 16;
-            this.SpriteHeight = 16;
+            SpriteWidth = 16;
+            SpriteHeight = 16;
 
-            this.ladderLayer = 1 << LayerMask.NameToLayer( "Ladders" );
+            ladderLayer = 1 << LayerMask.NameToLayer( "Ladders" );
 
-            this.shieldCollider = this.GetComponent<SphereCollider>();
+            shieldCollider = GetComponent<SphereCollider>();
 
-            if ( this.DefaultSoundHolder == null )
+            if ( DefaultSoundHolder == null )
             {
-                this.DefaultSoundHolder = ( HeroController.GetHeroPrefab( HeroType.BroMax ) as BroMax ).boomerang.soundHolder;
+                DefaultSoundHolder = ( HeroController.GetHeroPrefab( HeroType.BroMax ) as BroMax ).boomerang.soundHolder;
             }
 
-            this.soundVolume = 0.09f;
+            soundVolume = 0.09f;
 
             base.Awake();
         }
@@ -104,228 +103,235 @@ namespace Captain_Ameribro
 
         public override void Fire( float x, float y, float xI, float yI, float _zOffset, int playerNum, MonoBehaviour FiredBy )
         {
-            this.shieldSpeed = xI;
+            shieldSpeed = xI;
             if ( xI > 0f )
             {
-                this.rotationSpeed *= -1f;
+                rotationSpeed *= -1f;
             }
-            this.shieldCollider.transform.parent = base.transform.parent;
+            shieldCollider.transform.parent = transform.parent;
 
             //Calling projectile base fire
             //base.Fire( x, y, X, yI, _zOffset, playerNum, FiredBy);
-            this.t = Time.deltaTime;
-            this.damageInternal = this.damage;
-            this.fullLife = this.life;
-            this.fullDamage = this.damage;
-            this.SetXY( x, y );
+            t = Time.deltaTime;
+            damageInternal = damage;
+            fullLife = life;
+            fullDamage = damage;
+            SetXY( x, y );
             this.xI = xI;
             this.yI = yI;
 
             // Init targetting variables
-            this.speed = Mathf.Abs( this.xI );
-            this.bounceCount = 5;
+            speed = Mathf.Abs( this.xI );
+            bounceCount = 5;
 
-            this.originalSpeed = this.speed;
+            originalSpeed = speed;
             if ( xI > 0f )
             {
-                this.angle = 1.57079637f;
+                angle = 1.57079637f;
             }
             else
             {
-                this.angle = -1.57079637f;
+                angle = -1.57079637f;
             }
-            this.targetAngle = this.angle;
-            this.originalAngle = this.angle;
+            targetAngle = angle;
+            originalAngle = angle;
 
             this.playerNum = playerNum;
-            this.SetPosition();
-            this.SetRotation();
-            this.firedBy = FiredBy;
+            SetPosition();
+            SetRotation();
+            firedBy = FiredBy;
             Vector3 vector = new Vector3( xI, yI, 0f );
-            this.startProjectileSpeed = vector.magnitude;
+            startProjectileSpeed = vector.magnitude;
             if ( playerNum >= 0 && playerNum <= 3 )
             {
-                ScaleProjectileWithPerks component = base.GetComponent<ScaleProjectileWithPerks>();
+                ScaleProjectileWithPerks component = GetComponent<ScaleProjectileWithPerks>();
                 component?.Setup( this );
             }
-            this.CheckSpawnPoint();
-            this.zOffset = _zOffset;
-            this.CheckFriendlyFireMaterial();
+            CheckSpawnPoint();
+            zOffset = _zOffset;
+            CheckFriendlyFireMaterial();
             // End projectile base fire
 
-            base.gameObject.AddComponent<AudioSource>();
-            base.GetComponent<AudioSource>().playOnAwake = false;
-            base.GetComponent<AudioSource>().rolloffMode = AudioRolloffMode.Linear;
-            base.GetComponent<AudioSource>().minDistance = 100f;
-            base.GetComponent<AudioSource>().dopplerLevel = 0.02f;
-            base.GetComponent<AudioSource>().maxDistance = 220f;
-            base.GetComponent<AudioSource>().spatialBlend = 1f;
-            base.GetComponent<AudioSource>().volume = this.soundVolume;
-            base.GetComponent<AudioSource>().loop = true;
-            base.GetComponent<AudioSource>().clip = this.soundHolder.specialSounds[UnityEngine.Random.Range( 0, this.soundHolder.specialSounds.Length )];
-            base.GetComponent<AudioSource>().Play();
-            Sound.GetInstance().PlaySoundEffectAt( this.soundHolder.effortSounds, 0.4f, base.transform.position, 1.15f + UnityEngine.Random.value * 0.1f, true, false, false, 0f );
-            this.xStart = x - Mathf.Sign( xI ) * 48f;
-            this.lastXI = xI;
+            gameObject.AddComponent<AudioSource>();
+            GetComponent<AudioSource>().playOnAwake = false;
+            GetComponent<AudioSource>().rolloffMode = AudioRolloffMode.Linear;
+            GetComponent<AudioSource>().minDistance = 100f;
+            GetComponent<AudioSource>().dopplerLevel = 0.02f;
+            GetComponent<AudioSource>().maxDistance = 220f;
+            GetComponent<AudioSource>().spatialBlend = 1f;
+            GetComponent<AudioSource>().volume = soundVolume;
+            GetComponent<AudioSource>().loop = true;
+            GetComponent<AudioSource>().clip = soundHolder.specialSounds[Random.Range( 0, soundHolder.specialSounds.Length )];
+            GetComponent<AudioSource>().Play();
+            Sound.GetInstance().PlaySoundEffectAt( soundHolder.effortSounds, 0.4f, transform.position, 1.15f + Random.value * 0.1f, true, false, false, 0f );
+            xStart = x - Mathf.Sign( xI ) * 48f;
+            lastXI = xI;
         }
 
         public void Setup( TestVanDammeAnim player, float currentSpecialCharge = 0f, bool enableBoomerang = true )
         {
-            this.throwingPlayer = player;
-            this.shouldBoomerang = enableBoomerang;
+            throwingPlayer = player;
+            shouldBoomerang = enableBoomerang;
 
-            this.shieldCharge = currentSpecialCharge;
+            shieldCharge = currentSpecialCharge;
 
-            this.damageType = DamageType.Crush;
+            damageType = DamageType.Crush;
 
-            this.damage = BaseDamage + (int)System.Math.Round( BaseDamage * currentSpecialCharge );
+            damage = BaseDamage + (int)System.Math.Round( BaseDamage * currentSpecialCharge );
 
-            this.damageInternal = this.damage;
-            this.fullDamage = this.damage;
-            this.bossDamage = 3 * this.damage + 4;
+            damageInternal = damage;
+            fullDamage = damage;
+            bossDamage = 3 * damage + 4;
 
-            this.knockbackXI = this.knockbackXI + ( this.knockbackXI * currentSpecialCharge );
-            this.knockbackYI = this.knockbackYI + ( this.knockbackYI * currentSpecialCharge );
+            knockbackXI = knockbackXI + knockbackXI * currentSpecialCharge;
+            knockbackYI = knockbackYI + knockbackYI * currentSpecialCharge;
 
-            if ( this.throwingPlayer != null )
+            if ( throwingPlayer != null )
             {
-                this.startingThrowX = this.throwingPlayer.X;
-                this.startingThrowY = this.throwingPlayer.Y;
-                this.startingThrowVector = this.throwingPlayer.transform.position;
+                startingThrowX = throwingPlayer.X;
+                startingThrowY = throwingPlayer.Y;
+                startingThrowVector = throwingPlayer.transform.position;
             }
             else
             {
-                this.startingThrowX = 0f;
-                this.startingThrowY = 0f;
-                this.startingThrowVector = Vector3.zero;
+                startingThrowX = 0f;
+                startingThrowY = 0f;
+                startingThrowVector = Vector3.zero;
             }
 
-            base.transform.eulerAngles = new Vector3( 0f, 0f, 0f );
+            transform.eulerAngles = new Vector3( 0f, 0f, 0f );
 
-            this.enabled = true;
+            enabled = true;
 
-            this.returnTime += ChargeReturnScalar * this.shieldCharge;
+            returnTime += ChargeReturnScalar * shieldCharge;
         }
 
         protected override void CheckSpawnPoint()
         {
-            Collider[] array = Physics.OverlapSphere( new Vector3( base.X, base.Y, 0f ), 5f, this.groundLayer );
+            Collider[] array = Physics.OverlapSphere( new Vector3( X, Y, 0f ), 5f, groundLayer );
             if ( array.Length > 0 )
             {
-                this.MakeEffects( false, base.X, base.Y, false, this.raycastHit.normal, this.raycastHit.point );
+                MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                 for ( int i = 0; i < array.Length; i++ )
                 {
-                    this.ProjectileApplyDamageToBlock( array[i].gameObject, this.damageInternal, this.damageType, this.xI, this.yI );
+                    ProjectileApplyDamageToBlock( array[i].gameObject, damageInternal, damageType, xI, yI );
                 }
-                this.returnTime = 0f;
-                this.xI = 0f;
+                returnTime = 0f;
+                xI = 0f;
             }
-            this.RegisterProjectile();
-            this.CheckReturnZones();
-            if ( ( this.canReflect && this.playerNum >= 0 && this.horizontalProjectile && Physics.Raycast( new Vector3( base.X - Mathf.Sign( this.xI ) * this.projectileSize * 2f, base.Y, 0f ), new Vector3( this.xI, this.yI, 0f ), out this.raycastHit, this.projectileSize * 3f, this.barrierLayer ) ) || ( !this.horizontalProjectile && Physics.Raycast( new Vector3( base.X, base.Y, 0f ), new Vector3( this.xI, this.yI, 0f ), out this.raycastHit, this.projectileSize + this.startProjectileSpeed * this.t, this.barrierLayer ) ) )
+            RegisterProjectile();
+            CheckReturnZones();
+            if ( ( canReflect && playerNum >= 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ),
+                    new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, barrierLayer ) ) || ( !horizontalProjectile && Physics.Raycast( new Vector3( X, Y, 0f ),
+                    new Vector3( xI, yI, 0f ), out raycastHit, projectileSize + startProjectileSpeed * t, barrierLayer ) ) )
             {
-                this.ReflectProjectile( this.raycastHit );
+                ReflectProjectile( raycastHit );
             }
-            else if ( ( this.canReflect && this.playerNum < 0 && this.horizontalProjectile && Physics.Raycast( new Vector3( base.X - Mathf.Sign( this.xI ) * this.projectileSize * 2f, base.Y, 0f ), new Vector3( this.xI, this.yI, 0f ), out this.raycastHit, this.projectileSize * 3f, this.friendlyBarrierLayer ) ) || ( !this.horizontalProjectile && Physics.Raycast( new Vector3( base.X, base.Y, 0f ), new Vector3( this.xI, this.yI, 0f ), out this.raycastHit, this.projectileSize + this.startProjectileSpeed * this.t, this.friendlyBarrierLayer ) ) )
+            else if ( ( canReflect && playerNum < 0 && horizontalProjectile && Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize * 2f, Y, 0f ),
+                         new Vector3( xI, yI, 0f ), out raycastHit, projectileSize * 3f, friendlyBarrierLayer ) ) || ( !horizontalProjectile &&
+                                                                                                                       Physics.Raycast( new Vector3( X, Y, 0f ),
+                                                                                                                           new Vector3( xI, yI, 0f ), out raycastHit,
+                                                                                                                           projectileSize + startProjectileSpeed * t,
+                                                                                                                           friendlyBarrierLayer ) ) )
             {
-                this.ReflectProjectile( this.raycastHit );
+                ReflectProjectile( raycastHit );
             }
-            this.CheckSpawnPointFragile();
+            CheckSpawnPointFragile();
         }
 
         protected override void RunProjectile( float t )
         {
             base.RunProjectile( t ); // Calls move projectile
-            this.returnTime -= t;
-            this.collectDelayTime -= t;
+            returnTime -= t;
+            collectDelayTime -= t;
 
-            if ( this.returnTime <= 0f && !this.dropping )
+            if ( returnTime <= 0f && !dropping )
             {
-                if ( this.Y < -50 )
+                if ( Y < -50 )
                 {
-                    this.ReturnShield( this.firedBy );
+                    ReturnShield( firedBy );
                 }
-                if ( this.shouldBoomerang )
+                if ( shouldBoomerang )
                 {
-                    if ( !this.hasReachedApex && this.speed < ( 0.5 * this.originalSpeed ) ) // Shield has slowed down enough to be considered at Apex
+                    if ( !hasReachedApex && speed < 0.5 * originalSpeed ) // Shield has slowed down enough to be considered at Apex
                     {
-                        this.hasReachedApex = true;
+                        hasReachedApex = true;
 
-                        this.seekTurningSpeedLerpM = 3f;
-                        this.seekTurningSpeedM = 20f;
-                        this.seekSpeedCurrent = this.seekTurningSpeedM / 10;
+                        seekTurningSpeedLerpM = 3f;
+                        seekTurningSpeedM = 20f;
+                        seekSpeedCurrent = seekTurningSpeedM / 10;
 
-                        this.BeginReturnSeek();
+                        BeginReturnSeek();
 
 
                     }
-                    else if ( this.hasReachedApex )
+                    else if ( hasReachedApex )
                     {
-                        this.ReturnSeek();
+                        ReturnSeek();
                     }
-                    this.CheckReturnShield();
+                    CheckReturnShield();
                 }
-                else if ( !this.shouldBoomerang )
+                else if ( !shouldBoomerang )
                 {
-                    this.StartDropping();
+                    StartDropping();
                 }
-                if ( this.shouldBoomerang && this.hasReachedApex ) // Check if shield should start snapping
+                if ( shouldBoomerang && hasReachedApex ) // Check if shield should start snapping
                 {
-                    if ( !startedSnap && Vector3.Distance( this.transform.position, this.throwingPlayer.transform.position ) < 100 )
+                    if ( !startedSnap && Vector3.Distance( transform.position, throwingPlayer.transform.position ) < 100 )
                     {
                         startedSnap = true;
-                        this.seekTurningSpeedLerpM = 60f;
-                        this.seekTurningSpeedM = 20f;
+                        seekTurningSpeedLerpM = 60f;
+                        seekTurningSpeedM = 20f;
                     }
                 }
             }
-            if ( !this.dropping )
+            if ( !dropping )
             {
-                float num = 140f + Mathf.Abs( this.xI ) * 0.5f;
-                if ( this.speed != 0f && Time.timeScale > 0f )
+                float num = 140f + Mathf.Abs( xI ) * 0.5f;
+                if ( speed != 0f && Time.timeScale > 0f )
                 {
-                    float pitch = Mathf.Clamp( num / Mathf.Abs( this.speed ) * 1.2f * this.shieldLoopPitchM, 0.5f * this.shieldLoopPitchM, 1f * this.shieldLoopPitchM ) * Time.timeScale;
-                    base.GetComponent<AudioSource>().pitch = pitch;
+                    float pitch = Mathf.Clamp( num / Mathf.Abs( speed ) * 1.2f * shieldLoopPitchM, 0.5f * shieldLoopPitchM, 1f * shieldLoopPitchM ) * Time.timeScale;
+                    GetComponent<AudioSource>().pitch = pitch;
                 }
-                base.transform.Rotate( 0f, 0f, num * this.rotationSpeed * t, Space.Self );
+                transform.Rotate( 0f, 0f, num * rotationSpeed * t, Space.Self );
 
-                this.windCounter += t;
-                if ( this.windCounter > 0.0667f )
+                windCounter += t;
+                if ( windCounter > 0.0667f )
                 {
-                    this.windCount++;
-                    this.windCounter -= 0.0667f;
-                    EffectsController.CreateBoomerangWindEffect( base.X, base.Y, 5f, 0f, 0f, base.transform, 0f, (float)( this.windCount * 27 ) * this.rotationSpeed );
+                    windCount++;
+                    windCounter -= 0.0667f;
+                    EffectsController.CreateBoomerangWindEffect( X, Y, 5f, 0f, 0f, transform, 0f, (float)( windCount * 27 ) * rotationSpeed );
                 }
             }
             else
             {
-                base.transform.Rotate( 0f, 0f, this.rotationSpeed * t, Space.Self );
-                this.CheckReturnShield();
+                transform.Rotate( 0f, 0f, rotationSpeed * t, Space.Self );
+                CheckReturnShield();
             }
-            if ( Mathf.Sign( this.lastXI ) != Mathf.Sign( this.xI ) )
+            if ( Mathf.Sign( lastXI ) != Mathf.Sign( xI ) )
             {
-                this.alreadyHit.Clear();
+                alreadyHit.Clear();
             }
-            this.lastXI = this.xI;
+            lastXI = xI;
         }
 
         // Handles figuring out where the Shield should return to
         protected void BeginReturnSeek()
         {
-            this.foundMook = true;
-            this.targetX = this.throwingPlayer.X;
-            this.targetY = this.throwingPlayer.Y + throwingPlayer.height + 5;
+            foundMook = true;
+            targetX = throwingPlayer.X;
+            targetY = throwingPlayer.Y + throwingPlayer.height + 5;
 
-            float y = this.targetX - base.X;
-            float x = this.targetY - base.Y;
-            this.targetAngle = global::Math.GetAngle( x, y );
+            float y = targetX - X;
+            float x = targetY - Y;
+            targetAngle = Math.GetAngle( x, y );
 
-            DetermineReturnAngle( this.throwingPlayer.transform.position );
+            DetermineReturnAngle( throwingPlayer.transform.position );
         }
 
         protected void ReturnSeek()
         {
-            CalculateSeek( this.throwingPlayer.X, this.throwingPlayer.Y );
+            CalculateSeek( throwingPlayer.X, throwingPlayer.Y );
         }
 
         // Check whether there are blocks above / below to determine whether shield needs to return in a straight line or if it can circle around
@@ -334,41 +340,41 @@ namespace Captain_Ameribro
             bool above = false, below = false;
             float distanceBelow, distanceAbove;
             // Check below shield
-            if ( Physics.Raycast( new Vector3( base.X, base.Y, 0f ), Vector3.down, out this.raycastHit, 100f, this.groundLayer ) )
+            if ( Physics.Raycast( new Vector3( X, Y, 0f ), Vector3.down, out raycastHit, 100f, groundLayer ) )
             {
-                distanceBelow = Vector3.Distance( this.transform.position, this.raycastHit.point );
+                distanceBelow = Vector3.Distance( transform.position, raycastHit.point );
                 below = distanceBelow < 100;
             }
             // Check above shield
-            if ( Physics.Raycast( new Vector3( base.X, base.Y, 0f ), Vector3.up, out this.raycastHit, 100f, this.groundLayer ) )
+            if ( Physics.Raycast( new Vector3( X, Y, 0f ), Vector3.up, out raycastHit, 100f, groundLayer ) )
             {
-                distanceAbove = Vector3.Distance( this.transform.position, this.raycastHit.point );
+                distanceAbove = Vector3.Distance( transform.position, raycastHit.point );
                 above = distanceAbove < 100;
             }
 
             // We check the terrain around the player in case the shield entered an area with no ground above or below
-            if ( Physics.Raycast( playerPos, Vector3.down, out this.raycastHit, 100f, this.groundLayer ) )
+            if ( Physics.Raycast( playerPos, Vector3.down, out raycastHit, 100f, groundLayer ) )
             {
-                distanceBelow = Vector3.Distance( playerPos, this.raycastHit.point );
+                distanceBelow = Vector3.Distance( playerPos, raycastHit.point );
                 below = below || distanceBelow < 50;
             }
-            if ( Physics.Raycast( playerPos, Vector3.down, out this.raycastHit, 100f, this.ladderLayer ) )
+            if ( Physics.Raycast( playerPos, Vector3.down, out raycastHit, 100f, ladderLayer ) )
             {
-                distanceBelow = Vector3.Distance( playerPos, this.raycastHit.point );
+                distanceBelow = Vector3.Distance( playerPos, raycastHit.point );
                 below = below || distanceBelow < 50;
             }
 
-            if ( Physics.Raycast( playerPos, Vector3.up, out this.raycastHit, 100f, this.groundLayer ) )
+            if ( Physics.Raycast( playerPos, Vector3.up, out raycastHit, 100f, groundLayer ) )
             {
-                distanceAbove = Vector3.Distance( playerPos, this.raycastHit.point );
+                distanceAbove = Vector3.Distance( playerPos, raycastHit.point );
                 if ( distanceAbove < 100 )
                 {
                     above = below = true;
                 }
             }
-            if ( Physics.Raycast( playerPos, Vector3.up, out this.raycastHit, 100f, this.ladderLayer ) )
+            if ( Physics.Raycast( playerPos, Vector3.up, out raycastHit, 100f, ladderLayer ) )
             {
-                distanceAbove = Vector3.Distance( playerPos, this.raycastHit.point );
+                distanceAbove = Vector3.Distance( playerPos, raycastHit.point );
                 if ( distanceAbove < 100 )
                 {
                     above = below = true;
@@ -376,53 +382,55 @@ namespace Captain_Ameribro
             }
 
             // Blocks above and below, or path to player is blocked, or shield is already heading towards player, so return shield straight
-            if ( below && above || ( Mathf.Sign( xI ) == Mathf.Sign( playerPos.x - this.X ) ) )
+            if ( ( below && above ) || Mathf.Sign( xI ) == Mathf.Sign( playerPos.x - X ) )
             {
-                this.angle = this.targetAngle;
+                angle = targetAngle;
             }
             else if ( below ) // Blocks below return shield up
             {
                 Vector3 currentPlayerPos = playerPos;
-                currentPlayerPos.y += this.throwingPlayer.height + 2;
-                Vector3 direction = currentPlayerPos - this.transform.position;
+                currentPlayerPos.y += throwingPlayer.height + 2;
+                Vector3 direction = currentPlayerPos - transform.position;
 
                 // Check if anything is in the way between area above shield and player
-                if ( Physics.Raycast( this.transform.position + new Vector3( 0, 30, 0 ), direction, out this.raycastHit, Vector3.Distance( this.transform.position, currentPlayerPos ), this.groundLayer ) )
+                if ( Physics.Raycast( transform.position + new Vector3( 0, 30, 0 ), direction, out raycastHit, Vector3.Distance( transform.position, currentPlayerPos ),
+                        groundLayer ) )
                 {
-                    this.angle = this.targetAngle;
+                    angle = targetAngle;
                 }
                 else
                 {
-                    if ( this.xI > 0 ) // Right
+                    if ( xI > 0 ) // Right
                     {
-                        this.angle -= ( Mathf.PI / 4 );
+                        angle -= Mathf.PI / 4;
                     }
-                    else if ( this.xI < 0 ) // Left
+                    else if ( xI < 0 ) // Left
                     {
-                        this.angle += ( Mathf.PI / 4 );
+                        angle += Mathf.PI / 4;
                     }
                 }
             }
             else if ( above ) // Blocks above return shield down
             {
                 Vector3 currentPlayerPos = playerPos;
-                currentPlayerPos.y += this.throwingPlayer.height + 2;
-                Vector3 direction = currentPlayerPos - this.transform.position;
+                currentPlayerPos.y += throwingPlayer.height + 2;
+                Vector3 direction = currentPlayerPos - transform.position;
 
                 // Check if anything is in the way between area below shield and player
-                if ( Physics.Raycast( this.transform.position - new Vector3( 0, 30, 0 ), direction, out this.raycastHit, Vector3.Distance( this.transform.position, currentPlayerPos ), this.groundLayer ) )
+                if ( Physics.Raycast( transform.position - new Vector3( 0, 30, 0 ), direction, out raycastHit, Vector3.Distance( transform.position, currentPlayerPos ),
+                        groundLayer ) )
                 {
-                    this.angle = this.targetAngle;
+                    angle = targetAngle;
                 }
                 else
                 {
-                    if ( this.xI > 0 ) // Right
+                    if ( xI > 0 ) // Right
                     {
-                        this.angle += ( Mathf.PI / 4 );
+                        angle += Mathf.PI / 4;
                     }
-                    else if ( this.xI < 0 ) // Left
+                    else if ( xI < 0 ) // Left
                     {
-                        this.angle -= ( Mathf.PI / 4 );
+                        angle -= Mathf.PI / 4;
                     }
                 }
 
@@ -432,62 +440,62 @@ namespace Captain_Ameribro
         // Called by RunProjectile Base method
         protected override void MoveProjectile()
         {
-            if ( !this.stopSeeking && !this.dropping )
+            if ( !stopSeeking && !dropping )
             {
-                this.RunSeeking();
-                if ( this.targetAngle > this.angle + 3.14159274f )
+                RunSeeking();
+                if ( targetAngle > angle + 3.14159274f )
                 {
-                    this.angle += 6.28318548f;
+                    angle += 6.28318548f;
                 }
-                else if ( this.targetAngle < this.angle - 3.14159274f )
+                else if ( targetAngle < angle - 3.14159274f )
                 {
-                    this.angle -= 6.28318548f;
+                    angle -= 6.28318548f;
                 }
-                if ( this.reversing )
+                if ( reversing )
                 {
-                    if ( this.IsHeldByZone() )
+                    if ( IsHeldByZone() )
                     {
-                        this.speed *= 1f - this.t * 8f;
+                        speed *= 1f - t * 8f;
                     }
                     else
                     {
-                        this.speed = Mathf.Lerp( this.speed, this.originalSpeed, this.t * 8f );
+                        speed = Mathf.Lerp( speed, originalSpeed, t * 8f );
                     }
                 }
-                else if ( ( this.returnTime >= 0f || this.hasReachedApex ) ) // If moving forward or towards player and hasn't reached return time
+                else if ( returnTime >= 0f || hasReachedApex ) // If moving forward or towards player and hasn't reached return time
                 {
-                    this.speed = Mathf.Lerp( this.speed, this.originalSpeed, this.t * 10f );
+                    speed = Mathf.Lerp( speed, originalSpeed, t * 10f );
                 }
-                else if ( this.shouldBoomerang )
+                else if ( shouldBoomerang )
                 {
-                    this.speed = Mathf.Lerp( this.speed, 0, this.t * 10f );
-                }
-                else
-                {
-                    this.speed *= 1f - this.t * 0.5f;
-                }
-                if ( !this.dropping )
-                {
-                    this.seekSpeedCurrent = Mathf.Lerp( this.seekSpeedCurrent, this.seekTurningSpeedM, this.seekTurningSpeedLerpM * this.t );
-                    this.angle = Mathf.Lerp( this.angle, this.targetAngle, this.t * this.seekSpeedCurrent );
-                    Vector2 vector = global::Math.Point2OnCircle( this.angle, this.speed );
-                    this.xI = vector.x;
-                    this.yI = vector.y;
+                    speed = Mathf.Lerp( speed, 0, t * 10f );
                 }
                 else
                 {
-                    this.xI *= 1f - this.t * 0.3f;
+                    speed *= 1f - t * 0.5f;
+                }
+                if ( !dropping )
+                {
+                    seekSpeedCurrent = Mathf.Lerp( seekSpeedCurrent, seekTurningSpeedM, seekTurningSpeedLerpM * t );
+                    angle = Mathf.Lerp( angle, targetAngle, t * seekSpeedCurrent );
+                    Vector2 vector = Math.Point2OnCircle( angle, speed );
+                    xI = vector.x;
+                    yI = vector.y;
+                }
+                else
+                {
+                    xI *= 1f - t * 0.3f;
                 }
             }
 
             base.MoveProjectile();
-            this.shieldCollider.transform.position = base.transform.position;
-            if ( this.dropping )
+            shieldCollider.transform.position = transform.position;
+            if ( dropping )
             {
                 // If the shield was spawned by a trigger, ensure it doesn't fall through the ground while offscreen
-                if ( this.spawnedByTrigger && !SortOfFollow.IsItSortOfVisible( base.transform.position ) )
+                if ( spawnedByTrigger && !SortOfFollow.IsItSortOfVisible( transform.position ) )
                 {
-                    this.xI = this.yI = 0;
+                    xI = yI = 0;
                 }
                 else
                 {
@@ -498,177 +506,182 @@ namespace Captain_Ameribro
 
         protected void RunSeeking()
         {
-            if ( !this.IsHeldByZone() )
+            if ( !IsHeldByZone() )
             {
-                this.seekCounter += this.t;
-                if ( this.seekCounter > 0.1f )
+                seekCounter += t;
+                if ( seekCounter > 0.1f )
                 {
-                    this.seekCounter -= 0.03f;
-                    this.CalculateSeek();
+                    seekCounter -= 0.03f;
+                    CalculateSeek();
                 }
             }
         }
 
         protected void CalculateSeek( float manualTargetX, float manualTargetY )
         {
-            this.foundMook = true;
-            this.targetX = manualTargetX;
-            this.targetY = manualTargetY + throwingPlayer.height + 2;
+            foundMook = true;
+            targetX = manualTargetX;
+            targetY = manualTargetY + throwingPlayer.height + 2;
 
-            float y = this.targetX - base.X;
-            float x = this.targetY - base.Y;
-            this.targetAngle = global::Math.GetAngle( x, y );
+            float y = targetX - X;
+            float x = targetY - Y;
+            targetAngle = Math.GetAngle( x, y );
         }
 
         protected void CalculateSeek()
         {
-            if ( !this.foundMook )
+            if ( !foundMook )
             {
-                Unit nearestVisibleUnitDamagebleBy = Map.GetNearestVisibleUnitDamagebleBy( this.playerNum, (int)this.seekRange, base.X, base.Y, false );
+                Unit nearestVisibleUnitDamagebleBy = Map.GetNearestVisibleUnitDamagebleBy( playerNum, (int)seekRange, X, Y, false );
                 // Check that we found a unit, it hasn't already been hit, and it is in the direction the shield is traveling.
-                if ( nearestVisibleUnitDamagebleBy != null && nearestVisibleUnitDamagebleBy.gameObject.activeInHierarchy && !this.alreadyHit.Contains( nearestVisibleUnitDamagebleBy ) && ( Mathf.Sign( nearestVisibleUnitDamagebleBy.X - this.X ) == Mathf.Sign( this.xI ) ) )
+                if ( nearestVisibleUnitDamagebleBy != null && nearestVisibleUnitDamagebleBy.gameObject.activeInHierarchy && !alreadyHit.Contains( nearestVisibleUnitDamagebleBy ) &&
+                     Mathf.Sign( nearestVisibleUnitDamagebleBy.X - X ) == Mathf.Sign( xI ) )
                 {
-                    this.foundMook = true;
-                    this.targetX = nearestVisibleUnitDamagebleBy.X;
-                    this.targetY = nearestVisibleUnitDamagebleBy.Y + throwingPlayer.height + 4;
+                    foundMook = true;
+                    targetX = nearestVisibleUnitDamagebleBy.X;
+                    targetY = nearestVisibleUnitDamagebleBy.Y + throwingPlayer.height + 4;
                 }
                 else
                 {
-                    this.targetX = base.X + this.xI;
-                    this.targetY = base.Y + this.yI;
+                    targetX = X + xI;
+                    targetY = Y + yI;
                 }
             }
-            float y = this.targetX - base.X;
-            float x = this.targetY - base.Y;
-            this.targetAngle = global::Math.GetAngle( x, y );
+            float y = targetX - X;
+            float x = targetY - Y;
+            targetAngle = Math.GetAngle( x, y );
         }
 
         protected override void HitProjectiles()
         {
-            if ( Map.HitProjectiles( this.playerNum, this.damageInternal, this.damageType, this.projectileSize, base.X, base.Y, this.xI, this.yI, 0.1f ) )
+            if ( Map.HitProjectiles( playerNum, damageInternal, damageType, projectileSize, X, Y, xI, yI, 0.1f ) )
             {
-                this.MakeEffects( false, base.X, base.Y, false, this.raycastHit.normal, this.raycastHit.point );
+                MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
             }
         }
 
         protected override bool HitWalls()
         {
-            if ( this.xI < 0f )
+            if ( xI < 0f )
             {
-                if ( Physics.Raycast( new Vector3( base.X + 4f, base.Y + 4f, 0f ), Vector3.left, out this.raycastHit, 6f + this.heightOffGround, this.groundLayer ) || Physics.Raycast( new Vector3( base.X + 4f, base.Y - 4f, 0f ), Vector3.left, out this.raycastHit, 6f + this.heightOffGround, this.groundLayer ) )
+                if ( Physics.Raycast( new Vector3( X + 4f, Y + 4f, 0f ), Vector3.left, out raycastHit, 6f + heightOffGround, groundLayer ) ||
+                     Physics.Raycast( new Vector3( X + 4f, Y - 4f, 0f ), Vector3.left, out raycastHit, 6f + heightOffGround, groundLayer ) )
                 {
-                    this.collectDelayTime = 0f;
-                    if ( Mathf.Abs( this.xI ) > Mathf.Abs( this.shieldSpeed ) * 0.33f && !this.hasReachedApex )
+                    collectDelayTime = 0f;
+                    if ( Mathf.Abs( xI ) > Mathf.Abs( shieldSpeed ) * 0.33f && !hasReachedApex )
                     {
-                        EffectsController.CreateSuddenSparkShower( this.raycastHit.point.x + this.raycastHit.normal.x * 3f, this.raycastHit.point.y + this.raycastHit.normal.y * 3f, this.sparkCount / 2, 2f, 40f + UnityEngine.Random.value * 80f, this.raycastHit.normal.x * ( 100f + UnityEngine.Random.value * 210f ), this.raycastHit.normal.y * 120f + ( -60f + UnityEngine.Random.value * 350f ), 0.2f );
+                        EffectsController.CreateSuddenSparkShower( raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, sparkCount / 2, 2f,
+                            40f + Random.value * 80f, raycastHit.normal.x * ( 100f + Random.value * 210f ), raycastHit.normal.y * 120f + ( -60f + Random.value * 350f ), 0.2f );
                     }
-                    float bounceMultiplier = this.dropping ? 0.3f : 1f;
-                    this.xI *= -this.bounceXM * bounceMultiplier;
-                    if ( this.raycastHit.collider.gameObject.GetComponent<Block>() != null && !this.hasReachedApex ) // Hit a block / wall
+                    float bounceMultiplier = dropping ? 0.3f : 1f;
+                    xI *= -bounceXM * bounceMultiplier;
+                    if ( raycastHit.collider.gameObject.GetComponent<Block>() != null && !hasReachedApex ) // Hit a block / wall
                     {
-                        this.raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 2, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                        raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 2, DamageType.Knock, xI, yI, X, Y, this ) );
 
                         HitBlock( raycastHit );
                     }
-                    else if ( this.raycastHit.collider.gameObject.GetComponent<BossBlockPiece>() != null && !this.hasReachedApex ) // Hit boss block
+                    else if ( raycastHit.collider.gameObject.GetComponent<BossBlockPiece>() != null && !hasReachedApex ) // Hit boss block
                     {
-                        this.raycastHit.collider.gameObject.GetComponent<BossBlockPiece>().Damage( new DamageObject( this.bossDamage, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                        raycastHit.collider.gameObject.GetComponent<BossBlockPiece>().Damage( new DamageObject( bossDamage, DamageType.Knock, xI, yI, X, Y, this ) );
 
                         HitBlock( raycastHit );
                     }
-                    else if ( this.raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>() != null && !this.hasReachedApex ) // Hit boss weapon
+                    else if ( raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>() != null && !hasReachedApex ) // Hit boss weapon
                     {
-                        this.raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>().Damage( new DamageObject( this.bossDamage, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                        raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>().Damage( new DamageObject( bossDamage, DamageType.Knock, xI, yI, X, Y, this ) );
 
                         HitBlock( raycastHit );
                     }
-                    else if ( !this.hasReachedApex ) // Hit helicopter / certain boss blocks
+                    else if ( !hasReachedApex ) // Hit helicopter / certain boss blocks
                     {
                         HitBlock( raycastHit );
 
-                        this.ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, this.bossDamage, this.damageType, this.xI, this.yI );
+                        ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, bossDamage, damageType, xI, yI );
                     }
-                    if ( !this.hasReachedApex )
+                    if ( !hasReachedApex )
                     {
-                        this.PlayBounceSoundWall();
+                        PlayBounceSoundWall();
                     }
                 }
             }
-            else if ( this.xI > 0f && ( Physics.Raycast( new Vector3( base.X - 4f, base.Y + 4f, 0f ), Vector3.right, out this.raycastHit, 4f + this.heightOffGround, this.groundLayer ) || Physics.Raycast( new Vector3( base.X - 4f, base.Y - 4f, 0f ), Vector3.right, out this.raycastHit, 4f + this.heightOffGround, this.groundLayer ) ) )
+            else if ( xI > 0f && ( Physics.Raycast( new Vector3( X - 4f, Y + 4f, 0f ), Vector3.right, out raycastHit, 4f + heightOffGround, groundLayer ) ||
+                                   Physics.Raycast( new Vector3( X - 4f, Y - 4f, 0f ), Vector3.right, out raycastHit, 4f + heightOffGround, groundLayer ) ) )
             {
-                this.collectDelayTime = 0f;
-                if ( Mathf.Abs( this.xI ) > Mathf.Abs( this.shieldSpeed ) * 0.33f && !this.hasReachedApex )
+                collectDelayTime = 0f;
+                if ( Mathf.Abs( xI ) > Mathf.Abs( shieldSpeed ) * 0.33f && !hasReachedApex )
                 {
-                    EffectsController.CreateSuddenSparkShower( this.raycastHit.point.x + this.raycastHit.normal.x * 3f, this.raycastHit.point.y + this.raycastHit.normal.y * 3f, this.sparkCount / 2, 2f, 40f + UnityEngine.Random.value * 80f, this.raycastHit.normal.x * ( 100f + UnityEngine.Random.value * 210f ), this.raycastHit.normal.y * 120f + ( -60f + UnityEngine.Random.value * 350f ), 0.2f );
+                    EffectsController.CreateSuddenSparkShower( raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, sparkCount / 2, 2f,
+                        40f + Random.value * 80f, raycastHit.normal.x * ( 100f + Random.value * 210f ), raycastHit.normal.y * 120f + ( -60f + Random.value * 350f ), 0.2f );
                 }
-                this.xI *= -this.bounceXM;
-                if ( this.raycastHit.collider.gameObject.GetComponent<Block>() != null && !this.hasReachedApex ) // Hit a block / wall
+                xI *= -bounceXM;
+                if ( raycastHit.collider.gameObject.GetComponent<Block>() != null && !hasReachedApex ) // Hit a block / wall
                 {
-                    this.raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 2, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                    raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 2, DamageType.Knock, xI, yI, X, Y, this ) );
 
                     HitBlock( raycastHit );
                 }
-                else if ( this.raycastHit.collider.gameObject.GetComponent<BossBlockPiece>() != null && !this.hasReachedApex ) // Hit boss block
+                else if ( raycastHit.collider.gameObject.GetComponent<BossBlockPiece>() != null && !hasReachedApex ) // Hit boss block
                 {
-                    this.raycastHit.collider.gameObject.GetComponent<BossBlockPiece>().Damage( new DamageObject( this.bossDamage, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                    raycastHit.collider.gameObject.GetComponent<BossBlockPiece>().Damage( new DamageObject( bossDamage, DamageType.Knock, xI, yI, X, Y, this ) );
 
                     HitBlock( raycastHit );
                 }
-                else if ( this.raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>() != null && !this.hasReachedApex ) // Hit boss weapon
+                else if ( raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>() != null && !hasReachedApex ) // Hit boss weapon
                 {
-                    this.raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>().Damage( new DamageObject( this.bossDamage, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                    raycastHit.collider.gameObject.GetComponent<BossBlockWeapon>().Damage( new DamageObject( bossDamage, DamageType.Knock, xI, yI, X, Y, this ) );
 
                     HitBlock( raycastHit );
                 }
-                else if ( !this.hasReachedApex )
+                else if ( !hasReachedApex )
                 {
                     HitBlock( raycastHit );
 
-                    this.ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, this.bossDamage, this.damageType, this.xI, this.yI );
+                    ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, bossDamage, damageType, xI, yI );
                 }
-                if ( !this.hasReachedApex )
+                if ( !hasReachedApex )
                 {
-                    this.PlayBounceSoundWall();
+                    PlayBounceSoundWall();
                 }
             }
-            if ( this.dropping )
+            if ( dropping )
             {
-                if ( this.yI < 0f )
+                if ( yI < 0f )
                 {
-                    if ( Physics.Raycast( new Vector3( base.X, base.Y + 6f, 0f ), Vector3.down, out this.raycastHit, 6f + this.heightOffGround - this.yI * this.t, this.groundLayer ) )
+                    if ( Physics.Raycast( new Vector3( X, Y + 6f, 0f ), Vector3.down, out raycastHit, 6f + heightOffGround - yI * t, groundLayer ) )
                     {
-                        this.stopSeeking = true;
+                        stopSeeking = true;
 
-                        if ( this.raycastHit.collider.gameObject.GetComponent<Block>() != null && this.yI < -30f )
+                        if ( raycastHit.collider.gameObject.GetComponent<Block>() != null && yI < -30f )
                         {
-                            this.raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 0, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                            raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 0, DamageType.Knock, xI, yI, X, Y, this ) );
                         }
-                        this.xI *= this.frictionM;
-                        if ( this.yI < -40f )
+                        xI *= frictionM;
+                        if ( yI < -40f )
                         {
-                            float vertBounceMultiplier = this.dropping ? 0.4f : 1f;
-                            this.yI *= -this.bounceYM * vertBounceMultiplier;
+                            float vertBounceMultiplier = dropping ? 0.4f : 1f;
+                            yI *= -bounceYM * vertBounceMultiplier;
                         }
                         else
                         {
-                            this.yI = 0f;
-                            base.Y = this.raycastHit.point.y + this.heightOffGround;
+                            yI = 0f;
+                            Y = raycastHit.point.y + heightOffGround;
                         }
-                        this.rotationSpeed = groundRotationSpeed * this.xI;
-                        this.PlayBounceSoundWall();
+                        rotationSpeed = groundRotationSpeed * xI;
+                        PlayBounceSoundWall();
                     }
                 }
-                else if ( this.yI > 0f && Physics.Raycast( new Vector3( base.X, base.Y - 6f, 0f ), Vector3.up, out this.raycastHit, 6f + this.heightOffGround + this.yI * this.t, this.groundLayer ) )
+                else if ( yI > 0f && Physics.Raycast( new Vector3( X, Y - 6f, 0f ), Vector3.up, out raycastHit, 6f + heightOffGround + yI * t, groundLayer ) )
                 {
-                    this.stopSeeking = true;
-                    if ( this.raycastHit.collider.gameObject.GetComponent<Block>() != null )
+                    stopSeeking = true;
+                    if ( raycastHit.collider.gameObject.GetComponent<Block>() != null )
                     {
-                        this.raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 0, DamageType.Knock, this.xI, this.yI, base.X, base.Y, this ) );
+                        raycastHit.collider.gameObject.GetComponent<Block>().Damage( new DamageObject( 0, DamageType.Knock, xI, yI, X, Y, this ) );
                     }
-                    float vertBounceMultiplier = this.dropping ? 0.4f : 1f;
-                    this.yI *= -( this.bounceYM + 0.1f ) * vertBounceMultiplier;
-                    this.PlayBounceSoundWall();
-                    this.rotationSpeed = groundRotationSpeed * this.xI;
+                    float vertBounceMultiplier = dropping ? 0.4f : 1f;
+                    yI *= -( bounceYM + 0.1f ) * vertBounceMultiplier;
+                    PlayBounceSoundWall();
+                    rotationSpeed = groundRotationSpeed * xI;
                 }
             }
             return true;
@@ -679,31 +692,31 @@ namespace Captain_Ameribro
             // Calculate new angle
             Bounce( raycastHit );
 
-            if ( this.returnTime > 0f ) // Hasn't started returning
+            if ( returnTime > 0f ) // Hasn't started returning
             {
-                this.returnTime = 0f;
+                returnTime = 0f;
             }
 
-            --this.bounceCount;
+            --bounceCount;
         }
 
         // Fix AssMouthOrifice and other doodads destroying shield
         protected override void RunDamageBackground( float t )
         {
-            if ( !this.damagedBackground )
+            if ( !damagedBackground )
             {
-                this.damageBackgroundCounter += t;
-                if ( this.damageBackgroundCounter > 0f )
+                damageBackgroundCounter += t;
+                if ( damageBackgroundCounter > 0f )
                 {
-                    this.damageBackgroundCounter -= t * 2f;
-                    if ( Map.DamageDoodads( this.damageInternal, this.damageType, base.X, base.Y, this.xI, this.yI, this.projectileSize, this.playerNum, out _, this ) )
+                    damageBackgroundCounter -= t * 2f;
+                    if ( Map.DamageDoodads( damageInternal, damageType, X, Y, xI, yI, projectileSize, playerNum, out _, this ) )
                     {
-                        this.damagedBackground = true;
-                        EffectsController.CreateEffect( this.flickPuff, base.X, base.Y );
+                        damagedBackground = true;
+                        EffectsController.CreateEffect( flickPuff, X, Y );
                     }
-                    if ( this.affectScenery && Map.PassThroughScenery( base.X, base.Y, this.xI, this.yI ) )
+                    if ( affectScenery && Map.PassThroughScenery( X, Y, xI, yI ) )
                     {
-                        this.damageBackgroundCounter -= 0.33f;
+                        damageBackgroundCounter -= 0.33f;
                     }
                 }
             }
@@ -711,48 +724,48 @@ namespace Captain_Ameribro
 
         public void StartDropping()
         {
-            this.dropping = true;
-            this.collectDelayTime = 0f;
-            this.rotationSpeed = groundRotationSpeed * this.xI;
-            base.GetComponent<AudioSource>().Stop();
-            this.shieldCollider.enabled = false;
-            this.stopSeeking = true;
+            dropping = true;
+            collectDelayTime = 0f;
+            rotationSpeed = groundRotationSpeed * xI;
+            GetComponent<AudioSource>().Stop();
+            shieldCollider.enabled = false;
+            stopSeeking = true;
         }
 
         protected void PlayBounceSoundWall()
         {
-            float num = Mathf.Abs( this.xI ) + Mathf.Abs( this.yI );
+            float num = Mathf.Abs( xI ) + Mathf.Abs( yI );
             if ( num > 33f )
             {
                 float num2 = num / 210f;
                 float num3 = 0.05f + Mathf.Clamp( num2 * num2, 0f, 0.25f );
 
-                if ( this.dropping )
+                if ( dropping )
                 {
                     float speedRatio = Mathf.Clamp01( num / 300f );
                     num3 *= speedRatio * 0.5f;
                 }
 
-                Sound.GetInstance().PlaySoundEffectAt( this.shieldUnitBounce, num3 * this.bounceVolumeM, base.transform.position, 1f, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( shieldUnitBounce, num3 * bounceVolumeM, transform.position, 1f, true, false, false, 0f );
             }
         }
 
         protected void PlayBounceSoundUnit()
         {
-            float num = Mathf.Abs( this.xI ) + Mathf.Abs( this.yI );
+            float num = Mathf.Abs( xI ) + Mathf.Abs( yI );
             if ( num > 33f )
             {
                 float num2 = num / 210f;
                 float num3 = 0.05f + Mathf.Clamp( num2 * num2, 0f, 0.25f );
 
-                if ( this.dropping )
+                if ( dropping )
                 {
                     float speedRatio = Mathf.Clamp01( num / 300f );
                     num3 *= speedRatio * 0.5f;
                 }
 
                 //Sound.GetInstance().PlaySoundEffectAt(this.soundHolder.hitSounds[CaptainAmeribro.hitSound], num3 * this.bounceVolumeM, base.transform.position, 1f, true, false, false, 0f);
-                Sound.GetInstance().PlaySoundEffectAt( this.shieldUnitBounce, num3 * this.bounceVolumeM, base.transform.position, 1f, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( shieldUnitBounce, num3 * bounceVolumeM, transform.position, 1f, true, false, false, 0f );
             }
         }
 
@@ -762,58 +775,62 @@ namespace Captain_Ameribro
 
         protected override void Bounce( RaycastHit raycastHit )
         {
-            if ( this.returnTime > 0f )
+            if ( returnTime > 0f )
             {
-                this.xI = 0f;
-                this.returnTime = 0f;
+                xI = 0f;
+                returnTime = 0f;
             }
 
-            Vector3 curAngle = new Vector3( Math.Cos( this.angle ), Math.Sin( this.angle ), 0 );
-            Vector3 bounceAngle = ( curAngle - 2 * Vector3.Dot( curAngle, raycastHit.normal ) * raycastHit.normal );
-            this.angle = Mathf.Atan( bounceAngle.y / bounceAngle.x );
-            this.targetAngle = this.angle;
-            this.speed = 0.9f * this.speed;
-            Vector2 vector = global::Math.Point2OnCircle( this.angle, this.speed );
-            this.xI = vector.x;
-            this.yI = vector.y;
-            this.foundMook = false;
+            Vector3 curAngle = new Vector3( Math.Cos( angle ), Math.Sin( angle ), 0 );
+            Vector3 bounceAngle = curAngle - 2 * Vector3.Dot( curAngle, raycastHit.normal ) * raycastHit.normal;
+            angle = Mathf.Atan( bounceAngle.y / bounceAngle.x );
+            targetAngle = angle;
+            speed = 0.9f * speed;
+            Vector2 vector = Math.Point2OnCircle( angle, speed );
+            xI = vector.x;
+            yI = vector.y;
+            foundMook = false;
         }
 
         protected override void HitUnits()
         {
-            if ( this.dropping && Mathf.Abs( this.xI ) < 10f && Mathf.Abs( this.yI ) < 10f )
-                return;
-
-            if ( this.hitUnitsDelay > 0f )
+            if ( dropping && Mathf.Abs( xI ) < 10f && Mathf.Abs( yI ) < 10f )
             {
-                this.hitUnitsDelay -= this.t;
+                return;
+            }
+
+            if ( hitUnitsDelay > 0f )
+            {
+                hitUnitsDelay -= t;
             }
             else
             {
-                if ( this.reversing || this.hasReachedApex )
+                if ( reversing || hasReachedApex )
                 {
-                    if ( Map.HitLivingUnits( this, this.playerNum, this.damageInternal, this.damageType, this.projectileSize, this.projectileSize, base.X, base.Y, Mathf.Sign( this.xI ) * this.knockbackXI, this.knockbackYI, true, true, true, false ) )
+                    if ( Map.HitLivingUnits( this, playerNum, damageInternal, damageType, projectileSize, projectileSize, X, Y, Mathf.Sign( xI ) * knockbackXI, knockbackYI, true,
+                            true, true, false ) )
                     {
-                        this.PlayBounceSoundUnit();
-                        this.MakeEffects( false, base.X, base.Y, false, this.raycastHit.normal, this.raycastHit.point );
-                        this.hitUnitsDelay = 0.0667f;
+                        PlayBounceSoundUnit();
+                        MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
+                        hitUnitsDelay = 0.0667f;
 
-                        this.hitUnitsCount++;
+                        hitUnitsCount++;
                     }
                 }
-                else if ( Map.HitUnits( this.firedBy, this.playerNum, this.damageInternal, 1, this.damageType, this.projectileSize, this.projectileSize * 1.3f, base.X, base.Y, Mathf.Sign( this.xI ) * this.knockbackXI, this.knockbackYI, true, true, true, this.alreadyHit, false, true ) )
+                else if ( Map.HitUnits( firedBy, playerNum, damageInternal, 1, damageType, projectileSize, projectileSize * 1.3f, X, Y, Mathf.Sign( xI ) * knockbackXI, knockbackYI,
+                             true, true, true, alreadyHit, false, true ) )
                 {
-                    this.PlayBounceSoundUnit();
-                    this.MakeEffects( false, base.X, base.Y, false, this.raycastHit.normal, this.raycastHit.point );
-                    this.hitUnitsDelay = 0.0667f;
-                    this.hitUnitsCount++;
+                    PlayBounceSoundUnit();
+                    MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
+                    hitUnitsDelay = 0.0667f;
+                    hitUnitsCount++;
 
-                    if ( !this.hasReachedApex )
+                    if ( !hasReachedApex )
                     {
-                        this.foundMook = false;
+                        foundMook = false;
 
-                        this.angle = this.originalAngle;
-                        this.targetAngle = this.originalAngle;
+                        angle = originalAngle;
+                        targetAngle = originalAngle;
                     }
                 }
             }
@@ -825,18 +842,18 @@ namespace Captain_Ameribro
 
         protected void CheckReturnShield()
         {
-            if ( this.collectDelayTime <= 0f || this.hitUnitsCount > 2 )
+            if ( collectDelayTime <= 0f || hitUnitsCount > 2 )
             {
                 // If throwing player is still alive only return to them
-                if ( this.firedBy != null && this.throwingPlayer.health > 0 )
+                if ( firedBy != null && throwingPlayer.health > 0 )
                 {
-                    float f = this.firedBy.transform.position.x - base.X;
-                    float f2 = this.firedBy.transform.position.y + 10f - base.Y;
+                    float f = firedBy.transform.position.x - X;
+                    float f2 = firedBy.transform.position.y + 10f - Y;
                     if ( Mathf.Abs( f ) < 9f && Mathf.Abs( f2 ) < 14f )
                     {
                         if ( this != null )
                         {
-                            this.ReturnShield( this.firedBy );
+                            ReturnShield( firedBy );
                         }
                     }
                 }
@@ -848,13 +865,13 @@ namespace Captain_Ameribro
                         if ( HeroController.players[i] != null && HeroController.players[i].IsAliveAndSpawnedHero() )
                         {
                             TestVanDammeAnim character = HeroController.players[i].character;
-                            float f = character.transform.position.x - base.X;
-                            float f2 = character.transform.position.y + 10f - base.Y;
+                            float f = character.transform.position.x - X;
+                            float f2 = character.transform.position.y + 10f - Y;
                             if ( Mathf.Abs( f ) < 9f && Mathf.Abs( f2 ) < 14f )
                             {
                                 if ( this != null )
                                 {
-                                    this.ReturnShield( character );
+                                    ReturnShield( character );
                                 }
                             }
                         }
@@ -875,38 +892,38 @@ namespace Captain_Ameribro
                 else
                 {
                     captainAmeribro.caughtShieldFromPrevious = true;
-                    this.ReturnShieldSilent();
+                    ReturnShieldSilent();
                 }
             }
             else if ( receiver is TestVanDammeAnim character )
             {
                 CustomPockettedSpecial.AddPockettedSpecial( character, new PockettedShield() );
             }
-            if ( this.dropping )
+            if ( dropping )
             {
-                EffectsController.CreatePuffDisappearEffect( base.X, base.Y + 2f, 0f, 0f );
+                EffectsController.CreatePuffDisappearEffect( X, Y + 2f, 0f, 0f );
             }
 
             // If spawned by trigger, grant 
-            if ( this.spawnedByTrigger && this.permanentlyGrantShield )
+            if ( spawnedByTrigger && permanentlyGrantShield )
             {
                 RocketLib.CustomTriggers.CustomTriggerStateManager.SetDuringLevel( "Captain Ameribro Grant Shield", true );
             }
 
-            Sound.GetInstance().PlaySoundEffectAt( this.soundHolder.powerUp, 0.7f, base.transform.position, 0.95f + UnityEngine.Random.value * 0.1f, true, false, false, 0f );
-            this.DeregisterProjectile();
-            UnityEngine.Object.Destroy( base.gameObject );
+            Sound.GetInstance().PlaySoundEffectAt( soundHolder.powerUp, 0.7f, transform.position, 0.95f + Random.value * 0.1f, true, false, false, 0f );
+            DeregisterProjectile();
+            Destroy( gameObject );
         }
 
         public void ReturnShieldSilent()
         {
-            this.DeregisterProjectile();
-            UnityEngine.Object.Destroy( base.gameObject );
+            DeregisterProjectile();
+            Destroy( gameObject );
         }
 
         protected virtual void ApplyGravity()
         {
-            this.yI -= 600f * this.t;
+            yI -= 600f * t;
         }
 
         public override void Death()

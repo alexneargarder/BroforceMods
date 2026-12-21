@@ -21,7 +21,8 @@ namespace Drunken_Broster.MeleeItems
                 GameObject holder = new GameObject( "SkullProjectilePrefabHolder" );
                 holder.SetActive( false );
                 DontDestroyOnLoad( holder );
-                HellLostSoul attachedUnitPrefab = Instantiate( InstantiationController.GetPrefabFromResourceName( "networkobjects:ZHellLostSoul" ), holder.transform ).GetComponent<HellLostSoul>();
+                HellLostSoul attachedUnitPrefab = Instantiate( InstantiationController.GetPrefabFromResourceName( "networkobjects:ZHellLostSoul" ), holder.transform )
+                    .GetComponent<HellLostSoul>();
                 attachedUnitPrefab.gameObject.SetActive( false );
                 cachedPrefab = attachedUnitPrefab.gameObject.AddComponent<SkullProjectile>();
                 cachedPrefab.attachedUnit = attachedUnitPrefab;
@@ -78,7 +79,8 @@ namespace Drunken_Broster.MeleeItems
                     StartDiving();
                 }
                 // Check for enemies along path
-                else if ( Map.HitUnits( attachedUnit, attachedUnit, playerNum, 4, DamageType.Melee, 3f, attachedUnit.X, attachedUnit.Y, attachedUnit.xI, attachedUnit.yI, false, false ) )
+                else if ( Map.HitUnits( attachedUnit, attachedUnit, playerNum, 4, DamageType.Melee, 3f, attachedUnit.X, attachedUnit.Y, attachedUnit.xI, attachedUnit.yI, false,
+                             false ) )
                 {
                     typeof( HellLostSoul ).GetMethod( "MakeEffects", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( attachedUnit, new object[] { } );
                     attachedUnit.CheckDestroyed();
@@ -92,10 +94,12 @@ namespace Drunken_Broster.MeleeItems
 
             // Find nearest enemy unit in the direction the skull is flying that has direct line of sight to the skull
             attachedUnit.playerNum = playerNum;
-            Unit nearestVisibleUnitDamagebleBy = Map.GetNearestVisibleUnitDamagebleBy( playerNum, 40, attachedUnit.X + attachedUnit.transform.localScale.x * 20, attachedUnit.Y, false );
+            Unit nearestVisibleUnitDamagebleBy =
+                Map.GetNearestVisibleUnitDamagebleBy( playerNum, 40, attachedUnit.X + attachedUnit.transform.localScale.x * 20, attachedUnit.Y, false );
             attachedUnit.playerNum = 5;
             // Check that we found a unit, it hasn't already been hit, and it is in the direction the shield is traveling.
-            if ( nearestVisibleUnitDamagebleBy != null && nearestVisibleUnitDamagebleBy.gameObject.activeInHierarchy && ( Mathf.Sign( nearestVisibleUnitDamagebleBy.X - attachedUnit.X ) == Mathf.Sign( attachedUnit.transform.localScale.x ) ) )
+            if ( nearestVisibleUnitDamagebleBy != null && nearestVisibleUnitDamagebleBy.gameObject.activeInHierarchy &&
+                 Mathf.Sign( nearestVisibleUnitDamagebleBy.X - attachedUnit.X ) == Mathf.Sign( attachedUnit.transform.localScale.x ) )
             {
                 targettedUnit = nearestVisibleUnitDamagebleBy;
                 target = nearestVisibleUnitDamagebleBy.transform.position;

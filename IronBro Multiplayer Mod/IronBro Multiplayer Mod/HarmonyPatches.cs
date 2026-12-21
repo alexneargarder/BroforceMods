@@ -3,34 +3,43 @@
 namespace IronBro_Multiplayer_Mod
 {
     [HarmonyPatch( typeof( GameModeController ), "AllowPlayerDropIn", MethodType.Getter )]
-    static class GameModeController_AllowPlayerDropIn_Patch
+    internal static class GameModeController_AllowPlayerDropIn_Patch
     {
         public static void Postfix( GameModeController __instance, ref bool __result )
         {
             if ( !Main.enabled )
+            {
                 return;
-            __result = HeroController.InstanceExists && ( GameModeController.GameMode == GameMode.DeathMatch || GameModeController.GameMode == GameMode.Campaign || GameModeController.GameMode == GameMode.ExplosionRun ||
-                GameModeController.IsHardcoreMode || ( GameModeController.GameMode == GameMode.Race && false ) );
+            }
+            __result = HeroController.InstanceExists && ( GameModeController.GameMode == GameMode.DeathMatch || GameModeController.GameMode == GameMode.Campaign ||
+                                                          GameModeController.GameMode == GameMode.ExplosionRun || GameModeController.IsHardcoreMode ||
+                                                          ( GameModeController.GameMode == GameMode.Race && false ) );
         }
     }
 
     [HarmonyPatch( typeof( GameModeController ), "LevelFinish" )]
-    static class GameModeController_LevelFinish_Patch
+    internal static class GameModeController_LevelFinish_Patch
     {
         public static bool Prefix( GameModeController __instance, LevelResult result )
         {
             if ( !Main.enabled || !Main.settings.helicopterWait )
+            {
                 return true;
+            }
 
-            if ( result != LevelResult.Success || ( HeroController.GetPlayersOnHelicopterAmount() == 0 ) )
+            if ( result != LevelResult.Success || HeroController.GetPlayersOnHelicopterAmount() == 0 )
+            {
                 return true;
+            }
 
             if ( HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount() )
             {
                 Helicopter_Leave_Patch.attachCalled = false;
                 // Null on portal levels
                 if ( Main.heli != null )
+                {
                     Main.heli.Leave();
+                }
                 return true;
             }
             else
@@ -44,23 +53,29 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( HeroController ), "AttachHeroToHelicopter" )]
-    static class HeroController_AttachHeroToHelicopter_Patch
+    internal static class HeroController_AttachHeroToHelicopter_Patch
     {
         // The RPC runs heli.Leave() before the hero is aboard, and AttachToHelicopter only runs on the boarding player's machine
         public static void Prefix( TestVanDammeAnim hero, Helicopter heli )
         {
             if ( !Main.enabled )
+            {
                 return;
+            }
 
             if ( hero != null && heli != null )
+            {
                 Helicopter_Leave_Patch.attachCalled = true;
+            }
         }
 
         public static void Postfix( TestVanDammeAnim hero, Helicopter heli, bool startExplosions )
         {
             // startExplosions is false on HelicopterFake and trigger-won levels, where boarding doesn't finish the level
             if ( !Main.enabled || !Main.settings.helicopterWait || hero == null || heli == null || !startExplosions )
+            {
                 return;
+            }
 
             HeroController_Update_Patch.playerArrived = true;
             Main.FinishLevelIfAllAboard();
@@ -68,7 +83,7 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( TestVanDammeAnim ), "AttachToHelicopter" )]
-    static class TestVanDammeAnim_AttachToHelicopter_Patch
+    internal static class TestVanDammeAnim_AttachToHelicopter_Patch
     {
         public static void Prefix( TestVanDammeAnim __instance )
         {
@@ -77,13 +92,16 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( Helicopter ), "Leave" )]
-    static class Helicopter_Leave_Patch
+    internal static class Helicopter_Leave_Patch
     {
         public static bool attachCalled = false;
+
         public static bool Prefix( Helicopter __instance )
         {
             if ( !Main.enabled || !Main.settings.helicopterWait )
+            {
                 return true;
+            }
 
             if ( HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount() || ( HeroController.GetPlayersOnHelicopterAmount() == 0 && !attachCalled ) )
             {
@@ -98,7 +116,7 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( Map ), "Awake" )]
-    static class Map_Awake_Patch
+    internal static class Map_Awake_Patch
     {
         public static void Postfix()
         {
@@ -109,12 +127,14 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( TestVanDammeAnim ), "SuckIntoPortal" )]
-    static class TestVanDammeAnim_SuckIntoPortal_Patch
+    internal static class TestVanDammeAnim_SuckIntoPortal_Patch
     {
         public static void Postfix( TestVanDammeAnim __instance )
         {
             if ( !Main.enabled || !Main.settings.helicopterWait )
+            {
                 return;
+            }
 
             // IsOverFinish only sets this after calling LevelFinish and starting the level end explosions
             __instance.isOnHelicopter = true;
@@ -124,12 +144,14 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( Map ), "StartLevelEndExplosions" )]
-    static class Map_StartLevelEndExplosions_Patch
+    internal static class Map_StartLevelEndExplosions_Patch
     {
         public static bool Prefix( Map __instance )
         {
             if ( !Main.enabled || !Main.settings.helicopterWait )
+            {
                 return true;
+            }
 
 
             if ( HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount() )
@@ -145,14 +167,16 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( Player ), "RemoveLife" )]
-    static class Player_RemoveLife_Patch
+    internal static class Player_RemoveLife_Patch
     {
         public static void Postfix( Player __instance )
         {
             if ( !Main.enabled )
+            {
                 return;
+            }
 
-            if ( GameModeController.IsHardcoreMode && ( Main.AllPlayersAboard() || ( HeroController.GetTotalLives() == 0 ) ) )
+            if ( GameModeController.IsHardcoreMode && ( Main.AllPlayersAboard() || HeroController.GetTotalLives() == 0 ) )
             {
                 GameModeController.LevelFinish( LevelResult.ForcedFail );
             }
@@ -165,13 +189,16 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( HeroController ), "Update" )]
-    static class HeroController_Update_Patch
+    internal static class HeroController_Update_Patch
     {
         public static bool playerArrived = false;
+
         public static void Postfix()
         {
             if ( !Main.enabled || !Main.settings.helicopterWait || !playerArrived || Map.MapData == null || GameModeController.LevelFinished || !Main.AllPlayersAboard() )
+            {
                 return;
+            }
 
             if ( GameModeController.IsHardcoreMode && HeroController.GetPlayersPlayingCount() > HeroController.GetPlayersAliveCount() )
             {
@@ -186,7 +213,7 @@ namespace IronBro_Multiplayer_Mod
 
     // Fix other players live counters not updating
     [HarmonyPatch( typeof( Player ), "SetLivesRPC" )]
-    static class Player_SetLivesRPC_Patch
+    internal static class Player_SetLivesRPC_Patch
     {
         public static void Prefix( Player __instance, ref int _lives )
         {
@@ -209,9 +236,10 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( GameModeController ), "IsHardcoreMode", MethodType.Getter )]
-    static class GameModeController_IsHardcoreMode_Patch
+    internal static class GameModeController_IsHardcoreMode_Patch
     {
         public static bool disableHardcoreCheck = false;
+
         public static void Postfix( GameModeController __instance, ref bool __result )
         {
             if ( disableHardcoreCheck )
@@ -222,12 +250,13 @@ namespace IronBro_Multiplayer_Mod
     }
 
     [HarmonyPatch( typeof( PauseMenu ), "HandlegamePausedChangedEvent" )]
-    static class PauseMenu_ReturnToMenu_Patch
+    internal static class PauseMenu_ReturnToMenu_Patch
     {
         public static void Prefix()
         {
             GameModeController_IsHardcoreMode_Patch.disableHardcoreCheck = true;
         }
+
         public static void Postfix()
         {
             GameModeController_IsHardcoreMode_Patch.disableHardcoreCheck = false;
@@ -236,7 +265,7 @@ namespace IronBro_Multiplayer_Mod
 
     // Allow join screen to show multiple players in ironbro mode
     [HarmonyPatch( typeof( JoinScreen ), "Start" )]
-    static class JoinScreen_Start_Patch
+    internal static class JoinScreen_Start_Patch
     {
         public static void Prefix()
         {
@@ -261,7 +290,7 @@ namespace IronBro_Multiplayer_Mod
 
     // Allow multiple players to join on join screen in ironbro mode
     [HarmonyPatch( typeof( JoinScreen ), "Update" )]
-    static class JoinScreen_Update_Patch
+    internal static class JoinScreen_Update_Patch
     {
         public static void Prefix()
         {
@@ -286,7 +315,7 @@ namespace IronBro_Multiplayer_Mod
 
     // Allow multiple players to join on join screen in ironbro mode
     [HarmonyPatch( typeof( JoinScreen ), "Join" )]
-    static class JoinScreen_Join_Patch
+    internal static class JoinScreen_Join_Patch
     {
         public static void Prefix( JoinScreen __instance )
         {
@@ -311,7 +340,7 @@ namespace IronBro_Multiplayer_Mod
 
     // Fix rejoining after dropping out causing you to lose all lives
     [HarmonyPatch( typeof( HeroController ), "DropoutRPC" )]
-    static class HeroController_DropoutRPC_Patch
+    internal static class HeroController_DropoutRPC_Patch
     {
         public static void Postfix( HeroController __instance )
         {

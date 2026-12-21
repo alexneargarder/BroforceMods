@@ -163,7 +163,7 @@ namespace Unity_Inspector_Mod
                 bindingKeys[p] = new Dictionary<int, KeyState>();
             }
 
-            var go = new GameObject( "UnityInspectorInputDriver" );
+            GameObject go = new GameObject( "UnityInspectorInputDriver" );
             // PauseController.PauseGameObjects deactivates every active object not tagged Unpausable.
             go.tag = "Unpausable";
             go.AddComponent<InputDriver>();
@@ -180,10 +180,10 @@ namespace Unity_Inspector_Mod
 
         public static void CheckPatches( Harmony harmony, Exception patchError )
         {
-            var found = new HashSet<string>();
+            HashSet<string> found = new HashSet<string>();
             try
             {
-                foreach ( var method in harmony.GetPatchedMethods() )
+                foreach ( MethodBase method in harmony.GetPatchedMethods() )
                 {
                     if ( method.DeclaringType == typeof( InputReader ) || ( method.DeclaringType == typeof( Input ) && IsKeyCodeRead( method ) ) )
                     {
@@ -196,7 +196,7 @@ namespace Unity_Inspector_Mod
                 patchError = patchError ?? ex;
             }
 
-            var missing = PatchedReads.Where( name => !found.Contains( name ) ).ToArray();
+            string[] missing = PatchedReads.Where( name => !found.Contains( name ) ).ToArray();
             PatchProblem = missing.Length == 0
                 ? null
                 : $"The input patches on {string.Join( ", ", missing )} are not installed, so simulate_input cannot run" +
@@ -228,7 +228,8 @@ namespace Unity_Inspector_Mod
                 bindingHasKey = AccessTools.Method( keyBinding, "HasKeyAssigned", Type.EmptyTypes );
                 if ( isDown == null || bindingRegistry == null || bindingForPlayer == null )
                 {
-                    BindingPatchProblem = "This RocketLib has no KeyBinding.IsDown(), AllModKeyBindings.AllKeyBindings or KeyBindingForPlayers indexer, so its key bindings cannot be pressed";
+                    BindingPatchProblem =
+                        "This RocketLib has no KeyBinding.IsDown(), AllModKeyBindings.AllKeyBindings or KeyBindingForPlayers indexer, so its key bindings cannot be pressed";
                     return;
                 }
 
@@ -433,7 +434,8 @@ namespace Unity_Inspector_Mod
                 Plan plan;
                 if ( !plans.TryGetValue( id.Value, out plan ) )
                 {
-                    return Fail( $"No input plan {id.Value}: its result was already read, the connection that started it closed, or {MaxRetainedResults} newer results were left unread" );
+                    return Fail(
+                        $"No input plan {id.Value}: its result was already read, the connection that started it closed, or {MaxRetainedResults} newer results were left unread" );
                 }
 
                 if ( !plan.Done )
@@ -452,7 +454,7 @@ namespace Unity_Inspector_Mod
         {
             lock ( inputLock )
             {
-                foreach ( var plan in plans.Values.Where( p => p.Owner == owner ).ToList() )
+                foreach ( Plan plan in plans.Values.Where( p => p.Owner == owner ).ToList() )
                 {
                     CancelOne( plan );
                 }
@@ -502,7 +504,7 @@ namespace Unity_Inspector_Mod
 
         private static void StopAll( string reason, int upFrom, int ownLoadFrame )
         {
-            foreach ( var plan in running.ToArray() )
+            foreach ( Plan plan in running.ToArray() )
             {
                 Stop( plan, upFrom, reason, ownLoadFrame );
             }
@@ -514,7 +516,7 @@ namespace Unity_Inspector_Mod
                 incoming.Clear();
             }
 
-            foreach ( var plan in queued )
+            foreach ( Plan plan in queued )
             {
                 if ( !plan.Canceled )
                 {
@@ -562,19 +564,17 @@ namespace Unity_Inspector_Mod
 
             if ( plannedMs > MaxPlanMs )
             {
-                error = pressCount > 1
-                    ? $"{pressCount} presses would take {plannedMs}ms, over the {MaxPlanMs}ms limit"
-                    : $"Holding for {holdMs}ms is over the {MaxPlanMs}ms limit";
+                error = pressCount > 1 ? $"{pressCount} presses would take {plannedMs}ms, over the {MaxPlanMs}ms limit" : $"Holding for {holdMs}ms is over the {MaxPlanMs}ms limit";
                 return null;
             }
 
-            var steps = new Step[pressCount];
+            Step[] steps = new Step[pressCount];
             for ( int i = 0; i < pressCount; i++ )
             {
                 steps[i] = new Step { Key = key, HoldMs = holdMs, GapMs = i < pressCount - 1 ? pressInterval : 0 };
             }
 
-            var echo = isBinding ? new JObject { ["binding"] = KeyLabel( key ) } : new JObject { ["action"] = name };
+            JObject echo = isBinding ? new JObject { ["binding"] = KeyLabel( key ) } : new JObject { ["action"] = name };
             if ( pressCount > 1 )
             {
                 echo["count"] = pressCount;
@@ -599,14 +599,14 @@ namespace Unity_Inspector_Mod
 
             for ( int i = 0; i < sequence.Count; i++ )
             {
-                var raw = sequence[i] as JObject;
+                JObject raw = sequence[i] as JObject;
                 if ( raw == null )
                 {
                     error = $"Step {i} is not an object";
                     return null;
                 }
 
-                foreach ( var property in raw.Properties() )
+                foreach ( JProperty property in raw.Properties() )
                 {
                     if ( Array.IndexOf( StepKeys, property.Name ) < 0 )
                     {
@@ -646,7 +646,7 @@ namespace Unity_Inspector_Mod
                     return null;
                 }
 
-                var step = new Step { GapMs = stepWait ?? 0 };
+                Step step = new Step { GapMs = stepWait ?? 0 };
 
                 if ( string.IsNullOrEmpty( stepAction ) && string.IsNullOrEmpty( stepBinding ) )
                 {
@@ -685,7 +685,7 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var echo = new JObject { ["steps"] = steps.Length, ["totalMs"] = totalMs, ["player"] = player };
+            JObject echo = new JObject { ["steps"] = steps.Length, ["totalMs"] = totalMs, ["player"] = player };
             return new Plan { Form = "sequence", Steps = steps, Echo = echo };
         }
 
@@ -805,7 +805,7 @@ namespace Unity_Inspector_Mod
                     }
                 }
 
-                foreach ( var plan in running )
+                foreach ( Plan plan in running )
                 {
                     if ( plan.Canceled )
                     {
@@ -824,14 +824,14 @@ namespace Unity_Inspector_Mod
 
             if ( arriving != null )
             {
-                foreach ( var plan in arriving )
+                foreach ( Plan plan in arriving )
                 {
                     if ( plan.Canceled )
                     {
                         continue;
                     }
 
-                    foreach ( var other in running.ToArray() )
+                    foreach ( Plan other in running.ToArray() )
                     {
                         if ( other.Player != plan.Player || !other.Keys.Overlaps( plan.Keys ) )
                         {
@@ -846,7 +846,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            foreach ( var plan in running.ToArray() )
+            foreach ( Plan plan in running.ToArray() )
             {
                 try
                 {
@@ -911,11 +911,12 @@ namespace Unity_Inspector_Mod
 
                         if ( ( step.Key == Start || step.Key == Cancel ) && MenuControllerFor( plan.Player ) < 0 )
                         {
-                            Stop( plan, frame + 1, $"every gamepad controller ({FirstGamepadController}-{ControllerCount - 1}) belongs to a local player, so there is none to send player {plan.Player}'s {KeyNames[step.Key]} from" );
+                            Stop( plan, frame + 1,
+                                $"every gamepad controller ({FirstGamepadController}-{ControllerCount - 1}) belongs to a local player, so there is none to send player {plan.Player}'s {KeyNames[step.Key]} from" );
                             return;
                         }
 
-                        var press = new Press();
+                        Press press = new Press();
                         plan.Presses[plan.Index] = press;
                         state.Owner = plan;
                         state.Press = press;
@@ -1021,7 +1022,7 @@ namespace Unity_Inspector_Mod
                     until = state.UpFrom;
                 }
             }
-            foreach ( var player in bindingKeys )
+            foreach ( Dictionary<int, KeyState> player in bindingKeys )
             {
                 foreach ( KeyState state in player.Values )
                 {
@@ -1080,11 +1081,11 @@ namespace Unity_Inspector_Mod
         {
             running.Remove( plan );
 
-            var result = new JObject();
-            var frames = new JArray();
-            var unread = new List<string>();
-            var warnings = new List<string>();
-            var notes = new List<string>();
+            JObject result = new JObject();
+            JArray frames = new JArray();
+            List<string> unread = new List<string>();
+            List<string> warnings = new List<string>();
+            List<string> notes = new List<string>();
             const string clockNote = "Time.timeScale is 0: the bro took the press, but nothing moves until the clock runs";
             int keyed = 0, started = 0, firstNotStarted = -1, cutShort = -1;
 
@@ -1143,17 +1144,17 @@ namespace Unity_Inspector_Mod
             }
 
             bool complete = started == keyed && cutShort < 0;
-            var errors = new List<string>();
+            List<string> errors = new List<string>();
             if ( cutShort >= 0 )
             {
                 Press cut = plan.Presses[cutShort];
-                errors.Add( $"{StepLabel( plan, cutShort )} was released after {System.Math.Round( System.Math.Max( 0, cut.HeldMs ) )}ms of its {plan.Steps[cutShort].HoldMs}ms: {stopReason}" );
+                errors.Add(
+                    $"{StepLabel( plan, cutShort )} was released after {System.Math.Round( System.Math.Max( 0, cut.HeldMs ) )}ms of its {plan.Steps[cutShort].HoldMs}ms: {stopReason}" );
             }
             else if ( started < keyed )
             {
-                errors.Add( plan.Form == "sequence" ? $"Stopped at step {firstNotStarted} of {plan.Steps.Length}: {stopReason}"
-                    : plan.Form == "count" ? $"Stopped before press {firstNotStarted + 1} of {plan.Steps.Length}: {stopReason}"
-                    : $"Stopped before the press began: {stopReason}" );
+                errors.Add( plan.Form == "sequence" ? $"Stopped at step {firstNotStarted} of {plan.Steps.Length}: {stopReason}" :
+                    plan.Form == "count" ? $"Stopped before press {firstNotStarted + 1} of {plan.Steps.Length}: {stopReason}" : $"Stopped before the press began: {stopReason}" );
             }
             if ( unread.Count > 0 )
             {
@@ -1165,7 +1166,7 @@ namespace Unity_Inspector_Mod
             {
                 result["error"] = string.Join( ". ", errors.ToArray() );
             }
-            foreach ( var property in plan.Echo.Properties() )
+            foreach ( JProperty property in plan.Echo.Properties() )
             {
                 result[property.Name] = property.Value;
             }
@@ -1203,7 +1204,7 @@ namespace Unity_Inspector_Mod
                     plans.Remove( call.Id );
                 }
 
-                var retained = plans.Values.Where( p => p.Done ).OrderBy( p => p.FinishedSeq ).ToList();
+                List<Plan> retained = plans.Values.Where( p => p.Done ).OrderBy( p => p.FinishedSeq ).ToList();
                 for ( int i = 0; i < retained.Count - MaxRetainedResults; i++ )
                 {
                     plans.Remove( retained[i].Id );
@@ -1250,7 +1251,7 @@ namespace Unity_Inspector_Mod
 
         private static string BroReasons( int player )
         {
-            var reasons = new List<string>();
+            List<string> reasons = new List<string>();
             try
             {
                 string notPlaying = StateModifier.NotPlayingReason();
@@ -1287,7 +1288,7 @@ namespace Unity_Inspector_Mod
                 return BindingUnreadReasons( player, key );
             }
 
-            var reasons = new List<string>();
+            List<string> reasons = new List<string>();
             try
             {
                 if ( InputReader.IsBlocked )
@@ -1320,7 +1321,8 @@ namespace Unity_Inspector_Mod
                         }
                         else if ( FreeGamepad() < 0 )
                         {
-                            reasons.Add( $"every gamepad controller ({FirstGamepadController}-{ControllerCount - 1}) belongs to a joined player, so none is left to join player {player} from" );
+                            reasons.Add(
+                                $"every gamepad controller ({FirstGamepadController}-{ControllerCount - 1}) belongs to a joined player, so none is left to join player {player} from" );
                         }
                     }
                 }
@@ -1619,7 +1621,7 @@ namespace Unity_Inspector_Mod
 
         private static string Match( IEnumerable<string> names, Func<string, bool> exact, Func<string, bool> loose )
         {
-            var ordered = names.OrderByDescending( n => n.Length ).ToList();
+            List<string> ordered = names.OrderByDescending( n => n.Length ).ToList();
             return ordered.FirstOrDefault( exact ) ?? ordered.FirstOrDefault( loose );
         }
 
@@ -1634,16 +1636,15 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var registry = bindingRegistry.GetValue( null ) as IDictionary;
+                IDictionary registry = bindingRegistry.GetValue( null ) as IDictionary;
                 if ( registry == null )
                 {
                     error = "RocketLib's key binding registry is not loaded, so there are no mod key bindings to press";
                     return null;
                 }
 
-                var mods = registry.Keys.Cast<string>().ToList();
-                string mod = Match( mods, m => name.StartsWith( m + "/", StringComparison.Ordinal ),
-                    m => name.StartsWith( m + "/", StringComparison.OrdinalIgnoreCase ) );
+                List<string> mods = registry.Keys.Cast<string>().ToList();
+                string mod = Match( mods, m => name.StartsWith( m + "/", StringComparison.Ordinal ), m => name.StartsWith( m + "/", StringComparison.OrdinalIgnoreCase ) );
                 if ( mod == null )
                 {
                     error = mods.Count == 0
@@ -1653,8 +1654,8 @@ namespace Unity_Inspector_Mod
                 }
 
                 string wanted = name.Substring( mod.Length + 1 );
-                var modBindings = registry[mod] as IDictionary;
-                var names = modBindings == null ? new List<string>() : modBindings.Keys.Cast<string>().ToList();
+                IDictionary modBindings = registry[mod] as IDictionary;
+                List<string> names = modBindings == null ? new List<string>() : modBindings.Keys.Cast<string>().ToList();
                 string match = Match( names, n => n == wanted, n => string.Equals( n, wanted, StringComparison.OrdinalIgnoreCase ) );
                 object owner = match == null ? null : modBindings[match];
                 if ( owner == null )

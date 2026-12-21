@@ -17,7 +17,7 @@ using Random = UnityEngine.Random;
 
 namespace Control_Enemies_Mod
 {
-    static class Main
+    internal static class Main
     {
         #region UMM
         // General
@@ -63,8 +63,8 @@ namespace Control_Enemies_Mod
                 settings = new Settings();
             }
 
-            var harmony = new Harmony( modEntry.Info.Id );
-            var assembly = Assembly.GetExecutingAssembly();
+            Harmony harmony = new Harmony( modEntry.Info.Id );
+            Assembly assembly = Assembly.GetExecutingAssembly();
             try
             {
                 harmony.PatchAll( assembly );
@@ -102,7 +102,7 @@ namespace Control_Enemies_Mod
             return true;
         }
 
-        static void OnGUI( UnityModManager.ModEntry modEntry )
+        private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             if ( headerStyle == null )
             {
@@ -154,20 +154,26 @@ namespace Control_Enemies_Mod
             } // End Competitive Mode Options
         }
 
-        static void ShowGeneralOptions( ref string previousToolTip )
+        private static void ShowGeneralOptions( ref string previousToolTip )
         {
             GUILayout.BeginHorizontal();
-            settings.allowWallClimbing = GUILayout.Toggle( settings.allowWallClimbing, new GUIContent( "Enable Wall Climbing", "By default, enemies can't fully wall climb. If you enable this they will be able to, but they won't have animations." ) );
+            settings.allowWallClimbing = GUILayout.Toggle( settings.allowWallClimbing,
+                new GUIContent( "Enable Wall Climbing", "By default, enemies can't fully wall climb. If you enable this they will be able to, but they won't have animations." ) );
 
             settings.disableFallDamage = GUILayout.Toggle( settings.disableFallDamage, new GUIContent( "Disable Fall Damage", "Disables fall damage for controlled enemies." ) );
 
-            settings.disableTaunting = GUILayout.Toggle( settings.disableTaunting, new GUIContent( "Replace Flexing with Dancing", "Disables flexing for controlled enemies and uses their dance animation instead. Enemies don't have flex / taunt animations so most enemies go invisible if you flex." ) );
+            settings.disableTaunting = GUILayout.Toggle( settings.disableTaunting,
+                new GUIContent( "Replace Flexing with Dancing",
+                    "Disables flexing for controlled enemies and uses their dance animation instead. Enemies don't have flex / taunt animations so most enemies go invisible if you flex." ) );
 
             settings.enableSprinting = GUILayout.Toggle( settings.enableSprinting, new GUIContent( "Enable Sprinting", "Allows controlled enemies to sprint." ) );
 
-            settings.extraControlsToggle = GUILayout.Toggle( settings.extraControlsToggle, new GUIContent( "Keybindings Toggleable", "When enabled, makes the Special 2 and Special 3 buttons function as toggles rather than requiring that you hold them." ) );
+            settings.extraControlsToggle = GUILayout.Toggle( settings.extraControlsToggle,
+                new GUIContent( "Keybindings Toggleable",
+                    "When enabled, makes the Special 2 and Special 3 buttons function as toggles rather than requiring that you hold them." ) );
 
-            settings.noLifeLossOnSuicide = GUILayout.Toggle( settings.noLifeLossOnSuicide, new GUIContent( "No Life Loss On Suicide", "When enabled, makes suicide enemies not cost lives when you die as them." ) );
+            settings.noLifeLossOnSuicide = GUILayout.Toggle( settings.noLifeLossOnSuicide,
+                new GUIContent( "No Life Loss On Suicide", "When enabled, makes suicide enemies not cost lives when you die as them." ) );
 
             GUILayout.EndHorizontal();
 
@@ -175,7 +181,8 @@ namespace Control_Enemies_Mod
 
             GUILayout.BeginHorizontal();
 
-            settings.buffJumpForce = GUILayout.Toggle( settings.buffJumpForce, new GUIContent( "Buff Jump Force", "Gives certain heavier enemies higher jumps so they can climb walls better." ) );
+            settings.buffJumpForce = GUILayout.Toggle( settings.buffJumpForce,
+                new GUIContent( "Buff Jump Force", "Gives certain heavier enemies higher jumps so they can climb walls better." ) );
 
             Rect lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 22;
@@ -197,7 +204,7 @@ namespace Control_Enemies_Mod
             lastRect.y += 42;
             lastRect.width += 800;
             // Ensure keybinding gui function doesn't display the tooltip for the box
-            bool showAfter = ( previousToolTip != GUI.tooltip );
+            bool showAfter = previousToolTip != GUI.tooltip;
             previousToolTip = GUI.tooltip;
             special2.OnGUI( out _, true, true, ref previousToolTip );
             GUILayout.EndHorizontal();
@@ -216,7 +223,7 @@ namespace Control_Enemies_Mod
             lastRect.y += 42;
             lastRect.width += 800;
             // Ensure keybinding gui function doesn't display the tooltip for the box
-            showAfter = ( previousToolTip != GUI.tooltip );
+            showAfter = previousToolTip != GUI.tooltip;
             previousToolTip = GUI.tooltip;
             special3.OnGUI( out _, true, true, ref previousToolTip );
             GUILayout.EndHorizontal();
@@ -237,7 +244,7 @@ namespace Control_Enemies_Mod
             lastRect.y += 42;
             lastRect.width += 800;
             // Ensure keybinding gui function doesn't display the tooltip for the box
-            showAfter = ( previousToolTip != GUI.tooltip );
+            showAfter = previousToolTip != GUI.tooltip;
             previousToolTip = GUI.tooltip;
             releaseEnemy.OnGUI( out _, true, true, ref previousToolTip );
             GUILayout.EndHorizontal();
@@ -251,10 +258,12 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 20 );
         }
 
-        static void ShowPossessionModeOptions( ref string previousToolTip )
+        private static void ShowPossessionModeOptions( ref string previousToolTip )
         {
             GUILayout.BeginHorizontal();
-            if ( settings.possessionModeEnabled != ( settings.possessionModeEnabled = GUILayout.Toggle( settings.possessionModeEnabled, new GUIContent( "Enable Possessing Enemies", "Allows players to press a button to fire a bullet that can take control of enemies. This cannot be enabled while playing the competitive mode." ) ) ) )
+            if ( settings.possessionModeEnabled != ( settings.possessionModeEnabled = GUILayout.Toggle( settings.possessionModeEnabled,
+                    new GUIContent( "Enable Possessing Enemies",
+                        "Allows players to press a button to fire a bullet that can take control of enemies. This cannot be enabled while playing the competitive mode." ) ) ) )
             {
                 if ( settings.possessionModeEnabled )
                 {
@@ -266,11 +275,14 @@ namespace Control_Enemies_Mod
             lastRect.y += 20;
             lastRect.width += 700;
 
-            settings.loseLifeOnDeath = GUILayout.Toggle( settings.loseLifeOnDeath, new GUIContent( "Lose Life On Death", "Removes a life when you die while controlling an enemy" ) );
+            settings.loseLifeOnDeath =
+                GUILayout.Toggle( settings.loseLifeOnDeath, new GUIContent( "Lose Life On Death", "Removes a life when you die while controlling an enemy" ) );
 
-            settings.loseLifeOnSwitch = GUILayout.Toggle( settings.loseLifeOnSwitch, new GUIContent( "Lose Life On Switch", "Removes a life when you switch from one enemy to another" ) );
+            settings.loseLifeOnSwitch = GUILayout.Toggle( settings.loseLifeOnSwitch,
+                new GUIContent( "Lose Life On Switch", "Removes a life when you switch from one enemy to another" ) );
 
-            settings.respawnFromCorpse = GUILayout.Toggle( settings.respawnFromCorpse, new GUIContent( "Respawn from Corpse", "Respawn at the corpse of the enemy you were controlling when you die as them" ) );
+            settings.respawnFromCorpse = GUILayout.Toggle( settings.respawnFromCorpse,
+                new GUIContent( "Respawn from Corpse", "Respawn at the corpse of the enemy you were controlling when you die as them" ) );
 
             if ( GUI.tooltip != previousToolTip )
             {
@@ -289,7 +301,7 @@ namespace Control_Enemies_Mod
             lastRect.y += 42;
             lastRect.width += 800;
             // Ensure keybinding gui function doesn't display the tooltip for the box
-            bool showAfter = ( previousToolTip != GUI.tooltip );
+            bool showAfter = previousToolTip != GUI.tooltip;
             previousToolTip = GUI.tooltip;
             possessEnemy.OnGUI( out _, true, true, ref previousToolTip );
             GUILayout.EndHorizontal();
@@ -319,12 +331,13 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 25 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Decides what happens to the enemy you were controlling when you start controlling a new enemy." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Decides what happens to the enemy you were controlling when you start controlling a new enemy." ),
+                GUIStyle.none, new GUILayoutOption[] { } );
             GUILayout.Label( "When Swapping to a New Enemy:", GUILayout.Width( 225 ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
             lastRect.width += 700;
-            settings.swappingEnemies = ( SwapBehavior )GUILayout.SelectionGrid( ( int )settings.swappingEnemies, swapBehaviorList, 4 );
+            settings.swappingEnemies = (SwapBehavior)GUILayout.SelectionGrid( (int)settings.swappingEnemies, swapBehaviorList, 4 );
             GUILayout.EndHorizontal();
 
             if ( GUI.tooltip != previousToolTip )
@@ -335,7 +348,8 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 35 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Cooldown after you start controlling a new enemy before you can start firing bullets again." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Cooldown after you start controlling a new enemy before you can start firing bullets again." ), GUIStyle.none,
+                new GUILayoutOption[] { } );
             GUILayout.Label( String.Format( "Cooldown Between Swaps: {0:0.00}s", settings.swapCooldown ), GUILayout.Width( 225 ), GUILayout.ExpandWidth( false ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -368,7 +382,7 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 20 );
         }
 
-        static void ShowSpawnAsEnemyOptions( ref string previousToolTip )
+        private static void ShowSpawnAsEnemyOptions( ref string previousToolTip )
         {
             if ( buttonStyle == null )
             {
@@ -395,7 +409,9 @@ namespace Control_Enemies_Mod
             }
 
             GUILayout.BeginHorizontal();
-            if ( settings.spawnAsEnemyEnabled != ( settings.spawnAsEnemyEnabled = GUILayout.Toggle( settings.spawnAsEnemyEnabled, new GUIContent( "Enable Spawning as Enemies", "Allows players to automatically spawn as enemies. This cannot be enabled while playing the competitive mode." ) ) ) )
+            if ( settings.spawnAsEnemyEnabled != ( settings.spawnAsEnemyEnabled = GUILayout.Toggle( settings.spawnAsEnemyEnabled,
+                    new GUIContent( "Enable Spawning as Enemies",
+                        "Allows players to automatically spawn as enemies. This cannot be enabled while playing the competitive mode." ) ) ) )
             {
                 if ( settings.spawnAsEnemyEnabled )
                 {
@@ -407,15 +423,18 @@ namespace Control_Enemies_Mod
             lastRect.y += 20;
             lastRect.width += 500;
 
-            if ( settings.filterEnemies != ( settings.filterEnemies = GUILayout.Toggle( settings.filterEnemies, new GUIContent( "Filter Enemies", "Limits the enemies you can spawn as to the enabled ones." ) ) ) )
+            if ( settings.filterEnemies != ( settings.filterEnemies =
+                    GUILayout.Toggle( settings.filterEnemies, new GUIContent( "Filter Enemies", "Limits the enemies you can spawn as to the enabled ones." ) ) ) )
             {
                 // Remake filtered list
                 CreateUnitList();
             }
 
-            settings.alwaysChosen = GUILayout.Toggle( settings.alwaysChosen, new GUIContent( "Always Spawn as Chosen Enemy", "Always spawn as the selected enemy rather than a random one from the current list." ) );
+            settings.alwaysChosen = GUILayout.Toggle( settings.alwaysChosen,
+                new GUIContent( "Always Spawn as Chosen Enemy", "Always spawn as the selected enemy rather than a random one from the current list." ) );
 
-            settings.clickingSwapEnabled = GUILayout.Toggle( settings.clickingSwapEnabled, new GUIContent( "Swap On Click", "Swaps to a new enemy when you click one in the menu." ) );
+            settings.clickingSwapEnabled =
+                GUILayout.Toggle( settings.clickingSwapEnabled, new GUIContent( "Swap On Click", "Swaps to a new enemy when you click one in the menu." ) );
 
             if ( GUI.tooltip != previousToolTip )
             {
@@ -434,7 +453,9 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 10 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Cooldown between when the player is allowed to swap to a new enemy by pressing the Swap Left or Swap Right keys." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal(
+                new GUIContent( string.Empty, "Cooldown between when the player is allowed to swap to a new enemy by pressing the Swap Left or Swap Right keys." ), GUIStyle.none,
+                new GUILayoutOption[] { } );
             GUILayout.Label( String.Format( "Cooldown Between Swaps: {0:0.00}s", settings.spawnSwapCooldown ), GUILayout.Width( 275 ), GUILayout.ExpandWidth( false ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -472,10 +493,9 @@ namespace Control_Enemies_Mod
 
                     GUILayout.BeginHorizontal();
 
-                    if ( GUILayout.Button( changingEnabledUnits
-                            ? new GUIContent( "Save Changes", "" )
-                            : new GUIContent( "Enter Filtering Mode",
-                                "Enable or disable enemies for all players" ), GUILayout.ExpandWidth( false ), GUILayout.Width( 300 ) ) )
+                    if ( GUILayout.Button(
+                            changingEnabledUnits ? new GUIContent( "Save Changes", "" ) : new GUIContent( "Enter Filtering Mode", "Enable or disable enemies for all players" ),
+                            GUILayout.ExpandWidth( false ), GUILayout.Width( 300 ) ) )
                     {
                         changingEnabledUnits = !changingEnabledUnits;
                         if ( changingEnabledUnits )
@@ -590,15 +610,16 @@ namespace Control_Enemies_Mod
                             {
                                 if ( settings.clickingSwapEnabled )
                                 {
-                                    if ( settings.selGridInt[i] != ( settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], currentUnitList, 5, GUILayout.Height( 30 * Mathf.Ceil( currentUnitList.Length / 5.0f ) ) ) )
-                                         && ( Map.Instance != null ) )
+                                    if ( settings.selGridInt[i] != ( settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], currentUnitList, 5,
+                                            GUILayout.Height( 30 * Mathf.Ceil( currentUnitList.Length / 5.0f ) ) ) ) && Map.Instance != null )
                                     {
                                         switched[i] = true;
                                     }
                                 }
                                 else
                                 {
-                                    settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], currentUnitList, 5, GUILayout.Height( 30 * Mathf.Ceil( currentUnitList.Length / 5.0f ) ) );
+                                    settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], currentUnitList, 5,
+                                        GUILayout.Height( 30 * Mathf.Ceil( currentUnitList.Length / 5.0f ) ) );
                                 }
                             }
                             else
@@ -618,7 +639,7 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 15 );
         }
 
-        static void ShowCompetitiveModeOptions( ref string previousToolTip )
+        private static void ShowCompetitiveModeOptions( ref string previousToolTip )
         {
             if ( centeredTextStyle == null )
             {
@@ -627,7 +648,8 @@ namespace Control_Enemies_Mod
             }
 
             GUILayout.BeginHorizontal();
-            if ( settings.competitiveModeEnabled != ( settings.competitiveModeEnabled = GUILayout.Toggle( settings.competitiveModeEnabled, new GUIContent( "Enable Competitive Mode", "Allows players to control enemies and fight against another player" ) ) ) )
+            if ( settings.competitiveModeEnabled != ( settings.competitiveModeEnabled = GUILayout.Toggle( settings.competitiveModeEnabled,
+                    new GUIContent( "Enable Competitive Mode", "Allows players to control enemies and fight against another player" ) ) ) )
             {
                 if ( settings.competitiveModeEnabled )
                 {
@@ -640,7 +662,8 @@ namespace Control_Enemies_Mod
             lastRect.y += 20;
             lastRect.width += 700;
 
-            settings.ghostControlledEnemiesAffectCamera = GUILayout.Toggle( settings.ghostControlledEnemiesAffectCamera, new GUIContent( "Ghost Enemies Affect Camera", "Allows enemies controlled by ghosts to affect the camera, so they can't be left behind." ) );
+            settings.ghostControlledEnemiesAffectCamera = GUILayout.Toggle( settings.ghostControlledEnemiesAffectCamera,
+                new GUIContent( "Ghost Enemies Affect Camera", "Allows enemies controlled by ghosts to affect the camera, so they can't be left behind." ) );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -652,14 +675,16 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 25 );
 
-            GUILayout.BeginHorizontal( new GUIContent( "", "Controls whether you spawn as a ghost and fly towards enemies to possess them, or if you are automatically given enemies to control." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal(
+                new GUIContent( "", "Controls whether you spawn as a ghost and fly towards enemies to possess them, or if you are automatically given enemies to control." ),
+                GUIStyle.none, new GUILayoutOption[] { } );
             GUILayout.Label( "Spawn Mode:", GUILayout.Width( 225 ) );
 
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
             lastRect.width += 600;
 
-            settings.spawnMode = ( SpawnMode )GUILayout.SelectionGrid( ( int )settings.spawnMode, spawnBehaviorList, 2 );
+            settings.spawnMode = (SpawnMode)GUILayout.SelectionGrid( (int)settings.spawnMode, spawnBehaviorList, 2 );
 
             if ( previousToolTip != GUI.tooltip )
             {
@@ -671,15 +696,18 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 30 );
 
-            settings.scoreToWin = RGUI.HorizontalSliderInt( "Score Required to Attempt a Win (0 = unlimited): ", "Sets the initial score players have to reach to be able to spawn a portal and go to the boss level in order to try and win.", settings.scoreToWin, 0, 10 );
+            settings.scoreToWin = RGUI.HorizontalSliderInt( "Score Required to Attempt a Win (0 = unlimited): ",
+                "Sets the initial score players have to reach to be able to spawn a portal and go to the boss level in order to try and win.", settings.scoreToWin, 0, 10 );
 
             GUILayout.Space( 15 );
 
-            settings.scoreIncrement = RGUI.HorizontalSliderInt( "Required Score Increase on Failed Win Attempt: ", "Sets the increase in score required to win when a player goes to the boss level and fails.", settings.scoreIncrement, 0, 10 );
+            settings.scoreIncrement = RGUI.HorizontalSliderInt( "Required Score Increase on Failed Win Attempt: ",
+                "Sets the increase in score required to win when a player goes to the boss level and fails.", settings.scoreIncrement, 0, 10 );
 
             GUILayout.Space( 15 );
 
-            settings.extraLiveOnBossLevel = RGUI.HorizontalSliderInt( "Extra Hero Lives for Win Attempts: ", "Gives the hero player extra lives when they go to the boss level and attempt to win.", settings.extraLiveOnBossLevel, 0, 10 );
+            settings.extraLiveOnBossLevel = RGUI.HorizontalSliderInt( "Extra Hero Lives for Win Attempts: ",
+                "Gives the hero player extra lives when they go to the boss level and attempt to win.", settings.extraLiveOnBossLevel, 0, 10 );
 
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -693,11 +721,13 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 40 );
 
-            settings.heroLives = RGUI.HorizontalSliderInt( "Hero Lives at Level Start (0 = unlimited):   ", "Sets the lives the current hero player will have when they start the level.", settings.heroLives, 0, 10 );
+            settings.heroLives = RGUI.HorizontalSliderInt( "Hero Lives at Level Start (0 = unlimited):   ",
+                "Sets the lives the current hero player will have when they start the level.", settings.heroLives, 0, 10 );
 
             GUILayout.Space( 15 );
 
-            settings.ghostLives = RGUI.HorizontalSliderInt( "Ghost Lives at Level Start (0 = unlimited): ", "Sets the lives the ghost players will have when they start the level.", settings.ghostLives, 0, 10 );
+            settings.ghostLives = RGUI.HorizontalSliderInt( "Ghost Lives at Level Start (0 = unlimited): ", "Sets the lives the ghost players will have when they start the level.",
+                settings.ghostLives, 0, 10 );
 
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -711,7 +741,8 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 40 );
 
-            settings.startingHeroPlayer = RGUI.HorizontalSliderInt( "Starting Hero Player (0 = Random): ", "Sets the starting hero player to the specified player number.", settings.startingHeroPlayer, 0, 4 );
+            settings.startingHeroPlayer = RGUI.HorizontalSliderInt( "Starting Hero Player (0 = Random): ", "Sets the starting hero player to the specified player number.",
+                settings.startingHeroPlayer, 0, 4 );
 
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -725,8 +756,12 @@ namespace Control_Enemies_Mod
 
             GUILayout.Space( 40 );
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Sets the cooldown for players to automatically take control of a new enemy when the Spawn Mode is set to Automatically Spawn as Enemies" ), GUIStyle.none, new GUILayoutOption[] { } );
-            GUILayout.Label( String.Format( "Cooldown Between Spawns for Automatic Mode: {0:0.00}s", settings.automaticallyFindEnemyCooldown ), GUILayout.Width( 225 ), GUILayout.ExpandWidth( false ) );
+            GUILayout.BeginHorizontal(
+                new GUIContent( string.Empty,
+                    "Sets the cooldown for players to automatically take control of a new enemy when the Spawn Mode is set to Automatically Spawn as Enemies" ), GUIStyle.none,
+                new GUILayoutOption[] { } );
+            GUILayout.Label( String.Format( "Cooldown Between Spawns for Automatic Mode: {0:0.00}s", settings.automaticallyFindEnemyCooldown ), GUILayout.Width( 225 ),
+                GUILayout.ExpandWidth( false ) );
 
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 35;
@@ -763,16 +798,24 @@ namespace Control_Enemies_Mod
             for ( int i = 0; i < 4; ++i )
             {
                 if ( i == 0 )
+                {
                     GUILayout.Space( 15f );
+                }
                 else
+                {
                     GUILayout.Space( 50f );
+                }
                 if ( GUILayout.Button( "-", GUILayout.Width( 50f ) ) )
+                {
                     --settings.livesHandicap[i];
+                }
 
                 GUILayout.Label( settings.livesHandicap[i].ToString(), centeredTextStyle, GUILayout.Width( 20f ) );
 
                 if ( GUILayout.Button( "+", GUILayout.Width( 50f ) ) )
+                {
                     ++settings.livesHandicap[i];
+                }
             }
 
             GUILayout.Space( 25f );
@@ -792,7 +835,8 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 25f );
 
             // Score handicap
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the initial required score to win for each player." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the initial required score to win for each player." ), GUIStyle.none,
+                new GUILayoutOption[] { } );
             GUILayout.Space( 195f );
             GUILayout.Label( "Player 1", centeredTextStyle, GUILayout.Width( 50f ) );
             GUILayout.Space( 129f );
@@ -803,7 +847,8 @@ namespace Control_Enemies_Mod
             GUILayout.Label( "Player 4", centeredTextStyle, GUILayout.Width( 50f ) );
             GUILayout.EndHorizontal();
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the initial required score to win for each player." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the initial required score to win for each player." ), GUIStyle.none,
+                new GUILayoutOption[] { } );
             GUILayout.Label( "Required Score Handicap: ", GUILayout.Width( 135f ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 32;
@@ -811,16 +856,24 @@ namespace Control_Enemies_Mod
             for ( int i = 0; i < 4; ++i )
             {
                 if ( i == 0 )
+                {
                     GUILayout.Space( 15f );
+                }
                 else
+                {
                     GUILayout.Space( 50f );
+                }
                 if ( GUILayout.Button( "-", GUILayout.Width( 50f ) ) )
+                {
                     --settings.scoreHandicap[i];
+                }
 
                 GUILayout.Label( settings.scoreHandicap[i].ToString(), centeredTextStyle, GUILayout.Width( 20f ) );
 
                 if ( GUILayout.Button( "+", GUILayout.Width( 50f ) ) )
+                {
                     ++settings.scoreHandicap[i];
+                }
             }
 
             GUILayout.Space( 25f );
@@ -840,7 +893,8 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 25 );
 
             // Score Increase handicap
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the required score to win increase after a failed win attempt for each player." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the required score to win increase after a failed win attempt for each player." ),
+                GUIStyle.none, new GUILayoutOption[] { } );
             GUILayout.Space( 195f );
             GUILayout.Label( "Player 1", centeredTextStyle, GUILayout.Width( 50f ) );
             GUILayout.Space( 129f );
@@ -851,7 +905,8 @@ namespace Control_Enemies_Mod
             GUILayout.Label( "Player 4", centeredTextStyle, GUILayout.Width( 50f ) );
             GUILayout.EndHorizontal();
 
-            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the required score to win increase after a failed win attempt for each player." ), GUIStyle.none, new GUILayoutOption[] { } );
+            GUILayout.BeginHorizontal( new GUIContent( string.Empty, "Increase or decrease the required score to win increase after a failed win attempt for each player." ),
+                GUIStyle.none, new GUILayoutOption[] { } );
             GUILayout.Label( "Required Score Increase Handicap: ", GUILayout.Width( 135f ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 32;
@@ -859,16 +914,24 @@ namespace Control_Enemies_Mod
             for ( int i = 0; i < 4; ++i )
             {
                 if ( i == 0 )
+                {
                     GUILayout.Space( 15f );
+                }
                 else
+                {
                     GUILayout.Space( 50f );
+                }
                 if ( GUILayout.Button( "-", GUILayout.Width( 50f ) ) )
+                {
                     --settings.scoreIncreaseHandicap[i];
+                }
 
                 GUILayout.Label( settings.scoreIncreaseHandicap[i].ToString(), centeredTextStyle, GUILayout.Width( 20f ) );
 
                 if ( GUILayout.Button( "+", GUILayout.Width( 50f ) ) )
+                {
                     ++settings.scoreIncreaseHandicap[i];
+                }
             }
 
             GUILayout.Space( 25f );
@@ -912,12 +975,12 @@ namespace Control_Enemies_Mod
             GUILayout.Space( 20 );
         }
 
-        static void OnSaveGUI( UnityModManager.ModEntry modEntry )
+        private static void OnSaveGUI( UnityModManager.ModEntry modEntry )
         {
             settings.Save( modEntry );
         }
 
-        static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
+        private static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
         {
             enabled = value;
             return true;
@@ -993,7 +1056,7 @@ namespace Control_Enemies_Mod
 
         #region General
         // Update Everything
-        static void OnUpdate( UnityModManager.ModEntry modEntry, float dt )
+        private static void OnUpdate( UnityModManager.ModEntry modEntry, float dt )
         {
             try
             {
@@ -1065,7 +1128,8 @@ namespace Control_Enemies_Mod
                     if ( holdingGesture[i] )
                     {
                         // Manually check for input because dancing disables GetInput
-                        HeroController.players[i].GetInput( ref up, ref down, ref left, ref right, ref fire, ref buttonJump, ref special, ref highfive, ref buttonGesture, ref sprint );
+                        HeroController.players[i].GetInput( ref up, ref down, ref left, ref right, ref fire, ref buttonJump, ref special, ref highfive, ref buttonGesture,
+                            ref sprint );
                         if ( !buttonGesture )
                         {
                             holdingGesture[i] = false;
@@ -1116,7 +1180,13 @@ namespace Control_Enemies_Mod
                                 if ( i != currentHeroNum && HeroController.IsPlayerPlaying( i ) )
                                 {
                                     // If player is not respawning, isn't alive, and isn't a ghost, respawn them
-                                    if ( countdownToRespawn[i] <= 0f && !( HeroController.players[i].character != null && HeroController.players[i].character.health > 0 && HeroController.players[i].character.gameObject.activeSelf ) && !( currentGhosts[i] != null && currentGhosts[i].gameObject.activeSelf ) && !( HeroController.players[i].character != null && hiddenUnits.Contains( HeroController.players[i].character ) && HeroController.players[i].character.health > 0 ) )
+                                    if ( countdownToRespawn[i] <= 0f &&
+                                         !( HeroController.players[i].character != null && HeroController.players[i].character.health > 0 &&
+                                            HeroController.players[i].character.gameObject.activeSelf ) &&
+                                         !( currentGhosts[i] != null && currentGhosts[i].gameObject.activeSelf ) && !( HeroController.players[i].character != null &&
+                                                                                                                       hiddenUnits.Contains( HeroController.players[i]
+                                                                                                                           .character ) && HeroController.players[i].character
+                                                                                                                           .health > 0 ) )
                                     {
                                         HarmonyPatches.Player_WorkOutSpawnScenario_Patch.forceCheckpointSpawn = true;
                                         HeroController.players[i].RespawnBro();
@@ -1163,7 +1233,8 @@ namespace Control_Enemies_Mod
             // Create ghost prefab
             if ( ghostPrefab == null )
             {
-                ghostPrefab = new GameObject( "GhostPlayer", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( GhostPlayer ) } ).GetComponent<GhostPlayer>();
+                ghostPrefab = new GameObject( "GhostPlayer", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( GhostPlayer ) } )
+                    .GetComponent<GhostPlayer>();
                 ghostPrefab.gameObject.SetActive( false );
                 ghostPrefab.Setup();
                 Object.DontDestroyOnLoad( ghostPrefab );
@@ -1373,7 +1444,8 @@ namespace Control_Enemies_Mod
                     if ( currentCharacter != null )
                     {
                         // Release currently controlled unit, previousCharacter not being null indicates that we have a bro in storage
-                        if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() && !( currentCharacter is BroBase ) )
+                        if ( previousCharacter[playerNum] != null && !previousCharacter[playerNum].destroyed && previousCharacter[playerNum].IsAlive() &&
+                             !( currentCharacter is BroBase ) )
                         {
                             SwitchUnit( currentCharacter, playerNum, previousType, previousTypeJumpForce, gentleRelease, erasePreviousCharacter );
                         }
@@ -1505,7 +1577,8 @@ namespace Control_Enemies_Mod
                         }
                         else
                         {
-                            typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
+                            typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance )
+                                .Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
                         }
 
                         EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
@@ -1659,10 +1732,12 @@ namespace Control_Enemies_Mod
                                         }
                                         else
                                         {
-                                            typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
+                                            typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance )
+                                                .Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
                                         }
 
-                                        EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
+                                        EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up,
+                                            previous.bloodColor );
                                         break;
                                     case SwapBehavior.StunEnemy:
                                         StunReleasedUnit( previous );
@@ -1682,10 +1757,12 @@ namespace Control_Enemies_Mod
                                 }
                                 else
                                 {
-                                    typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
+                                    typeof( TestVanDammeAnim ).GetMethod( "Gib", BindingFlags.NonPublic | BindingFlags.Instance )
+                                        .Invoke( previous, new object[] { DamageType.InstaGib, 0f, 0f } );
                                 }
 
-                                EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up, previous.bloodColor );
+                                EffectsController.CreateSlimeExplosion( previous.X, previous.Y + 5f, 10f, 10f, 140f, 0f, 0f, 0f, 0.5f, 0, 20, 120f, 0f, Vector3.up,
+                                    previous.bloodColor );
                             }
 
                             ShowUnit( originalCharacter );
@@ -2235,9 +2312,10 @@ namespace Control_Enemies_Mod
         {
             try
             {
-                bulletPrefab = new GameObject( "MindControlBullet", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( MindControlBullet ) } ).GetComponent<MindControlBullet>();
+                bulletPrefab = new GameObject( "MindControlBullet", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( MindControlBullet ) } )
+                    .GetComponent<MindControlBullet>();
                 bulletPrefab.gameObject.SetActive( false );
-                EllenRipbro ellenRipbro = ( HeroController.GetHeroPrefab( HeroType.EllenRipbro ) as EllenRipbro );
+                EllenRipbro ellenRipbro = HeroController.GetHeroPrefab( HeroType.EllenRipbro ) as EllenRipbro;
                 bulletPrefab.Setup( ellenRipbro );
                 Object.DontDestroyOnLoad( bulletPrefab );
             }
@@ -2418,11 +2496,11 @@ namespace Control_Enemies_Mod
                     flag = true;
                     goto IL_1E7;
                 case Player.SpawnType.AddBroToTransport:
-                {
-                    Map.AddBroToHeroTransport( bro );
-                    arg = bro.transform.position;
-                    goto IL_1E7;
-                }
+                    {
+                        Map.AddBroToHeroTransport( bro );
+                        arg = bro.transform.position;
+                        goto IL_1E7;
+                    }
                 case Player.SpawnType.CheckpointRespawn:
                     flag2 = Map.IsCheckPointAnAirdrop( HeroController.GetCurrentCheckPointID() );
                     arg = HeroController.GetCheckPointPosition( player.playerNum, flag2 );
@@ -2442,24 +2520,24 @@ namespace Control_Enemies_Mod
                     flag = true;
                     goto IL_1E7;
                 case Player.SpawnType.SpawnInCage:
-                {
-                    SpawnPoint spawnPoint = Map.GetSpawnPoint( player.playerNum );
-                    if ( spawnPoint == null )
                     {
-                        flag = true;
-                    }
-                    else
-                    {
-                        arg = spawnPoint.transform.position;
-                        if ( spawnPoint.cage != null )
+                        SpawnPoint spawnPoint = Map.GetSpawnPoint( player.playerNum );
+                        if ( spawnPoint == null )
                         {
-                            spawnPoint.cage.SetPlayerColor( player.playerNum );
-                            arg.x -= 8f;
+                            flag = true;
                         }
-                    }
+                        else
+                        {
+                            arg = spawnPoint.transform.position;
+                            if ( spawnPoint.cage != null )
+                            {
+                                spawnPoint.cage.SetPlayerColor( player.playerNum );
+                                arg.x -= 8f;
+                            }
+                        }
 
-                    goto IL_1E7;
-                }
+                        goto IL_1E7;
+                    }
                 case Player.SpawnType.LevelEditorReload:
                     arg = LevelEditorGUI.lastPayerPos;
                     LevelEditorGUI.lastPayerPos = -Vector3.one;
@@ -2469,16 +2547,16 @@ namespace Control_Enemies_Mod
                     arg = player.playerFollowPos;
                     goto IL_1E7;
                 case Player.SpawnType.CustomSpawnPoint:
-                {
-                    SpawnPoint spawnPoint2 = Map.GetSpawnPoint( player.playerNum );
-                    arg = spawnPoint2.transform.position;
-                    if ( spawnPoint2 != null && spawnPoint2.cage != null )
                     {
-                        arg.x -= 8f;
-                    }
+                        SpawnPoint spawnPoint2 = Map.GetSpawnPoint( player.playerNum );
+                        arg = spawnPoint2.transform.position;
+                        if ( spawnPoint2 != null && spawnPoint2.cage != null )
+                        {
+                            arg.x -= 8f;
+                        }
 
-                    goto IL_1E7;
-                }
+                        goto IL_1E7;
+                    }
                 case Player.SpawnType.AirDropRespawn:
                     arg = HeroController.GetCheckPointPosition( player.playerNum, true );
                     flag2 = true;

@@ -28,7 +28,8 @@ namespace Drunken_Broster
                     return true;
                 }
 
-                __result = Map.HitUnits( __instance, __instance, __instance.playerNum, 4, DamageType.Melee, 3f, __instance.X + __instance.xI / __instance.diveSpeed * 4f, __instance.Y + __instance.yI / __instance.diveSpeed * 4f, __instance.xI, __instance.yI, false, false );
+                __result = Map.HitUnits( __instance, __instance, __instance.playerNum, 4, DamageType.Melee, 3f, __instance.X + __instance.xI / __instance.diveSpeed * 4f,
+                    __instance.Y + __instance.yI / __instance.diveSpeed * 4f, __instance.xI, __instance.yI, false, false );
                 return false;
             }
         }

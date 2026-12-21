@@ -1,10 +1,10 @@
 ﻿/**
  * TODO
- * 
+ *
  * Fix other player dying when one player finishes level via zip line in hell
- * 
+ *
  * Helicopter stays and level doesn't end on special challenge levels
- * 
+ *
 **/
 
 using System;
@@ -15,7 +15,7 @@ using UnityModManagerNet;
 
 namespace IronBro_Multiplayer_Mod
 {
-    static class Main
+    internal static class Main
     {
         public static UnityModManager.ModEntry mod;
         public static bool enabled;
@@ -25,7 +25,7 @@ namespace IronBro_Multiplayer_Mod
         public static Map map;
         public static Helicopter heli;
 
-        static bool Load( UnityModManager.ModEntry modEntry )
+        private static bool Load( UnityModManager.ModEntry modEntry )
         {
             modEntry.OnGUI = OnGUI;
             modEntry.OnSaveGUI = OnSaveGUI;
@@ -33,25 +33,25 @@ namespace IronBro_Multiplayer_Mod
             settings = Settings.Load<Settings>( modEntry );
 
 
-            var harmony = new Harmony( modEntry.Info.Id );
-            var assembly = Assembly.GetExecutingAssembly();
+            Harmony harmony = new Harmony( modEntry.Info.Id );
+            Assembly assembly = Assembly.GetExecutingAssembly();
             harmony.PatchAll( assembly );
             mod = modEntry;
 
             return true;
         }
 
-        static void OnGUI( UnityModManager.ModEntry modEntry )
+        private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             settings.helicopterWait = GUILayout.Toggle( settings.helicopterWait, "Helicopter waits for all players", GUILayout.Width( 300f ) );
         }
 
-        static void OnSaveGUI( UnityModManager.ModEntry modEntry )
+        private static void OnSaveGUI( UnityModManager.ModEntry modEntry )
         {
             settings.Save( modEntry );
         }
 
-        static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
+        private static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
         {
             enabled = value;
             return true;

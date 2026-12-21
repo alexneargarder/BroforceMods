@@ -122,7 +122,7 @@ namespace Unity_Inspector_Mod
                 clients.Clear();
             }
 
-            foreach ( var client in toDisconnect )
+            foreach ( ClientHandler client in toDisconnect )
             {
                 client.Disconnect();
             }
@@ -149,7 +149,7 @@ namespace Unity_Inspector_Mod
 
         private static string GenerateToken()
         {
-            var bytes = new byte[32];
+            byte[] bytes = new byte[32];
             new RNGCryptoServiceProvider().GetBytes( bytes );
             return BitConverter.ToString( bytes ).Replace( "-", "" ).ToLowerInvariant();
         }
@@ -217,7 +217,7 @@ namespace Unity_Inspector_Mod
             {
                 try
                 {
-                    var currentListener = listener;
+                    Socket currentListener = listener;
                     if ( currentListener == null )
                     {
                         break;
@@ -228,7 +228,7 @@ namespace Unity_Inspector_Mod
                         continue;
                     }
 
-                    var socket = currentListener.Accept();
+                    Socket socket = currentListener.Accept();
                     ClientHandler evicted = null;
 
                     try
@@ -270,7 +270,7 @@ namespace Unity_Inspector_Mod
         {
             ClientHandler oldest = null;
             int awaiting = 0;
-            foreach ( var client in clients )
+            foreach ( ClientHandler client in clients )
             {
                 if ( !client.AwaitingHello )
                 {
@@ -318,7 +318,9 @@ namespace Unity_Inspector_Mod
         private const int HelloWaiting = 0;
         private const int HelloDone = 1;
         private const int HelloTimedOut = 2;
-        private const string UpdateClient = "Update the client (the Unity Inspector MCP server). An MCP session whose server files are already updated loads them with the restart_server tool.";
+
+        private const string UpdateClient =
+            "Update the client (the Unity Inspector MCP server). An MCP session whose server files are already updated loads them with the restart_server tool.";
 
         private readonly Socket socket;
         private readonly TcpServer server;
@@ -478,7 +480,7 @@ namespace Unity_Inspector_Mod
             string line = null;
             bool tooLong = false;
             Exception readError = null;
-            var timer = new Timer( _ =>
+            Timer timer = new Timer( _ =>
             {
                 if ( Interlocked.CompareExchange( ref helloState, HelloTimedOut, HelloWaiting ) != HelloWaiting )
                 {
@@ -551,12 +553,13 @@ namespace Unity_Inspector_Mod
 
             string id = request["id"]?.ToString();
             string method = request["method"]?.ToString();
-            var parameters = request["params"] as JObject;
+            JObject parameters = request["params"] as JObject;
 
             if ( method != "hello" )
             {
                 Main.Log( $"[ClientHandler] Refused {remote}: sent a command before a hello" );
-                Reply( Refusal( id, "The Unity Inspector Mod needs every connection to open with a hello carrying its token, and this client sent a command first. " + UpdateClient ) );
+                Reply( Refusal( id,
+                    "The Unity Inspector Mod needs every connection to open with a hello carrying its token, and this client sent a command first. " + UpdateClient ) );
                 return false;
             }
 
@@ -594,7 +597,7 @@ namespace Unity_Inspector_Mod
         private string ReadHelloLine( out bool tooLong )
         {
             tooLong = false;
-            var line = new StringBuilder();
+            StringBuilder line = new StringBuilder();
             for ( ;; )
             {
                 int next = reader.Read();
@@ -740,7 +743,7 @@ namespace Unity_Inspector_Mod
         // wine enforces a FileShare.None open across the processes of one prefix
         public static StartLock Acquire( string path )
         {
-            var held = new StartLock();
+            StartLock held = new StartLock();
             DateTime deadline = DateTime.UtcNow.AddMilliseconds( WaitMs );
 
             if ( TcpServer.IsUnix )
@@ -858,7 +861,7 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var attributes = new SecurityAttributes { length = Marshal.SizeOf( typeof( SecurityAttributes ) ), descriptor = descriptor };
+                SecurityAttributes attributes = new SecurityAttributes { length = Marshal.SizeOf( typeof( SecurityAttributes ) ), descriptor = descriptor };
                 IntPtr file = CreateFileW( path, GenericWrite, 0, ref attributes, CreateNew, FileAttributeNormal, IntPtr.Zero );
                 if ( file == new IntPtr( -1 ) )
                 {

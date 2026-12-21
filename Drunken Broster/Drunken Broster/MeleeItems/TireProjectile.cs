@@ -42,7 +42,8 @@ namespace Drunken_Broster.MeleeItems
 
         protected void CreateGib( string name, Vector2 lowerLeftPixel, Vector2 pixelDimensions, float width, float height, Vector3 localPositionOffset )
         {
-            BroMakerUtilities.CreateGibPrefab( name, lowerLeftPixel, pixelDimensions, width, height, new Vector3( 0f, 0f, 0f ), localPositionOffset, false, DoodadGibsType.Metal, 6, false, BloodColor.None, 1, true, 8, false, false, 3, 1, 1, 5f ).transform.parent = gibs.transform;
+            BroMakerUtilities.CreateGibPrefab( name, lowerLeftPixel, pixelDimensions, width, height, new Vector3( 0f, 0f, 0f ), localPositionOffset, false, DoodadGibsType.Metal, 6,
+                false, BloodColor.None, 1, true, 8, false, false, 3, 1, 1, 5f ).transform.parent = gibs.transform;
         }
 
         protected void InitializeGibs()
@@ -83,7 +84,8 @@ namespace Drunken_Broster.MeleeItems
                 Transform child = gibs.transform.GetChild( i );
                 if ( child != null )
                 {
-                    EffectsController.CreateGib( child.GetComponent<Gib>(), GetComponent<Renderer>().sharedMaterial, X, Y, xForce * ( 0.8f + Random.value * 0.4f ), yForce * ( 0.8f + Random.value * 0.4f ), xI, yI, 1 );
+                    EffectsController.CreateGib( child.GetComponent<Gib>(), GetComponent<Renderer>().sharedMaterial, X, Y, xForce * ( 0.8f + Random.value * 0.4f ),
+                        yForce * ( 0.8f + Random.value * 0.4f ), xI, yI, 1 );
                 }
             }
         }

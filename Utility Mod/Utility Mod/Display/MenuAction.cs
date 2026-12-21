@@ -83,7 +83,6 @@ namespace Utility_Mod
     public class MenuAction
     {
         #region Properties
-
         public string Id { get; set; }
         public string DisplayName { get; set; }
         public MenuActionType Type { get; set; }
@@ -102,15 +101,11 @@ namespace Utility_Mod
         public bool? CustomCampaignIsPublished { get; set; }
 
         // For context actions - store the target object
-        [System.Xml.Serialization.XmlIgnore]
-        public Unit TargetUnit;
-        [System.Xml.Serialization.XmlIgnore]
-        public Block TargetBlock;
-
+        [System.Xml.Serialization.XmlIgnore] public Unit TargetUnit;
+        [System.Xml.Serialization.XmlIgnore] public Block TargetBlock;
         #endregion
 
         #region Factory Methods
-
         // Constructor for teleport action
         public static MenuAction CreateTeleport()
         {
@@ -220,9 +215,7 @@ namespace Utility_Mod
             {
                 Id = $"action_waypoint_set{waypointNumber}",
                 DisplayName = $"Set Waypoint {waypointNumber}",
-                Type = waypointNumber == 1 ? MenuActionType.SetWaypoint1 :
-                       waypointNumber == 2 ? MenuActionType.SetWaypoint2 :
-                       MenuActionType.SetWaypoint3
+                Type = waypointNumber == 1 ? MenuActionType.SetWaypoint1 : waypointNumber == 2 ? MenuActionType.SetWaypoint2 : MenuActionType.SetWaypoint3
             };
         }
 
@@ -233,9 +226,7 @@ namespace Utility_Mod
             {
                 Id = $"action_waypoint_goto{waypointNumber}",
                 DisplayName = $"Go to Waypoint {waypointNumber}",
-                Type = waypointNumber == 1 ? MenuActionType.GoToWaypoint1 :
-                       waypointNumber == 2 ? MenuActionType.GoToWaypoint2 :
-                       MenuActionType.GoToWaypoint3
+                Type = waypointNumber == 1 ? MenuActionType.GoToWaypoint1 : waypointNumber == 2 ? MenuActionType.GoToWaypoint2 : MenuActionType.GoToWaypoint3
             };
         }
 
@@ -253,9 +244,7 @@ namespace Utility_Mod
         // Constructor for go to level actions
         public static MenuAction CreateGoToLevel( int campaignIndex, int levelIndex )
         {
-            string campaignName = campaignIndex < Main.campaignDisplayNames.Length
-                ? Main.campaignDisplayNames[campaignIndex]
-                : $"Campaign {campaignIndex + 1}";
+            string campaignName = campaignIndex < Main.campaignDisplayNames.Length ? Main.campaignDisplayNames[campaignIndex] : $"Campaign {campaignIndex + 1}";
 
             return new MenuAction
             {
@@ -281,9 +270,7 @@ namespace Utility_Mod
         // Constructor for set specific level as starting level action
         public static MenuAction CreateSetSpecificLevelAsStarting( int campaignIndex, int levelIndex )
         {
-            string campaignName = campaignIndex < Main.campaignDisplayNames.Length
-                ? Main.campaignDisplayNames[campaignIndex]
-                : $"Campaign {campaignIndex + 1}";
+            string campaignName = campaignIndex < Main.campaignDisplayNames.Length ? Main.campaignDisplayNames[campaignIndex] : $"Campaign {campaignIndex + 1}";
 
             return new MenuAction
             {
@@ -662,11 +649,9 @@ namespace Utility_Mod
                 TargetUnit = targetUnit
             };
         }
-
         #endregion
 
         #region Execution Methods
-
         // Execute the action at the given position
         public bool Execute( Vector3 position, bool isQuickAction = false )
         {
@@ -903,8 +888,7 @@ namespace Utility_Mod
         private bool ExecuteTeleport( Vector3 position )
         {
             // Use the provided position (which will be current mouse pos for quick actions, menu pos for menu items)
-            if ( HeroController.players != null && HeroController.players.Length > 0 &&
-                HeroController.players[0] != null && HeroController.players[0].character != null )
+            if ( HeroController.players != null && HeroController.players.Length > 0 && HeroController.players[0] != null && HeroController.players[0].character != null )
             {
                 Main.TeleportToCoords( position.x, position.y );
                 return true;
@@ -938,7 +922,9 @@ namespace Utility_Mod
                 {
                     Unit unit = hit.collider.GetComponent<Unit>();
                     if ( unit == null )
+                    {
                         unit = hit.collider.GetComponentInParent<Unit>();
+                    }
 
                     // Check if this unit is a player character
                     if ( unit != null && unit.health > 0 && !unit.destroyed )
@@ -951,7 +937,10 @@ namespace Utility_Mod
                                 break;
                             }
                         }
-                        if ( targetUnit != null ) break;
+                        if ( targetUnit != null )
+                        {
+                            break;
+                        }
                     }
                 }
 
@@ -978,8 +967,7 @@ namespace Utility_Mod
 
         private void ExecuteGoToFinalCheckpoint()
         {
-            if ( HeroController.players != null && HeroController.players.Length > 0 &&
-                HeroController.players[0] != null && HeroController.players[0].character != null )
+            if ( HeroController.players != null && HeroController.players.Length > 0 && HeroController.players[0] != null && HeroController.players[0].character != null )
             {
                 Vector3 finalCheckpointPos = Main.GetFinalCheckpointPos();
                 Main.TeleportToCoords( finalCheckpointPos.x, finalCheckpointPos.y );
@@ -1071,9 +1059,11 @@ namespace Utility_Mod
 
         private void ExecuteGrabEnemy( Vector3 position )
         {
-            var manager = ContextMenuManager.Instance;
+            ContextMenuManager manager = ContextMenuManager.Instance;
             if ( manager == null )
+            {
                 return;
+            }
 
             // If already grabbing, release the unit
             if ( manager.CurrentMode == ContextMenuManager.ContextMenuMode.Grab && manager.grabbedUnit != null )
@@ -1098,7 +1088,9 @@ namespace Utility_Mod
                 {
                     Unit foundUnit = col.GetComponent<Unit>();
                     if ( foundUnit == null )
+                    {
                         foundUnit = col.GetComponentInParent<Unit>();
+                    }
 
                     if ( foundUnit != null && foundUnit.health > 0 && !foundUnit.destroyed )
                     {
@@ -1149,8 +1141,11 @@ namespace Utility_Mod
 
         private void ExecuteGrabPlayer( Vector3 position, bool isQuickAction )
         {
-            var manager = ContextMenuManager.Instance;
-            if ( manager == null ) return;
+            ContextMenuManager manager = ContextMenuManager.Instance;
+            if ( manager == null )
+            {
+                return;
+            }
 
             // If already grabbing, release the unit
             if ( manager.CurrentMode == ContextMenuManager.ContextMenuMode.Grab && manager.grabbedUnit != null )
@@ -1193,7 +1188,9 @@ namespace Utility_Mod
                 {
                     Unit foundUnit = col.GetComponent<Unit>();
                     if ( foundUnit == null )
+                    {
                         foundUnit = col.GetComponentInParent<Unit>();
+                    }
 
                     if ( foundUnit != null && foundUnit.IsEnemy && foundUnit.playerNum < 0 && foundUnit.health > 0 && !foundUnit.destroyed )
                     {
@@ -1227,7 +1224,9 @@ namespace Utility_Mod
                 {
                     Unit foundUnit = col.GetComponent<Unit>();
                     if ( foundUnit == null )
+                    {
                         foundUnit = col.GetComponentInParent<Unit>();
+                    }
 
                     if ( foundUnit != null && foundUnit.health > 0 && !foundUnit.destroyed )
                     {
@@ -1254,7 +1253,7 @@ namespace Utility_Mod
                     bool isPlayer = false;
                     if ( HeroController.players != null )
                     {
-                        foreach ( var player in HeroController.players )
+                        foreach ( Player player in HeroController.players )
                         {
                             if ( player != null && player.character == unit )
                             {
@@ -1275,9 +1274,11 @@ namespace Utility_Mod
 
         private void ExecuteCloneUnit( Vector3 position, bool isQuickAction )
         {
-            var manager = ContextMenuManager.Instance;
+            ContextMenuManager manager = ContextMenuManager.Instance;
             if ( manager == null )
+            {
                 return;
+            }
 
             // Only use stored target if NOT a quick action (i.e., clicked from context menu)
             if ( !isQuickAction )
@@ -1311,7 +1312,9 @@ namespace Utility_Mod
             {
                 Unit unit = hit.collider.GetComponent<Unit>();
                 if ( unit == null )
+                {
                     unit = hit.collider.GetComponentInParent<Unit>();
+                }
 
                 if ( unit != null && unit.health > 0 && !unit.destroyed )
                 {
@@ -1329,7 +1332,9 @@ namespace Utility_Mod
             {
                 Unit unit = col.GetComponent<Unit>();
                 if ( unit == null )
+                {
                     unit = col.GetComponentInParent<Unit>();
+                }
 
                 if ( unit != null && unit.health > 0 && !unit.destroyed )
                 {
@@ -1345,9 +1350,11 @@ namespace Utility_Mod
 
         private void ExecuteCloneBlock( Vector3 position, bool isQuickAction )
         {
-            var manager = ContextMenuManager.Instance;
+            ContextMenuManager manager = ContextMenuManager.Instance;
             if ( manager == null )
+            {
                 return;
+            }
 
             // Only use stored target if NOT a quick action (i.e., clicked from context menu)
             if ( !isQuickAction )
@@ -1490,7 +1497,7 @@ namespace Utility_Mod
 
             if ( targetUnit != null && targetUnit is TestVanDammeAnim )
             {
-                var bro = targetUnit as TestVanDammeAnim;
+                TestVanDammeAnim bro = targetUnit as TestVanDammeAnim;
                 bro.SpecialAmmo = bro.originalSpecialAmmo;
             }
         }
@@ -1540,7 +1547,7 @@ namespace Utility_Mod
 
             if ( targetUnit != null && targetUnit is TestVanDammeAnim )
             {
-                var bro = targetUnit as TestVanDammeAnim;
+                TestVanDammeAnim bro = targetUnit as TestVanDammeAnim;
                 // Give the pocketed special ammo
                 bro.PickupPockettableAmmo( ammoType );
             }
@@ -1552,7 +1559,7 @@ namespace Utility_Mod
 
             if ( targetUnit != null && targetUnit is TestVanDammeAnim )
             {
-                var bro = targetUnit as TestVanDammeAnim;
+                TestVanDammeAnim bro = targetUnit as TestVanDammeAnim;
                 // Check if this bro is a BroBase (which has pockettedSpecialAmmo)
                 if ( bro is BroBase broBase )
                 {
@@ -1579,7 +1586,7 @@ namespace Utility_Mod
                 position = groundHit.point;
             }
 
-            var dummy = TestDummyManager.SpawnTestDummy( position );
+            TestDummy dummy = TestDummyManager.SpawnTestDummy( position );
 
             // Track the spawn if recording
             if ( dummy != null && Main.settings.isRecordingLevelEdits )
@@ -1587,7 +1594,6 @@ namespace Utility_Mod
                 LevelEditRecord.RecordAction( LevelEditAction.CreateTestDummySpawn( position ) );
             }
         }
-
         #endregion
     }
 }

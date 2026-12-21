@@ -176,7 +176,8 @@ namespace Drunken_Broster.MeleeItems
             EffectsController.CreateSparkShower( X, Y, 70, 3f, 200f, 0f, 250f, 0.6f, 0.5f );
             EffectsController.CreatePlumes( X, Y, 3, 8f, 315f, 0f, 0f );
             Vector3 vector = new Vector3( Random.value, Random.value );
-            EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ), Random.value * 0.5f );
+            EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ),
+                Random.value * 0.5f );
             vector = new Vector3( Random.value, Random.value );
             EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ) );
             EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Large, new Vector3( X, Y ) );
@@ -189,6 +190,5 @@ namespace Drunken_Broster.MeleeItems
             Map.ExplodeUnits( this, 12, DamageType.Fire, range * 1.1f, range, X, Y - 6f, 350f, 300f, playerNum, false, true );
             Map.ExplodeUnits( this, 1, DamageType.Fire, range * 1f, range, X, Y - 6f, 350f, 300f, playerNum, false, true );
         }
-
     }
 }

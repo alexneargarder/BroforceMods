@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Brostbuster
 {
-    class GhostTrap : CustomGrenade
+    internal class GhostTrap : CustomGrenade
     {
         // Audio
         public AudioClip trapOpen;
@@ -24,7 +24,9 @@ namespace Brostbuster
         protected float counter = 0f;
         protected const float trapWidth = 224f;
         protected const float trapHeight = 128f;
+
         protected float trapFramerate = 0.145f;
+
         // Starting from 0
         protected const int lastOpeningFrame = 9;
         protected const int lastFrame = 19;
@@ -39,6 +41,7 @@ namespace Brostbuster
             ClosingAnimation = 4,
             Closed = 5
         }
+
         public TrapState state = TrapState.Thrown;
         public float runTime = 0f;
         protected float attractCounter = 0f;
@@ -60,50 +63,50 @@ namespace Brostbuster
         {
             try
             {
-                if ( this.sprite == null )
+                if ( sprite == null )
                 {
-                    this.SpriteLowerLeftPixel = new Vector2( 0, trapHeight );
-                    this.SpritePixelDimensions = new Vector2( trapWidth, trapHeight );
-                    this.spriteWidth = trapWidth;
-                    this.spriteHeight = trapHeight;
-                    this.SpriteOffset = new Vector3( 9, 60, 0 );
+                    SpriteLowerLeftPixel = new Vector2( 0, trapHeight );
+                    SpritePixelDimensions = new Vector2( trapWidth, trapHeight );
+                    spriteWidth = trapWidth;
+                    spriteHeight = trapHeight;
+                    SpriteOffset = new Vector3( 9, 60, 0 );
                 }
 
-                this.DefaultSoundHolder = ( HeroController.GetHeroPrefab( HeroType.SnakeBroSkin ) as SnakeBroskin ).specialGrenade.soundHolder;
+                DefaultSoundHolder = ( HeroController.GetHeroPrefab( HeroType.SnakeBroSkin ) as SnakeBroskin ).specialGrenade.soundHolder;
 
                 base.Awake();
 
                 // Setup Variables
-                this.disabledAtStart = false;
-                this.shrink = false;
-                this.trailType = TrailType.ColorTrail;
-                this.rotationSpeedMultiplier = 0f;
-                this.lifeLossOnBounce = false;
-                this.deathOnBounce = false;
-                this.destroyInsideWalls = false;
-                this.startLife = 10000f;
-                this.life = 10000f;
+                disabledAtStart = false;
+                shrink = false;
+                trailType = TrailType.ColorTrail;
+                rotationSpeedMultiplier = 0f;
+                lifeLossOnBounce = false;
+                deathOnBounce = false;
+                destroyInsideWalls = false;
+                startLife = 10000f;
+                life = 10000f;
 
-                if ( this.trapAudio == null )
+                if ( trapAudio == null )
                 {
-                    if ( base.gameObject.GetComponent<AudioSource>() == null )
+                    if ( gameObject.GetComponent<AudioSource>() == null )
                     {
-                        this.trapAudio = base.gameObject.AddComponent<AudioSource>();
-                        this.trapAudio.rolloffMode = AudioRolloffMode.Logarithmic;
-                        this.trapAudio.minDistance = 300f;
-                        this.trapAudio.dopplerLevel = 0.1f;
-                        this.trapAudio.maxDistance = 3000f;
-                        this.trapAudio.spatialBlend = 1f;
-                        this.trapAudio.volume = 0.33f;
+                        trapAudio = gameObject.AddComponent<AudioSource>();
+                        trapAudio.rolloffMode = AudioRolloffMode.Logarithmic;
+                        trapAudio.minDistance = 300f;
+                        trapAudio.dopplerLevel = 0.1f;
+                        trapAudio.maxDistance = 3000f;
+                        trapAudio.spatialBlend = 1f;
+                        trapAudio.volume = 0.33f;
                     }
                     else
                     {
-                        this.trapAudio = this.GetComponent<AudioSource>();
+                        trapAudio = GetComponent<AudioSource>();
                     }
                 }
 
                 // Needed for transparent sprites
-                this.gameObject.layer = 28;
+                gameObject.layer = 28;
             }
             catch ( Exception ex )
             {
@@ -129,8 +132,8 @@ namespace Brostbuster
         public override void Launch( float newX, float newY, float xI, float yI )
         {
             base.Launch( newX, newY, xI, yI );
-            this.startLife = 10000f;
-            this.life = 10000f;
+            startLife = 10000f;
+            life = 10000f;
         }
 
         // Don't register grenade
@@ -141,19 +144,19 @@ namespace Brostbuster
         // Don't bounce off door infinitely
         protected override void HitFragile()
         {
-            Vector3 vector = new Vector3( this.xI, this.yI, 0f );
+            Vector3 vector = new Vector3( xI, yI, 0f );
             Vector3 normalized = vector.normalized;
-            Collider[] array = Physics.OverlapSphere( new Vector3( base.X + normalized.x * 2f, base.Y + normalized.y * 2f, 0f ), 2f, this.fragileLayer );
+            Collider[] array = Physics.OverlapSphere( new Vector3( X + normalized.x * 2f, Y + normalized.y * 2f, 0f ), 2f, fragileLayer );
             for ( int i = 0; i < array.Length; i++ )
             {
-                EffectsController.CreateProjectilePuff( base.X, base.Y );
-                if ( array[i].GetComponent<DoorDoodad>() != null && this.state != TrapState.Closed )
+                EffectsController.CreateProjectilePuff( X, Y );
+                if ( array[i].GetComponent<DoorDoodad>() != null && state != TrapState.Closed )
                 {
-                    this.Bounce( true, false );
+                    Bounce( true, false );
                 }
                 else
                 {
-                    array[i].gameObject.SendMessage( "Damage", new DamageObject( 1, this.damageType, this.xI, this.yI, base.X, base.Y, this ), SendMessageOptions.DontRequireReceiver );
+                    array[i].gameObject.SendMessage( "Damage", new DamageObject( 1, damageType, xI, yI, X, Y, this ), SendMessageOptions.DontRequireReceiver );
                 }
             }
         }
@@ -162,148 +165,148 @@ namespace Brostbuster
         {
             base.Update();
 
-            this.runTime += this.t;
+            runTime += t;
 
             // Opening or Open
-            switch ( this.state )
+            switch ( state )
             {
                 case TrapState.Opening:
                 case TrapState.Open:
                     {
-                        this.counter += this.t;
-                        if ( this.counter > trapFramerate )
+                        counter += t;
+                        if ( counter > trapFramerate )
                         {
-                            this.counter -= trapFramerate;
-                            ++this.frame;
-                            if ( this.state != TrapState.Open && this.frame == lastOpeningFrame + 1 )
+                            counter -= trapFramerate;
+                            ++frame;
+                            if ( state != TrapState.Open && frame == lastOpeningFrame + 1 )
                             {
-                                this.trapFramerate = 0.08f;
-                                this.state = TrapState.Open;
+                                trapFramerate = 0.08f;
+                                state = TrapState.Open;
                             }
-                            else if ( this.frame > lastFrame )
+                            else if ( frame > lastFrame )
                             {
-                                this.frame = lastOpeningFrame + 1;
+                                frame = lastOpeningFrame + 1;
                             }
-                            this.sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
+                            sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
                         }
 
-                        this.attractCounter += this.t;
-                        if ( this.runTime < 6f && this.attractCounter >= 0.0334f )
+                        attractCounter += t;
+                        if ( runTime < 6f && attractCounter >= 0.0334f )
                         {
-                            this.attractCounter -= 0.0334f;
-                            Map.AttractMooks( base.X, base.Y, 200f, 100f );
+                            attractCounter -= 0.0334f;
+                            Map.AttractMooks( X, Y, 200f, 100f );
                         }
 
 
-                        if ( this.state > TrapState.Opening )
+                        if ( state > TrapState.Opening )
                         {
                             // Don't start grabbing units until trap is open
-                            this.FindObjects();
+                            FindObjects();
                         }
 
 
                         // Play next clip
-                        if ( ( this.trapAudio.clip.length - this.trapAudio.time ) <= 0.02f )
+                        if ( trapAudio.clip.length - trapAudio.time <= 0.02f )
                         {
                             // Start playing main audio clip
-                            if ( this.currentClip == 0 )
+                            if ( currentClip == 0 )
                             {
-                                this.trapAudio.clip = trapMain;
-                                this.trapAudio.Play();
-                                ++this.currentClip;
+                                trapAudio.clip = trapMain;
+                                trapAudio.Play();
+                                ++currentClip;
                             }
                             // Play closing clip
                             else
                             {
-                                this.trapAudio.clip = trapClosing;
-                                this.trapAudio.Play();
-                                this.currentClip = 2;
+                                trapAudio.clip = trapClosing;
+                                trapAudio.Play();
+                                currentClip = 2;
                             }
                         }
 
                         // Start closing trap after closing audio clip has played for a second
-                        if ( this.runTime > 8f )
+                        if ( runTime > 8f )
                         {
-                            this.trapFramerate = 0.08f;
-                            this.runTime = 10f;
-                            this.state = TrapState.Closing;
+                            trapFramerate = 0.08f;
+                            runTime = 10f;
+                            state = TrapState.Closing;
                         }
 
                         break;
                     }
                 case TrapState.Closing:
                     {
-                        this.counter += this.t;
-                        if ( this.counter > trapFramerate )
+                        counter += t;
+                        if ( counter > trapFramerate )
                         {
-                            this.counter -= trapFramerate;
-                            --this.frame;
-                            if ( this.frame < lastOpeningFrame + 1 )
+                            counter -= trapFramerate;
+                            --frame;
+                            if ( frame < lastOpeningFrame + 1 )
                             {
-                                this.frame = lastFrame;
+                                frame = lastFrame;
                             }
-                            this.sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
+                            sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
                         }
 
-                        if ( this.runTime < 14f )
+                        if ( runTime < 14f )
                         {
-                            this.FindObjects();
+                            FindObjects();
                         }
 
-                        if ( currentClip == 2 && ( ( this.trapAudio.clip.length - this.trapAudio.time ) <= 0.02f ) )
+                        if ( currentClip == 2 && trapAudio.clip.length - trapAudio.time <= 0.02f )
                         {
-                            this.trapAudio.clip = trapClosed;
-                            this.trapAudio.Play();
-                            ++this.currentClip;
-                            this.shutdownTime = trapClosed.length + 0.1f;
+                            trapAudio.clip = trapClosed;
+                            trapAudio.Play();
+                            ++currentClip;
+                            shutdownTime = trapClosed.length + 0.1f;
                         }
 
                         // Speed up trap closing by moving to final clip
-                        if ( this.expediteClose && this.runTime > 12f && this.floatingObjects.Count == 0 && currentClip == 2 )
+                        if ( expediteClose && runTime > 12f && floatingObjects.Count == 0 && currentClip == 2 )
                         {
-                            this.trapAudio.clip = trapClosed;
-                            this.trapAudio.Play();
-                            ++this.currentClip;
-                            this.runTime = 15.5f;
-                            this.shutdownTime = trapClosed.length + 0.1f;
+                            trapAudio.clip = trapClosed;
+                            trapAudio.Play();
+                            ++currentClip;
+                            runTime = 15.5f;
+                            shutdownTime = trapClosed.length + 0.1f;
                         }
 
-                        if ( this.runTime > 16f )
+                        if ( runTime > 16f )
                         {
-                            this.CloseTrap();
+                            CloseTrap();
                         }
                         break;
                     }
                 case TrapState.ClosingAnimation:
                     {
                         // Animate closing
-                        this.counter += this.t;
-                        if ( this.counter > trapFramerate )
+                        counter += t;
+                        if ( counter > trapFramerate )
                         {
-                            this.counter -= trapFramerate;
-                            --this.frame;
+                            counter -= trapFramerate;
+                            --frame;
                             // Finished closing
-                            if ( this.frame < 0 )
+                            if ( frame < 0 )
                             {
-                                this.frame = 0;
-                                this.xI = 0;
-                                this.yI = 0;
-                                this.state = TrapState.Closed;
+                                frame = 0;
+                                xI = 0;
+                                yI = 0;
+                                state = TrapState.Closed;
                             }
-                            this.sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
+                            sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
                         }
                         break;
                     }
                 case TrapState.Closed:
                     {
                         CheckReturnTrap();
-                        this.sprite.SetLowerLeftPixel( 0, trapHeight );
-                        if ( this.shutdownTime > 0f )
+                        sprite.SetLowerLeftPixel( 0, trapHeight );
+                        if ( shutdownTime > 0f )
                         {
-                            this.shutdownTime -= this.t;
-                            if ( this.shutdownTime <= 0 )
+                            shutdownTime -= t;
+                            if ( shutdownTime <= 0 )
                             {
-                                this.trapAudio.enabled = false;
+                                trapAudio.enabled = false;
                             }
                         }
                         break;
@@ -319,28 +322,28 @@ namespace Brostbuster
         {
             base.LateUpdate();
 
-            this.MoveUnits();
+            MoveUnits();
         }
 
         protected override void RunMovement()
         {
-            if ( this.state == TrapState.Thrown || this.state == TrapState.Closed )
+            if ( state == TrapState.Thrown || state == TrapState.Closed )
             {
                 base.RunMovement();
-                if ( this.Y < 0 )
+                if ( Y < 0 )
                 {
-                    this.DestroyGrenade();
+                    DestroyGrenade();
                 }
             }
         }
 
         protected override void Bounce( bool bounceX, bool bounceY )
         {
-            if ( this.state != TrapState.Closed && bounceY && this.yI <= 0f )
+            if ( state != TrapState.Closed && bounceY && yI <= 0f )
             {
-                this.ActivateTrap();
-                this.yI = 0f;
-                this.xI = 0f;
+                ActivateTrap();
+                yI = 0f;
+                xI = 0f;
             }
             else
             {
@@ -354,94 +357,94 @@ namespace Brostbuster
 
         public override void Death()
         {
-            if ( this.state == TrapState.Closed && this.runTime > 100f )
+            if ( state == TrapState.Closed && runTime > 100f )
             {
-                this.DestroyGrenade();
+                DestroyGrenade();
             }
         }
 
         protected override void DestroyGrenade()
         {
-            UnityEngine.Object.Destroy( base.gameObject );
+            Destroy( gameObject );
         }
 
         protected override void OnDestroy()
         {
-            this.ReleaseUnits();
+            ReleaseUnits();
 
             base.OnDestroy();
         }
 
         protected void ActivateTrap()
         {
-            this.runTime = 0.5f;
-            this.state = TrapState.Opening;
+            runTime = 0.5f;
+            state = TrapState.Opening;
 
-            this.trapAudio.clip = trapOpen;
-            this.trapAudio.loop = false;
-            this.trapAudio.Play();
+            trapAudio.clip = trapOpen;
+            trapAudio.loop = false;
+            trapAudio.Play();
 
             // Set triangle bounds
-            bottomX = base.X;
-            bottomY = base.Y - 10f;
+            bottomX = X;
+            bottomY = Y - 10f;
             topRightX = bottomX + width;
             topRightY = bottomY + height;
             topLeftX = bottomX - width;
             topLeftY = topRightY;
 
             // Controls where the enemies are allowed to be
-            topFloatingY = base.Y + 110f;
-            leftFloatingX = base.X - 90f;
-            rightFloatingX = base.X + 90f;
+            topFloatingY = Y + 110f;
+            leftFloatingX = X - 90f;
+            rightFloatingX = X + 90f;
         }
 
         public void StartClosingTrap()
         {
-            this.expediteClose = true;
-            if ( this.state == TrapState.Thrown )
+            expediteClose = true;
+            if ( state == TrapState.Thrown )
             {
-                this.ActivateTrap();
+                ActivateTrap();
             }
-            else if ( this.state < TrapState.Closing )
+            else if ( state < TrapState.Closing )
             {
-                this.trapFramerate = 0.08f;
-                this.runTime = 10f;
-                this.state = TrapState.Closing;
-                this.trapAudio.clip = trapClosing;
-                this.trapAudio.Play();
-                this.currentClip = 2;
+                trapFramerate = 0.08f;
+                runTime = 10f;
+                state = TrapState.Closing;
+                trapAudio.clip = trapClosing;
+                trapAudio.Play();
+                currentClip = 2;
             }
         }
 
         public void CloseTrap()
         {
-            this.frame = lastOpeningFrame;
-            this.counter = 0;
-            this.trapFramerate = 0.11f;
-            this.state = TrapState.ClosingAnimation;
-            this.sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
-            this.ReleaseUnits();
+            frame = lastOpeningFrame;
+            counter = 0;
+            trapFramerate = 0.11f;
+            state = TrapState.ClosingAnimation;
+            sprite.SetLowerLeftPixel( frame * trapWidth, trapHeight );
+            ReleaseUnits();
         }
 
         protected void CheckReturnTrap()
         {
-            if ( this.state == TrapState.Closed )
+            if ( state == TrapState.Closed )
             {
                 // Only return to owner if still living
-                if ( this.firedBy != null && ( this.firedBy as TestVanDammeAnim ).health > 0 )
+                if ( firedBy != null && ( firedBy as TestVanDammeAnim ).health > 0 )
                 {
-                    float f = this.firedBy.transform.position.x - base.X;
-                    float f2 = this.firedBy.transform.position.y + 10f - base.Y;
+                    float f = firedBy.transform.position.x - X;
+                    float f2 = firedBy.transform.position.y + 10f - Y;
                     if ( Mathf.Abs( f ) < 9f && Mathf.Abs( f2 ) < 14f )
                     {
-                        Brostbuster bro = this.firedBy as Brostbuster;
+                        Brostbuster bro = firedBy as Brostbuster;
                         if ( bro && killedUnits > 0 )
                         {
                             bro.ReturnTrap();
                         }
-                        Sound.GetInstance().PlaySoundEffectAt( this.soundHolder.powerUp, 0.7f, base.transform.position, 0.95f + UnityEngine.Random.value * 0.1f, true, false, false, 0f );
-                        EffectsController.CreatePuffDisappearEffect( base.X, base.Y + 3f, 0f, 0f );
-                        this.DestroyGrenade();
+                        Sound.GetInstance().PlaySoundEffectAt( soundHolder.powerUp, 0.7f, transform.position, 0.95f + UnityEngine.Random.value * 0.1f, true, false, false, 0f );
+                        EffectsController.CreatePuffDisappearEffect( X, Y + 3f, 0f, 0f );
+                        DestroyGrenade();
                     }
                 }
                 // Return to any brostbuster if original owner is dead
@@ -453,17 +456,18 @@ namespace Brostbuster
                         {
                             if ( HeroController.players[i].character is Brostbuster bro )
                             {
-                                float f = bro.transform.position.x - base.X;
-                                float f2 = bro.transform.position.y + 10f - base.Y;
+                                float f = bro.transform.position.x - X;
+                                float f2 = bro.transform.position.y + 10f - Y;
                                 if ( Mathf.Abs( f ) < 9f && Mathf.Abs( f2 ) < 14f )
                                 {
                                     if ( killedUnits > 0 )
                                     {
                                         bro.ReturnTrap();
                                     }
-                                    Sound.GetInstance().PlaySoundEffectAt( this.soundHolder.powerUp, 0.7f, base.transform.position, 0.95f + UnityEngine.Random.value * 0.1f, true, false, false, 0f );
-                                    EffectsController.CreatePuffDisappearEffect( base.X, base.Y + 3f, 0f, 0f );
-                                    this.DestroyGrenade();
+                                    Sound.GetInstance().PlaySoundEffectAt( soundHolder.powerUp, 0.7f, transform.position, 0.95f + UnityEngine.Random.value * 0.1f, true, false,
+                                        false, 0f );
+                                    EffectsController.CreatePuffDisappearEffect( X, Y + 3f, 0f, 0f );
+                                    DestroyGrenade();
                                 }
                             }
                         }
@@ -472,12 +476,12 @@ namespace Brostbuster
             }
         }
 
-        float Sign( float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y )
+        private float Sign( float p1X, float p1Y, float p2X, float p2Y, float p3X, float p3Y )
         {
             return ( p1X - p3X ) * ( p2Y - p3Y ) - ( p2X - p3X ) * ( p1Y - p3Y );
         }
 
-        bool ShouldGrabUnit( float x, float y )
+        private bool ShouldGrabUnit( float x, float y )
         {
             float d1, d2, d3;
             bool has_neg, has_pos;
@@ -486,8 +490,8 @@ namespace Brostbuster
             d2 = Sign( x, y, topRightX, topRightY, bottomX, bottomY );
             d3 = Sign( x, y, bottomX, bottomY, topLeftX, topLeftY );
 
-            has_neg = ( d1 < 0 ) || ( d2 < 0 ) || ( d3 < 0 );
-            has_pos = ( d1 > 0 ) || ( d2 > 0 ) || ( d3 > 0 );
+            has_neg = d1 < 0 || d2 < 0 || d3 < 0;
+            has_pos = d1 > 0 || d2 > 0 || d3 > 0;
 
             return !( has_neg && has_pos );
         }
@@ -529,10 +533,12 @@ namespace Brostbuster
             {
                 Unit unit = Map.units[i];
                 // Check that unit is not null, is not a player, is not dead, and is not already grabbed by this trap or another
-                if ( unit != null && unit.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( thrownBy, unit.playerNum ) && unit.health > 0 && !grabbedUnits.ContainsKey( unit ) && !ignoredUnits.Contains( unit ) )
+                if ( unit != null && unit.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( thrownBy, unit.playerNum ) && unit.health > 0 &&
+                     !grabbedUnits.ContainsKey( unit ) && !ignoredUnits.Contains( unit ) )
                 {
                     // Ignore all vehicles and bosses
-                    if ( unit.CompareTag( "Boss" ) || unit.CompareTag( "Metal" ) || unit is SatanMiniboss || unit is DolphLundrenSoldier || unit is Tank || unit is MookVehicleDigger )
+                    if ( unit.CompareTag( "Boss" ) || unit.CompareTag( "Metal" ) || unit is SatanMiniboss || unit is DolphLundrenSoldier || unit is Tank ||
+                         unit is MookVehicleDigger )
                     {
                         ignoredUnits.Add( unit );
                         continue;
@@ -547,7 +553,7 @@ namespace Brostbuster
                     {
                         float num = unit.Y - bottomY;
                         // Check that unit is within the possible vertical range of the trap, is above the trap, and is inside the trap triangle
-                        if ( Tools.FastAbsWithinRange( num, height ) && ( Mathf.Sign( num ) == 1f ) && ShouldGrabUnit( unit.X, unit.Y ) )
+                        if ( Tools.FastAbsWithinRange( num, height ) && Mathf.Sign( num ) == 1f && ShouldGrabUnit( unit.X, unit.Y ) )
                         {
                             AddUnit( unit );
                         }
@@ -556,14 +562,15 @@ namespace Brostbuster
             }
 
             // Don't catch projectiles when closing
-            if ( this.state < TrapState.Closing )
+            if ( state < TrapState.Closing )
             {
                 // Find nearby projectile
                 for ( int i = 0; i < Map.projectiles.Count; ++i )
                 {
                     Projectile projectile = Map.projectiles[i];
                     // Check that projectile is not null, damages the player, and is not already grabbed by this trap or another
-                    if ( projectile != null && projectile.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( projectile.playerNum, thrownBy ) && !grabbedObjects.ContainsKey( projectile ) )
+                    if ( projectile != null && projectile.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( projectile.playerNum, thrownBy ) &&
+                         !grabbedObjects.ContainsKey( projectile ) )
                     {
                         // Check projectile is in rectangle around trap
                         if ( Tools.FastAbsWithinRange( projectile.X - bottomX, 50f ) && Tools.FastAbsWithinRange( projectile.Y - bottomY, 20f ) )
@@ -575,7 +582,7 @@ namespace Brostbuster
                         {
                             float num = projectile.Y - bottomY;
                             // Check that projectile is within the possible vertical range of the trap, is above the trap, and is inside the trap triangle
-                            if ( Tools.FastAbsWithinRange( num, height ) && ( Mathf.Sign( num ) == 1f ) && ShouldGrabUnit( projectile.X, projectile.Y ) )
+                            if ( Tools.FastAbsWithinRange( num, height ) && Mathf.Sign( num ) == 1f && ShouldGrabUnit( projectile.X, projectile.Y ) )
                             {
                                 AddObject( projectile );
                             }
@@ -588,7 +595,8 @@ namespace Brostbuster
                 {
                     Grenade grenade = Map.grenades[i];
                     // Check that projectile is not null, damages the player, and is not already grabbed by this trap or another
-                    if ( grenade != null && grenade.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( grenade.playerNum, thrownBy ) && !grabbedObjects.ContainsKey( grenade ) )
+                    if ( grenade != null && grenade.gameObject.activeSelf && GameModeController.DoesPlayerNumDamage( grenade.playerNum, thrownBy ) &&
+                         !grabbedObjects.ContainsKey( grenade ) )
                     {
                         // Check projectile is in rectangle around trap
                         if ( Tools.FastAbsWithinRange( grenade.X - bottomX, 50f ) && Tools.FastAbsWithinRange( grenade.Y - bottomY, 20f ) )
@@ -600,7 +608,7 @@ namespace Brostbuster
                         {
                             float num = grenade.Y - bottomY;
                             // Check that projectile is within the possible vertical range of the trap, is above the trap, and is inside the trap triangle
-                            if ( Tools.FastAbsWithinRange( num, height ) && ( Mathf.Sign( num ) == 1f ) && ShouldGrabUnit( grenade.X, grenade.Y ) )
+                            if ( Tools.FastAbsWithinRange( num, height ) && Mathf.Sign( num ) == 1f && ShouldGrabUnit( grenade.X, grenade.Y ) )
                             {
                                 AddObject( grenade );
                             }
@@ -612,12 +620,12 @@ namespace Brostbuster
 
         protected void MoveUnits()
         {
-            if ( this.state == TrapState.Open )
+            if ( state == TrapState.Open )
             {
                 // Iterate backwards since units may be destroyed during this loop
                 for ( int i = floatingObjects.Count - 1; i >= 0; --i )
                 {
-                    floatingObjects[i].MoveObject( this.t );
+                    floatingObjects[i].MoveObject( t );
                 }
             }
             else
@@ -625,7 +633,7 @@ namespace Brostbuster
                 // Iterate backwards since units may be destroyed during this loop
                 for ( int i = floatingObjects.Count - 1; i >= 0; --i )
                 {
-                    floatingObjects[i].MoveUnitToCenter( this.t );
+                    floatingObjects[i].MoveUnitToCenter( t );
                 }
             }
         }

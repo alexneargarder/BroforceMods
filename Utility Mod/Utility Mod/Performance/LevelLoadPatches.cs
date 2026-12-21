@@ -18,10 +18,10 @@ namespace Utility_Mod.Performance
                 }
             }
 
-            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
+            private static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
             {
                 MethodInfo collectMethod = AccessTools.Method( typeof( GC ), "Collect", Type.EmptyTypes );
-                var codeMatcher = new CodeMatcher( instructions );
+                CodeMatcher codeMatcher = new CodeMatcher( instructions );
 
                 codeMatcher.MatchStartForward( new CodeMatch( i => i.Calls( collectMethod ) ) );
                 if ( !codeMatcher.IsValid )

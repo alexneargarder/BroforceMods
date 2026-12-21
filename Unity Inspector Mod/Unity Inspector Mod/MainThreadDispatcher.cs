@@ -83,7 +83,7 @@ namespace Unity_Inspector_Mod
         {
             if ( instance == null )
             {
-                var go = new GameObject( "MainThreadDispatcher" );
+                GameObject go = new GameObject( "MainThreadDispatcher" );
                 // PauseController.PauseGameObjects deactivates every active object not tagged Unpausable.
                 go.tag = "Unpausable";
                 instance = go.AddComponent<MainThreadDispatcher>();
@@ -221,7 +221,7 @@ namespace Unity_Inspector_Mod
                 executionQueue.Clear();
             }
 
-            foreach ( var action in batch )
+            foreach ( Action action in batch )
             {
                 Interlocked.Exchange( ref lastDrainMs, Now() );
                 Interlocked.Exchange( ref actionStartedMs, Now() );
@@ -299,9 +299,8 @@ namespace Unity_Inspector_Mod
             long started = Interlocked.Read( ref actionStartedMs );
             if ( started >= 0 && now - started > 1000 )
             {
-                var label = actionLabel;
-                return "the main thread has been running " + ( label ?? "one main-thread action" ) + " for " +
-                       Seconds( now - started );
+                string label = actionLabel;
+                return "the main thread has been running " + ( label ?? "one main-thread action" ) + " for " + Seconds( now - started );
             }
 
             if ( Lockstep.Held )
@@ -313,8 +312,7 @@ namespace Unity_Inspector_Mod
             long frame = Interlocked.Read( ref lastFrameMs );
             if ( frame >= 0 && now - frame > 1000 )
             {
-                return "the main thread has not finished a frame for " + Seconds( now - frame ) +
-                       " (a level load, or code that does not return)";
+                return "the main thread has not finished a frame for " + Seconds( now - frame ) + " (a level load, or code that does not return)";
             }
 
             return Lockstep.Stepping
@@ -358,7 +356,7 @@ namespace Unity_Inspector_Mod
             }
 
             bool stoppable = runBudgetMs >= 0;
-            var pending = new PendingAction();
+            PendingAction pending = new PendingAction();
             long enqueuedMs = Now();
 
             Action wrapper = () =>
@@ -545,8 +543,7 @@ namespace Unity_Inspector_Mod
             if ( AbortPending() )
             {
                 // A finally runs on top of the throw's stack, where each abort would nest another dispatch; a catch runs below it and nests nothing.
-                if ( now - abortFirstRaisedMs < CleanupGraceMs ||
-                     ( used > abortRaisedStack && now - abortRaisedMs < CleanupGraceMs ) )
+                if ( now - abortFirstRaisedMs < CleanupGraceMs || ( used > abortRaisedStack && now - abortRaisedMs < CleanupGraceMs ) )
                 {
                     return;
                 }
@@ -599,8 +596,7 @@ namespace Unity_Inspector_Mod
                 runawayStack = used;
                 runawayRaisedMs = now;
             }
-            throw new RunawayRecursionException( "Runaway recursion: this call chain used more than " +
-                                                 StackLimitBytes / 1024 + "KB of the main thread's stack, so it was " +
+            throw new RunawayRecursionException( "Runaway recursion: this call chain used more than " + StackLimitBytes / 1024 + "KB of the main thread's stack, so it was " +
                                                  "stopped before a stack overflow could kill the game" );
         }
 
@@ -625,8 +621,7 @@ namespace Unity_Inspector_Mod
                 return false;
             }
 
-            return used > runawayStack &&
-                   ( Now() - runawayRaisedMs >= CleanupGraceMs || used > StackLimitBytes + UnwindAllowanceBytes );
+            return used > runawayStack && ( Now() - runawayRaisedMs >= CleanupGraceMs || used > StackLimitBytes + UnwindAllowanceBytes );
         }
 
         private static bool AbortPending()

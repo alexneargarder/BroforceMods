@@ -18,7 +18,8 @@ namespace Unity_Inspector_Mod
             Guard( harmony, typeof( TestVanDammeAnim ), "Jump", new Type[] { typeof( bool ) }, 2, "the position of a bro that jumps" );
             Guard( harmony, typeof( SortOfFollow ), "LateUpdate", Type.EmptyTypes, 1, "the camera shake" );
             Guard( harmony, typeof( StatisticsController ), "Update", Type.EmptyTypes, 1, "the level's time" );
-            Guard( harmony, typeof( FallingBlock ), "DamageInternal", new Type[] { typeof( int ), typeof( float ), typeof( float ) }, 2, "the push of a crate, barrel or other falling block" );
+            Guard( harmony, typeof( FallingBlock ), "DamageInternal", new Type[] { typeof( int ), typeof( float ), typeof( float ) }, 2,
+                "the push of a crate, barrel or other falling block" );
         }
 
         private static void Guard( Harmony harmony, Type type, string name, Type[] parameters, int divisions, string keeps )

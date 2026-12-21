@@ -139,9 +139,9 @@ namespace Drunken_Broster.MeleeItems
             sound?.PlaySoundEffectAt( deathSounds, 0.4f, transform.position );
 
             EffectsController.CreateGibs( gibHolder, transform.position.x, transform.position.y, 140f, 170f, 0f, 140f );
-            EffectsController.CreateDustParticles( transform.position.x, transform.position.y, 140, 6f, 130f, 0f, 100f, new Color( 0.854901969f, 0.65882355f, 0.172549024f, 0.9f ) );
+            EffectsController.CreateDustParticles( transform.position.x, transform.position.y, 140, 6f, 130f, 0f, 100f,
+                new Color( 0.854901969f, 0.65882355f, 0.172549024f, 0.9f ) );
             beeSimulator.Restart();
         }
-
     }
 }

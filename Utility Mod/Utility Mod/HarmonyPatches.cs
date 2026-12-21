@@ -17,21 +17,27 @@ namespace Utility_Mod
     public class HarmonyPatches
     {
         // Track if we've already replayed edits for this level
-        static string lastReplayedLevelKey = "";
+        private static string lastReplayedLevelKey = "";
 
         [HarmonyPatch( typeof( UnityModManager.UI ), "DrawTab" )]
-        static class UMM_UI_DrawTab_Patch
+        private static class UMM_UI_DrawTab_Patch
         {
-            static void Postfix( UnityModManager.UI __instance, int tabId, ref UnityAction buttons )
+            private static void Postfix( UnityModManager.UI __instance, int tabId, ref UnityAction buttons )
             {
                 if ( !Main.enabled || Main.settings == null )
+                {
                     return;
+                }
 
                 if ( __instance.tabs == null || tabId < 0 || tabId >= __instance.tabs.Length )
+                {
                     return;
+                }
 
                 if ( __instance.tabs[tabId] != "Logs" )
+                {
                     return;
+                }
 
                 buttons += delegate
                 {
@@ -44,26 +50,32 @@ namespace Utility_Mod
             }
         }
 
-        static IEnumerator ReplayLevelEditsDelayed( Map map )
+        private static IEnumerator ReplayLevelEditsDelayed( Map map )
         {
             // Wait a bit to ensure level is fully loaded
             yield return new WaitForSeconds( 0.5f );
 
             if ( map == null || map != Map.Instance )
+            {
                 yield break;
+            }
 
             // Replay the edits
             ContextMenuManager.ReplayLevelEdits();
         }
 
         [HarmonyPatch( typeof( WorldMapController ), "ProcessNextAction" )]
-        static class WorldMapController_ProcessNextAction_Patch
+        private static class WorldMapController_ProcessNextAction_Patch
         {
             public static int nextCampaign = 0;
-            static bool Prefix( WorldMapController __instance, List<WorldMapController.QueuedAction> ___actionQueue, WorldTerritory3D[] ___territories3D, ref float ___queueCounter )
+
+            private static bool Prefix( WorldMapController __instance, List<WorldMapController.QueuedAction> ___actionQueue, WorldTerritory3D[] ___territories3D,
+                ref float ___queueCounter )
             {
                 if ( !Main.enabled )
+                {
                     return true;
+                }
                 if ( !Main.settings.cameraShake )
                 {
                     PlayerOptions.Instance.cameraShakeAmount = 0f;
@@ -72,7 +84,6 @@ namespace Utility_Mod
                 {
                     return true;
                 }
-
 
 
                 if ( ___actionQueue.Count > 0 )
@@ -154,9 +165,8 @@ namespace Utility_Mod
 
                 foreach ( WorldTerritory3D ter in ___territories3D )
                 {
-                    if ( ter.properties.state == TerritoryState.TerroristBase || ter.properties.state == TerritoryState.Hell
-                        || ter.properties.state == TerritoryState.Infested || ter.properties.state == TerritoryState.TerroristBurning
-                        || ter.properties.state == TerritoryState.TerroristAirBase )
+                    if ( ter.properties.state == TerritoryState.TerroristBase || ter.properties.state == TerritoryState.Hell || ter.properties.state == TerritoryState.Infested ||
+                         ter.properties.state == TerritoryState.TerroristBurning || ter.properties.state == TerritoryState.TerroristAirBase )
                     {
                         if ( ter.properties.territoryName == Main.campaignList[nextCampaign] && GameState.Instance.campaignName != ter.GetCampaignName() )
                         {
@@ -172,9 +182,9 @@ namespace Utility_Mod
 
         [HarmonyPatch( typeof( GameModeController ), "LevelFinish" )]
         [HarmonyPriority( Priority.Low )]
-        static class GameModeController_LevelFinish_Patch
+        private static class GameModeController_LevelFinish_Patch
         {
-            static bool Prefix( LevelResult result, out bool __state )
+            private static bool Prefix( LevelResult result, out bool __state )
             {
                 __state = GameModeController.LevelFinished;
 
@@ -219,10 +229,11 @@ namespace Utility_Mod
                 return true;
             }
 
-            static void Postfix( LevelResult result, bool __runOriginal, bool __state )
+            private static void Postfix( LevelResult result, bool __runOriginal, bool __state )
             {
                 // MakeFinishInstant after the level outcome has run makes it run again
-                if ( Main.enabled && Main.settings.endingSkip && !Main.settings.loopCurrent && result == LevelResult.Success && __runOriginal && !__state && GameModeController.LevelFinished )
+                if ( Main.enabled && Main.settings.endingSkip && !Main.settings.loopCurrent && result == LevelResult.Success && __runOriginal && !__state &&
+                     GameModeController.LevelFinished )
                 {
                     GameModeController.MakeFinishInstant();
                 }
@@ -230,9 +241,9 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( PauseMenu ), "ReturnToMenu" )]
-        static class PauseMenu_ReturnToMenu_Patch
+        private static class PauseMenu_ReturnToMenu_Patch
         {
-            static bool Prefix( PauseMenu __instance, PauseGameConfirmationPopup ___m_ConfirmationPopup )
+            private static bool Prefix( PauseMenu __instance, PauseGameConfirmationPopup ___m_ConfirmationPopup )
             {
                 if ( !Main.enabled || !Main.settings.disableConfirm )
                 {
@@ -244,13 +255,12 @@ namespace Utility_Mod
 
                 return false;
             }
-
         }
 
         [HarmonyPatch( typeof( PauseMenu ), "ReturnToMap" )]
-        static class PauseMenu_ReturnToMap_Patch
+        private static class PauseMenu_ReturnToMap_Patch
         {
-            static bool Prefix( PauseMenu __instance )
+            private static bool Prefix( PauseMenu __instance )
             {
                 if ( !Main.enabled || !Main.settings.disableConfirm )
                 {
@@ -261,11 +271,10 @@ namespace Utility_Mod
                 GameModeController.Instance.ReturnToWorldMap();
                 return false;
             }
-
         }
 
         [HarmonyPatch( typeof( GameModeController ), "SwitchLevel" )]
-        static class GameModeController_SwitchLevel_Patch
+        private static class GameModeController_SwitchLevel_Patch
         {
             public static void Prefix()
             {
@@ -277,7 +286,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( PauseMenu ), "RestartLevel" )]
-        static class PauseMenu_RestartLevel_Patch
+        private static class PauseMenu_RestartLevel_Patch
         {
             public static bool Prefix( PauseMenu __instance )
             {
@@ -303,7 +312,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( MapController ), "SpawnMook_Networked" )]
-        static class MapController_SpawnMook_Networked
+        private static class MapController_SpawnMook_Networked
         {
             public static bool Prefix( Mook mookPrefab )
             {
@@ -327,7 +336,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( MapController ), "SpawnMook_Local" )]
-        static class MapController_SpawnMook_Local
+        private static class MapController_SpawnMook_Local
         {
             public static bool Prefix()
             {
@@ -341,13 +350,13 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( HellBoneWormMiniboss ), "FireProjectile" )]
-        static class HellBoneWormMiniboss_FireProjectile_Patch
+        private static class HellBoneWormMiniboss_FireProjectile_Patch
         {
-            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+            private static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
             {
                 MethodInfo spawnMethod = AccessTools.Method( typeof( MapController ), "SpawnMook_Networked" );
                 MethodInfo enableHeadCollidersMethod = AccessTools.Method( typeof( HellBoneWormMiniboss ), "EnableHeadColliders" );
-                var codeMatcher = new CodeMatcher( instructions, generator );
+                CodeMatcher codeMatcher = new CodeMatcher( instructions, generator );
 
                 IEnumerable<CodeInstruction> Unchanged( string anchor )
                 {
@@ -355,10 +364,7 @@ namespace Utility_Mod
                     return instructions;
                 }
 
-                codeMatcher.MatchEndForward(
-                        new CodeMatch( i => i.Calls( spawnMethod ) ),
-                        new CodeMatch( i => i.IsStloc() )
-                    );
+                codeMatcher.MatchEndForward( new CodeMatch( i => i.Calls( spawnMethod ) ), new CodeMatch( i => i.IsStloc() ) );
                 if ( !codeMatcher.IsValid )
                 {
                     return Unchanged( "the stored spawn result" );
@@ -367,10 +373,7 @@ namespace Utility_Mod
                 CodeInstruction store = codeMatcher.Instruction;
                 int guardPos = codeMatcher.Pos + 1;
 
-                codeMatcher.MatchStartForward(
-                        new CodeMatch( OpCodes.Ldarg_0 ),
-                        new CodeMatch( i => i.Calls( enableHeadCollidersMethod ) )
-                    );
+                codeMatcher.MatchStartForward( new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( i => i.Calls( enableHeadCollidersMethod ) ) );
                 if ( !codeMatcher.IsValid )
                 {
                     return Unchanged( "the EnableHeadColliders call" );
@@ -387,7 +390,7 @@ namespace Utility_Mod
                 return codeMatcher.InstructionEnumeration();
             }
 
-            static CodeInstruction LoadLocal( CodeInstruction store )
+            private static CodeInstruction LoadLocal( CodeInstruction store )
             {
                 OpCode opcode = store.opcode;
                 if ( opcode == OpCodes.Stloc_0 )
@@ -411,11 +414,11 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( HeroLevelExitPortal ), "Update" )]
-        static class HeroLevelExitPortal_Update_Patch
+        private static class HeroLevelExitPortal_Update_Patch
         {
-            static HeroLevelExitPortal openSentFor;
+            private static HeroLevelExitPortal openSentFor;
 
-            static void Postfix( HeroLevelExitPortal __instance, bool ___opened )
+            private static void Postfix( HeroLevelExitPortal __instance, bool ___opened )
             {
                 if ( !Main.enabled || !Main.settings.disableEnemySpawn || Map.isEditing || ___opened || __instance == openSentFor )
                 {
@@ -423,12 +426,13 @@ namespace Utility_Mod
                 }
 
                 openSentFor = __instance;
-                Networking.Networking.RPC( PID.TargetAll, (RpcSignature)Delegate.CreateDelegate( typeof( RpcSignature ), __instance, AccessTools.Method( typeof( HeroLevelExitPortal ), "OpenPortal" ) ) );
+                Networking.Networking.RPC( PID.TargetAll,
+                    (RpcSignature)Delegate.CreateDelegate( typeof( RpcSignature ), __instance, AccessTools.Method( typeof( HeroLevelExitPortal ), "OpenPortal" ) ) );
             }
         }
 
         [HarmonyPatch( typeof( Map ), "PlaceDoodad" )]
-        static class Map_PlaceDoodad
+        private static class Map_PlaceDoodad
         {
             public static bool Prefix( Map __instance, ref DoodadInfo doodad, ref GameObject __result )
             {
@@ -450,7 +454,7 @@ namespace Utility_Mod
                 return false;
             }
 
-            static bool IsSuppressedEnemy( Map map, DoodadInfo doodad )
+            private static bool IsSuppressedEnemy( Map map, DoodadInfo doodad )
             {
                 switch ( doodad.type )
                 {
@@ -465,7 +469,7 @@ namespace Utility_Mod
                 }
             }
 
-            static bool IsTagReferencedByTriggers( string tag )
+            private static bool IsTagReferencedByTriggers( string tag )
             {
                 MapData mapData = Map.MapData;
                 if ( mapData == null || mapData.TriggerList == null )
@@ -516,12 +520,12 @@ namespace Utility_Mod
                 return false;
             }
 
-            static bool TagsMatch( string referencedTag, string tag )
+            private static bool TagsMatch( string referencedTag, string tag )
             {
                 return !string.IsNullOrEmpty( referencedTag ) && string.Equals( referencedTag, tag, StringComparison.OrdinalIgnoreCase );
             }
 
-            static bool IsBoneWormMiniboss( Map map, int variation )
+            private static bool IsBoneWormMiniboss( Map map, int variation )
             {
                 if ( map.sharedObjectsReference == null )
                 {
@@ -540,7 +544,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Player ), "WorkOutSpawnScenario" )]
-        static class Player_WorkOutSpawnScenario_Patch
+        private static class Player_WorkOutSpawnScenario_Patch
         {
             public static void Prefix( Player __instance )
             {
@@ -551,6 +555,7 @@ namespace Utility_Mod
 
                 __instance.firstDeployment = false;
             }
+
             public static void Postfix( ref Player.SpawnType __result )
             {
                 if ( !Main.enabled || ( !( Main.settings.changeSpawn && Main.HasCustomSpawnForCurrentLevel() ) && !Main.settings.changeSpawnFinal ) )
@@ -566,7 +571,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Player ), "SetSpawnPositon" )]
-        static class Player_SetSpawnPositon_Patch
+        private static class Player_SetSpawnPositon_Patch
         {
             public static void Prefix( Player __instance, ref TestVanDammeAnim bro, ref Player.SpawnType spawnType, ref bool spawnViaAirDrop, ref Vector3 pos )
             {
@@ -628,7 +633,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( MainMenu ), "Start" )]
-        static class MainMenu_Start_Patch
+        private static class MainMenu_Start_Patch
         {
             public static void Prefix( MainMenu __instance )
             {
@@ -682,7 +687,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( MainMenu ), "InitializeMenu" )]
-        static class MainMenu_InitializeMenu_Patch
+        private static class MainMenu_InitializeMenu_Patch
         {
             public static bool Prefix( MainMenu __instance )
             {
@@ -703,12 +708,12 @@ namespace Utility_Mod
 
         // Loading a campaign renames it to its stored spelling (WM_HELL becomes WM_Hell), so names match ignoring case
         [HarmonyPatch( typeof( PlayerProgress ), "SetLastArcadeFinishedLevel" )]
-        static class PlayerProgress_SetLastArcadeFinishedLevel_Patch
+        private static class PlayerProgress_SetLastArcadeFinishedLevel_Patch
         {
             public static bool Prefix()
             {
-                if ( Main.enabled && Main.goToLevelWithoutSave
-                    && Array.Exists( Main.actualCampaignNames, name => string.Equals( name, GameState.Instance.campaignName, StringComparison.OrdinalIgnoreCase ) ) )
+                if ( Main.enabled && Main.goToLevelWithoutSave && Array.Exists( Main.actualCampaignNames,
+                        name => string.Equals( name, GameState.Instance.campaignName, StringComparison.OrdinalIgnoreCase ) ) )
                 {
                     return false;
                 }
@@ -718,7 +723,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( WorldMapProgressController ), "Awake" )]
-        static class WorldMapProgressController_Awake_Patch
+        private static class WorldMapProgressController_Awake_Patch
         {
             public static void Prefix()
             {
@@ -727,7 +732,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( WorldMapProgressController ), "SetCurrentTerritoryStartLevel" )]
-        static class WorldMapProgressController_SetCurrentTerritoryStartLevel_Patch
+        private static class WorldMapProgressController_SetCurrentTerritoryStartLevel_Patch
         {
             public static bool Prefix()
             {
@@ -736,7 +741,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( WorldMapProgressController ), "FinishCampaign" )]
-        static class WorldMapProgressController_FinishCampaign_Patch
+        private static class WorldMapProgressController_FinishCampaign_Patch
         {
             public static bool Prefix()
             {
@@ -745,7 +750,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( TestVanDammeAnim ), "SetSpecialAmmoRPC" )]
-        static class TestVanDammeAnim_SetSpecialAmmoRPC_Patch
+        private static class TestVanDammeAnim_SetSpecialAmmoRPC_Patch
         {
             public static void Prefix( TestVanDammeAnim __instance, ref int ammo )
             {
@@ -769,7 +774,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( TestVanDammeAnim ), "SetInvulnerable" )]
-        static class TestVanDammeAnim_SetInvulnerable_Patch
+        private static class TestVanDammeAnim_SetInvulnerable_Patch
         {
             public static void Prefix( ref float time )
             {
@@ -783,7 +788,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( NetworkedUnit ), "Awake" )]
-        static class NetworkedUnit_Awake_Patch
+        private static class NetworkedUnit_Awake_Patch
         {
             public static void Postfix( NetworkedUnit __instance )
             {
@@ -798,7 +803,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Player ), "SpawnHero" )]
-        static class Player_InstantiateHero_Patch
+        private static class Player_InstantiateHero_Patch
         {
             public static void Postfix()
             {
@@ -812,7 +817,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Player ), "SetLivesRPC" )]
-        static class Player_SetLivesRPC_Patch
+        private static class Player_SetLivesRPC_Patch
         {
             public static void Prefix( ref int _lives )
             {
@@ -826,7 +831,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( TestVanDammeAnim ), "ApplyFallingGravity" )]
-        static class TestVanDammeAnim_ApplyFallingGravity_Patch
+        private static class TestVanDammeAnim_ApplyFallingGravity_Patch
         {
             public static bool Prefix( TestVanDammeAnim __instance )
             {
@@ -844,8 +849,9 @@ namespace Utility_Mod
                 return true;
             }
         }
+
         [HarmonyPatch( typeof( Sound ), "PlayAudioClip" )]
-        static class Sound_PlayAudioClip_Patch
+        private static class Sound_PlayAudioClip_Patch
         {
             public static void Prefix( ref AudioClip clip )
             {
@@ -859,7 +865,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( GameModeController ), "ResetForNextLevel" )]
-        static class GameModeController_ResetForNextLevel_Patch
+        private static class GameModeController_ResetForNextLevel_Patch
         {
             public static void Prefix()
             {
@@ -874,7 +880,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( HeroController ), "DoCountDown" )]
-        static class HeroController_DoCountDown_Patch
+        private static class HeroController_DoCountDown_Patch
         {
             public static void Prefix()
             {
@@ -888,7 +894,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Map ), "PlaceDoodad" )]
-        static class Map_PlaceDoodad_Patch
+        private static class Map_PlaceDoodad_Patch
         {
             public static bool Prefix( Map __instance, ref DoodadInfo doodad, GameObject __result )
             {
@@ -936,27 +942,27 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( DirtBlock ), "ShowBrokenBackground", new Type[] { } )]
-        static class DirtBlock_ShowBrokenBackground_Patch
+        private static class DirtBlock_ShowBrokenBackground_Patch
         {
-            static bool Prefix( DirtBlock __instance )
+            private static bool Prefix( DirtBlock __instance )
             {
                 return __instance.backgroundPrefabs != null;
             }
         }
 
         // LoadSceneCore nulls MapData for a reload, while Map stays alive until the scene unloads at the end of the frame.
-        static bool LevelTornDown()
+        private static bool LevelTornDown()
         {
             return Map.MapData == null && Map.Instance != null;
         }
 
-        static bool AllPlayersAboard()
+        private static bool AllPlayersAboard()
         {
             return HeroController.GetPlayersOnHelicopterAmount() > 0 && HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount();
         }
 
         // IsOverFinish only calls LevelFinish on the boarding player's own machine
-        static void FinishLevelIfAllAboard()
+        private static void FinishLevelIfAllAboard()
         {
             if ( !GameModeController.LevelFinished && AllPlayersAboard() )
             {
@@ -966,10 +972,10 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( HeroController ), "AttachHeroToHelicopter" )]
-        static class HeroController_AttachHeroToHelicopter_Patch
+        private static class HeroController_AttachHeroToHelicopter_Patch
         {
             // The RPC runs heli.Leave() before the hero is aboard, and AttachToHelicopter only runs on the boarding player's machine
-            static void Prefix( TestVanDammeAnim hero, Helicopter heli )
+            private static void Prefix( TestVanDammeAnim hero, Helicopter heli )
             {
                 if ( !Main.enabled )
                 {
@@ -982,7 +988,7 @@ namespace Utility_Mod
                 }
             }
 
-            static void Postfix( TestVanDammeAnim hero, Helicopter heli, bool startExplosions )
+            private static void Postfix( TestVanDammeAnim hero, Helicopter heli, bool startExplosions )
             {
                 // startExplosions is false on HelicopterFake and trigger-won levels, where boarding doesn't finish the level
                 if ( !Main.enabled || !Main.settings.helicopterWait || hero == null || heli == null || !startExplosions )
@@ -997,9 +1003,9 @@ namespace Utility_Mod
 
         // Make helicopter wait for players
         [HarmonyPatch( typeof( TestVanDammeAnim ), "AttachToHelicopter" )]
-        static class TestVanDammeAnim_AttachToHelicopter_Patch
+        private static class TestVanDammeAnim_AttachToHelicopter_Patch
         {
-            static void Prefix( TestVanDammeAnim __instance )
+            private static void Prefix( TestVanDammeAnim __instance )
             {
                 Helicopter_Leave_Patch.attachCalled = true;
             }
@@ -1007,17 +1013,19 @@ namespace Utility_Mod
 
         // Make helicopter wait for players
         [HarmonyPatch( typeof( Helicopter ), "Leave" )]
-        static class Helicopter_Leave_Patch
+        private static class Helicopter_Leave_Patch
         {
             public static bool attachCalled = false;
-            static bool Prefix( Helicopter __instance )
+
+            private static bool Prefix( Helicopter __instance )
             {
                 if ( !Main.enabled || !Main.settings.helicopterWait )
                 {
                     return true;
                 }
 
-                if ( HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount() || ( HeroController.GetPlayersOnHelicopterAmount() == 0 && !attachCalled ) )
+                if ( HeroController.GetPlayersOnHelicopterAmount() == HeroController.GetPlayersAliveCount() ||
+                     ( HeroController.GetPlayersOnHelicopterAmount() == 0 && !attachCalled ) )
                 {
                     return true;
                 }
@@ -1039,8 +1047,8 @@ namespace Utility_Mod
                 skippedLoadTarget = null;
                 string target = GameState.Instance.sceneToLoad;
                 ResourceManager resourceManager = GameSystems.ResourceManager;
-                if ( !Main.enabled || !Main.settings.skipLoadingScreen || !string.Equals( target, LevelSelectionController.CampaignScene, StringComparison.OrdinalIgnoreCase )
-                     || ( resourceManager != null && !resourceManager.HasAssetsToEnterScene( target ) ) )
+                if ( !Main.enabled || !Main.settings.skipLoadingScreen || !string.Equals( target, LevelSelectionController.CampaignScene, StringComparison.OrdinalIgnoreCase ) ||
+                     ( resourceManager != null && !resourceManager.HasAssetsToEnterScene( target ) ) )
                 {
                     Utility.SceneLoader.LoadScene( sceneName, mode );
                     return;
@@ -1048,11 +1056,11 @@ namespace Utility_Mod
 
                 InputReader.StopAllRumble();
 
-                var cover = new GameObject( "Utility Mod Load Cover" );
+                GameObject cover = new GameObject( "Utility Mod Load Cover" );
                 Canvas canvas = cover.AddComponent<Canvas>();
                 canvas.renderMode = RenderMode.ScreenSpaceOverlay;
                 canvas.sortingOrder = 32767;
-                var image = new GameObject( "Black" ).AddComponent<Image>();
+                Image image = new GameObject( "Black" ).AddComponent<Image>();
                 image.color = Color.black;
                 image.rectTransform.SetParent( cover.transform, false );
                 image.rectTransform.anchorMin = Vector2.zero;
@@ -1064,15 +1072,12 @@ namespace Utility_Mod
                 Utility.SceneLoader.LoadScene( target, LoadSceneMode.Single );
             }
 
-            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
+            private static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
             {
                 MethodInfo loadScene = AccessTools.Method( typeof( Utility.SceneLoader ), "LoadScene", new[] { typeof( string ), typeof( LoadSceneMode ) } );
-                var codeMatcher = new CodeMatcher( instructions );
+                CodeMatcher codeMatcher = new CodeMatcher( instructions );
 
-                codeMatcher.MatchStartForward(
-                    new CodeMatch( OpCodes.Ldstr, "LoadingScreen" ),
-                    new CodeMatch( OpCodes.Ldc_I4_0 ),
-                    new CodeMatch( i => i.Calls( loadScene ) ) );
+                codeMatcher.MatchStartForward( new CodeMatch( OpCodes.Ldstr, "LoadingScreen" ), new CodeMatch( OpCodes.Ldc_I4_0 ), new CodeMatch( i => i.Calls( loadScene ) ) );
                 if ( !codeMatcher.IsValid )
                 {
                     return PerformancePatches.Unchanged( instructions, "GameState_LoadLevel_Patch", "the LoadingScreen scene load" );
@@ -1084,10 +1089,10 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Map ), "Awake" )]
-        static class Map_Awake_Patch
+        private static class Map_Awake_Patch
         {
             // Runs while the mod is disabled too, or a skipped load's target stays recorded.
-            static void Prefix()
+            private static void Prefix()
             {
                 if ( GameState_LoadLevel_Patch.skippedLoadTarget == null )
                 {
@@ -1103,7 +1108,7 @@ namespace Utility_Mod
                 }
             }
 
-            static void Postfix()
+            private static void Postfix()
             {
                 lastReplayedLevelKey = "";
                 Helicopter_Leave_Patch.attachCalled = false;
@@ -1114,9 +1119,9 @@ namespace Utility_Mod
 
         // Runs while the mod is disabled too, or a destroyed map stays cached.
         [HarmonyPatch( typeof( Map ), "OnDestroy" )]
-        static class Map_OnDestroy_Patch
+        private static class Map_OnDestroy_Patch
         {
-            static void Postfix()
+            private static void Postfix()
             {
                 if ( ContextMenuManager.Instance != null )
                 {
@@ -1127,18 +1132,18 @@ namespace Utility_Mod
 
         // StartLevelEndExplosionsOverNetwork reads MapData, which is null after a restart
         [HarmonyPatch( typeof( Map ), "StartLevelEndExplosionsOverNetwork" )]
-        static class Map_StartLevelEndExplosionsOverNetwork_Patch
+        private static class Map_StartLevelEndExplosionsOverNetwork_Patch
         {
-            static bool Prefix()
+            private static bool Prefix()
             {
                 return !Main.enabled || !Main.settings.loopCurrent || !LevelTornDown();
             }
         }
 
         [HarmonyPatch( typeof( TestVanDammeAnim ), "SuckIntoPortal" )]
-        static class TestVanDammeAnim_SuckIntoPortal_Patch
+        private static class TestVanDammeAnim_SuckIntoPortal_Patch
         {
-            static void Postfix( TestVanDammeAnim __instance )
+            private static void Postfix( TestVanDammeAnim __instance )
             {
                 if ( !Main.enabled || !Main.settings.helicopterWait )
                 {
@@ -1154,9 +1159,9 @@ namespace Utility_Mod
 
         // Make helicopter wait for players
         [HarmonyPatch( typeof( Map ), "StartLevelEndExplosions" )]
-        static class Map_StartLevelEndExplosions_Patch
+        private static class Map_StartLevelEndExplosions_Patch
         {
-            static bool Prefix( Map __instance )
+            private static bool Prefix( Map __instance )
             {
                 if ( !Main.enabled || !Main.settings.helicopterWait )
                 {
@@ -1176,14 +1181,16 @@ namespace Utility_Mod
 
         // Make helicopter wait for players
         [HarmonyPatch( typeof( Player ), "RemoveLife" )]
-        static class Player_RemoveLife_Patch
+        private static class Player_RemoveLife_Patch
         {
-            static void Postfix( Player __instance )
+            private static void Postfix( Player __instance )
             {
                 if ( !Main.enabled || !Main.settings.helicopterWait )
+                {
                     return;
+                }
 
-                if ( GameModeController.IsHardcoreMode && ( AllPlayersAboard() || ( HeroController.GetTotalLives() == 0 ) ) )
+                if ( GameModeController.IsHardcoreMode && ( AllPlayersAboard() || HeroController.GetTotalLives() == 0 ) )
                 {
                     GameModeController.LevelFinish( LevelResult.ForcedFail );
                 }
@@ -1196,10 +1203,11 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( HeroController ), "Update" )]
-        static class HeroController_Update_Patch
+        private static class HeroController_Update_Patch
         {
             public static bool playerArrived = false;
-            static void Postfix()
+
+            private static void Postfix()
             {
                 if ( !Main.enabled || !Main.settings.helicopterWait || !playerArrived || LevelTornDown() || GameModeController.LevelFinished || !AllPlayersAboard() )
                 {
@@ -1218,7 +1226,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( CutsceneController ), "LoadCutScene" )]
-        static class CutsceneController_LoadCutScene_Patch
+        private static class CutsceneController_LoadCutScene_Patch
         {
             public static bool Prefix( CutsceneController __instance, ref CutsceneName name )
             {
@@ -1238,12 +1246,14 @@ namespace Utility_Mod
 
         // Disable checkpoint flag audio
         [HarmonyPatch( typeof( CheckPoint ), "ActivateInternal" )]
-        static class CheckPoint_ActivateInternal_Patch
+        private static class CheckPoint_ActivateInternal_Patch
         {
-            static void Postfix( CheckPoint __instance )
+            private static void Postfix( CheckPoint __instance )
             {
                 if ( !Main.enabled || !Main.settings.disableFlagNoise )
+                {
                     return;
+                }
 
                 // Stop and disable the AudioSource after activation
                 AudioSource audioSource = __instance.GetComponent<AudioSource>();
@@ -1257,27 +1267,33 @@ namespace Utility_Mod
 
         // Disable helicopter audio
         [HarmonyPatch( typeof( Helicopter ), "Start" )]
-        static class Helicopter_Start_Patch
+        private static class Helicopter_Start_Patch
         {
-            static void Postfix( Helicopter __instance )
+            private static void Postfix( Helicopter __instance )
             {
                 if ( !Main.enabled || !Main.settings.disableHelicopterNoise )
+                {
                     return;
+                }
 
                 // Disable the helicopter's AudioSource
                 AudioSource audioSource = __instance.GetComponent<AudioSource>();
                 if ( audioSource != null )
+                {
                     audioSource.enabled = false;
+                }
             }
         }
 
         [HarmonyPatch( typeof( Startup ), "Update" )]
-        static class Startup_Update_Patch
+        private static class Startup_Update_Patch
         {
-            static bool Prefix( Startup __instance )
+            private static bool Prefix( Startup __instance )
             {
                 if ( !Main.enabled || !Main.settings.skipIntro )
+                {
                     return true;
+                }
 
                 // Wait for main menu assets to load if not going straight to level on startup
                 if ( !Main.settings.goToLevelOnStartup && !GameSystems.ResourceManager.HasAssetsToEnterScene( "MainMenu" ) )
@@ -1293,24 +1309,17 @@ namespace Utility_Mod
 
         // Prevent SkinnedMook from dying on spawn in non-Hell levels
         [HarmonyPatch( typeof( SkinnedMook ), "Start" )]
-        static class SkinnedMook_Start_Patch
+        private static class SkinnedMook_Start_Patch
         {
-            static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+            private static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
             {
-                var codeMatcher = new CodeMatcher( instructions, generator );
+                CodeMatcher codeMatcher = new CodeMatcher( instructions, generator );
 
                 MethodInfo deathRPCMethod = AccessTools.Method( typeof( Unit ), "DeathRPC", new Type[] { typeof( float ), typeof( float ), typeof( float ), typeof( float ) } );
 
-                codeMatcher.MatchStartForward(
-                        new CodeMatch( OpCodes.Ldarg_0 ),
-                        new CodeMatch( OpCodes.Ldc_R4, 0f ),
-                        new CodeMatch( OpCodes.Ldc_R4, 0f ),
-                        new CodeMatch( OpCodes.Ldarg_0 ),
-                        new CodeMatch( OpCodes.Call ),
-                        new CodeMatch( OpCodes.Ldarg_0 ),
-                        new CodeMatch( OpCodes.Call ),
-                        new CodeMatch( i => i.Calls( deathRPCMethod ) )
-                    );
+                codeMatcher.MatchStartForward( new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Ldc_R4, 0f ), new CodeMatch( OpCodes.Ldc_R4, 0f ),
+                    new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Call ), new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Call ),
+                    new CodeMatch( i => i.Calls( deathRPCMethod ) ) );
 
                 if ( !codeMatcher.IsValid )
                 {
@@ -1319,10 +1328,7 @@ namespace Utility_Mod
 
                 Label skipDeathLabel = generator.DefineLabel();
 
-                codeMatcher.Insert(
-                    new CodeInstruction( OpCodes.Ldc_I4_1 ),
-                    new CodeInstruction( OpCodes.Brtrue_S, skipDeathLabel )
-                );
+                codeMatcher.Insert( new CodeInstruction( OpCodes.Ldc_I4_1 ), new CodeInstruction( OpCodes.Brtrue_S, skipDeathLabel ) );
 
                 codeMatcher.Advance( 10 );
                 codeMatcher.Labels.Add( skipDeathLabel );
@@ -1333,7 +1339,7 @@ namespace Utility_Mod
 
         // Disable player bubbles if setting is enabled
         [HarmonyPatch( typeof( TestVanDammeAnim ), "RestartBubble", new Type[] { typeof( float ) } )]
-        static class TestVanDammeAnim_RestartBubble_Patch
+        private static class TestVanDammeAnim_RestartBubble_Patch
         {
             public static bool Prefix()
             {
@@ -1348,7 +1354,7 @@ namespace Utility_Mod
 
         // Disable player bubbles if setting is enabled
         [HarmonyPatch( typeof( TestVanDammeAnim ), "RestartBubble", new Type[] { } )]
-        static class TestVanDammeAnim_RestartBubble2_Patch
+        private static class TestVanDammeAnim_RestartBubble2_Patch
         {
             public static bool Prefix()
             {
@@ -1363,14 +1369,16 @@ namespace Utility_Mod
 
         // Force cursor visibility using the game's own ForceMouse mechanism
         [HarmonyPatch( typeof( ShowMouseController ), "Update" )]
-        static class ShowMouseController_Update_Patch
+        private static class ShowMouseController_Update_Patch
         {
-            static bool wasShowCursorEnabled = false;
+            private static bool wasShowCursorEnabled = false;
 
-            static void Prefix()
+            private static void Prefix()
             {
                 if ( !Main.enabled )
+                {
                     return;
+                }
 
                 if ( Main.settings.showCursor )
                 {
@@ -1386,16 +1394,18 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( GUI ), "EndScrollView", new Type[] { typeof( bool ) } )]
-        static class GUI_EndScrollView_ScrollFix
+        private static class GUI_EndScrollView_ScrollFix
         {
-            static readonly bool isLinux = Application.platform == RuntimePlatform.LinuxPlayer;
-            static Vector2 savedDelta;
-            static Vector2 savedMousePos;
+            private static readonly bool isLinux = Application.platform == RuntimePlatform.LinuxPlayer;
+            private static Vector2 savedDelta;
+            private static Vector2 savedMousePos;
 
-            static void Prefix()
+            private static void Prefix()
             {
                 if ( !isLinux || !Main.enabled || !Main.settings.fixLinuxScrolling )
+                {
                     return;
+                }
 
                 if ( Event.current.type == EventType.ScrollWheel )
                 {
@@ -1405,10 +1415,12 @@ namespace Utility_Mod
                 }
             }
 
-            static void Postfix()
+            private static void Postfix()
             {
                 if ( !isLinux || !Main.enabled || !Main.settings.fixLinuxScrolling )
+                {
                     return;
+                }
 
                 if ( Event.current.type == EventType.ScrollWheel )
                 {
@@ -1419,18 +1431,20 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( "UnityEngine.GUIClip", "Pop" )]
-        static class GUIClip_Pop_ScrollFix
+        private static class GUIClip_Pop_ScrollFix
         {
-            static readonly bool isLinux = Application.platform == RuntimePlatform.LinuxPlayer;
+            private static readonly bool isLinux = Application.platform == RuntimePlatform.LinuxPlayer;
 
-            static void Postfix()
+            private static void Postfix()
             {
                 if ( !isLinux || !Main.enabled || !Main.settings.fixLinuxScrolling )
+                {
                     return;
+                }
 
                 if ( Event.current.type == EventType.ScrollWheel )
                 {
-                    var screenPos = new Vector2( Input.mousePosition.x, Screen.height - Input.mousePosition.y );
+                    Vector2 screenPos = new Vector2( Input.mousePosition.x, Screen.height - Input.mousePosition.y );
                     Event.current.mousePosition = GUIUtility.ScreenToGUIPoint( screenPos );
                 }
             }

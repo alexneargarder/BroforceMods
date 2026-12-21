@@ -109,7 +109,7 @@ namespace Unity_Inspector_Mod
                     try
                     {
                         MethodInfo prefixMethod = AccessTools.Method( typeof( SpawnTrace ), PrefixName( target ) );
-                        var prefix = new HarmonyMethod( prefixMethod )
+                        HarmonyMethod prefix = new HarmonyMethod( prefixMethod )
                         {
                             // Harmony skips a prefix taking a reference-type argument once an earlier prefix returns false
                             priority = int.MaxValue
@@ -158,15 +158,11 @@ namespace Unity_Inspector_Mod
 
         public static object Read( long since )
         {
-            var records = rings.Values
-                .SelectMany( ring => ring.Records )
-                .Where( record => record.Key > since )
-                .OrderBy( record => record.Key )
-                .Select( record => record.Value )
-                .ToArray();
+            object[] records = rings.Values.SelectMany( ring => ring.Records ).Where( record => record.Key > since ).OrderBy( record => record.Key )
+                .Select( record => record.Value ).ToArray();
 
-            var dropped = new Dictionary<string, long>();
-            foreach ( var entry in rings )
+            Dictionary<string, long> dropped = new Dictionary<string, long>();
+            foreach ( KeyValuePair<string, Ring> entry in rings )
             {
                 dropped[entry.Key] = entry.Value.Dropped;
             }
@@ -224,7 +220,7 @@ namespace Unity_Inspector_Mod
         {
             if ( harmony != null )
             {
-                foreach ( var patch in installed )
+                foreach ( KeyValuePair<MethodBase, MethodInfo> patch in installed )
                 {
                     harmony.Unpatch( patch.Key, patch.Value );
                 }

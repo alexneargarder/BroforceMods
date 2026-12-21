@@ -10,6 +10,5 @@ namespace IronBro_Multiplayer_Mod
         {
             Save( this, modEntry );
         }
-
     }
 }

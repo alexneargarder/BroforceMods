@@ -5,9 +5,9 @@ using UnityEngine;
 
 namespace Brostbuster
 {
-    class Slimer : CustomProjectile
+    internal class Slimer : CustomProjectile
     {
-        readonly BloodColor bloodColor = BloodColor.Green;
+        private readonly BloodColor bloodColor = BloodColor.Green;
         public static int overrideBloodColor = 0;
         public List<Unit> frozenUnits = new List<Unit>();
         protected const float frameRate = 0.1f;
@@ -21,45 +21,45 @@ namespace Brostbuster
 
         protected override void Awake()
         {
-            if ( this.Sprite == null )
+            if ( Sprite == null )
             {
-                this.SpriteLowerLeftPixel = new Vector2( 0, 32 );
-                this.SpritePixelDimensions = new Vector2( 32, 32 );
-                this.SpriteWidth = 32;
-                this.SpriteHeight = 32;
-                this.SpriteColor = new Color( 1f, 1f, 1f, 0.75f );
+                SpriteLowerLeftPixel = new Vector2( 0, 32 );
+                SpritePixelDimensions = new Vector2( 32, 32 );
+                SpriteWidth = 32;
+                SpriteHeight = 32;
+                SpriteColor = new Color( 1f, 1f, 1f, 0.75f );
             }
 
             base.Awake();
 
-            this.damageType = DamageType.Freeze;
+            damageType = DamageType.Freeze;
 
-            this.damage = 0;
+            damage = 0;
 
-            this.damageInternal = this.damage;
-            this.fullDamage = this.damage;
+            damageInternal = damage;
+            fullDamage = damage;
 
-            this.life = 4f;
+            life = 4f;
 
-            if ( this.slimerAudio == null )
+            if ( slimerAudio == null )
             {
-                if ( base.gameObject.GetComponent<AudioSource>() == null )
+                if ( gameObject.GetComponent<AudioSource>() == null )
                 {
-                    this.slimerAudio = base.gameObject.AddComponent<AudioSource>();
-                    this.slimerAudio.rolloffMode = AudioRolloffMode.Logarithmic;
-                    this.slimerAudio.minDistance = 150f;
-                    this.slimerAudio.maxDistance = 2000f;
-                    this.slimerAudio.dopplerLevel = 0.1f;
-                    this.slimerAudio.spatialBlend = 1f;
-                    this.slimerAudio.volume = 0.6f;
+                    slimerAudio = gameObject.AddComponent<AudioSource>();
+                    slimerAudio.rolloffMode = AudioRolloffMode.Logarithmic;
+                    slimerAudio.minDistance = 150f;
+                    slimerAudio.maxDistance = 2000f;
+                    slimerAudio.dopplerLevel = 0.1f;
+                    slimerAudio.spatialBlend = 1f;
+                    slimerAudio.volume = 0.6f;
                 }
                 else
                 {
-                    this.slimerAudio = this.GetComponent<AudioSource>();
+                    slimerAudio = GetComponent<AudioSource>();
                 }
             }
 
-            this.gameObject.layer = 28;
+            gameObject.layer = 28;
         }
 
         public override void PrefabSetup()
@@ -86,20 +86,20 @@ namespace Brostbuster
         {
             base.Fire( newX, newY, xI, yI, _zOffset, playerNum, FiredBy );
 
-            base.transform.localScale = new Vector3( base.transform.localScale.x * -1f, base.transform.localScale.y, base.transform.localScale.z );
-            startingY = base.Y;
-            startingX = base.X;
+            transform.localScale = new Vector3( transform.localScale.x * -1f, transform.localScale.y, transform.localScale.z );
+            startingY = Y;
+            startingX = X;
 
-            this.slimerAudio.clip = slimerGroans[UnityEngine.Random.Range( 0, slimerGroans.Length )];
-            this.slimerAudio.loop = false;
-            this.slimerAudio.Play();
+            slimerAudio.clip = slimerGroans[Random.Range( 0, slimerGroans.Length )];
+            slimerAudio.loop = false;
+            slimerAudio.Play();
         }
 
         protected override void Update()
         {
             base.Update();
 
-            counter += this.t;
+            counter += t;
             if ( counter > frameRate )
             {
                 counter -= frameRate;
@@ -108,10 +108,10 @@ namespace Brostbuster
                 {
                     frame = 0;
                 }
-                this.Sprite.SetLowerLeftPixel( frame * 32, 32 );
+                Sprite.SetLowerLeftPixel( frame * 32, 32 );
             }
 
-            base.Y = startingY + 25.0f * Math.Sin( Mathf.Abs( base.X - startingX ) / 25.0f );
+            Y = startingY + 25.0f * Math.Sin( Mathf.Abs( X - startingX ) / 25.0f );
         }
 
         protected override void TryHitUnitsAtSpawn()
@@ -122,26 +122,27 @@ namespace Brostbuster
         {
             ++overrideBloodColor;
 
-            float num = Mathf.Abs( this.xI ) * this.t;
-            if ( Physics.Raycast( new Vector3( base.X - Mathf.Sign( this.xI ) * this.projectileSize, base.Y + this.projectileSize * 0.5f, 0f ), new Vector3( this.xI, this.yI, 0f ), out this.raycastHit, this.projectileSize * 2f + num, this.groundLayer ) && this.raycastHit.distance < this.projectileSize + num )
+            float num = Mathf.Abs( xI ) * t;
+            if ( Physics.Raycast( new Vector3( X - Mathf.Sign( xI ) * projectileSize, Y + projectileSize * 0.5f, 0f ), new Vector3( xI, yI, 0f ), out raycastHit,
+                    projectileSize * 2f + num, groundLayer ) && raycastHit.distance < projectileSize + num )
             {
-                if ( this.raycastHit.collider.gameObject.GetComponent<Block>() == null )
+                if ( raycastHit.collider.gameObject.GetComponent<Block>() == null )
                 {
-                    this.ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, 15, this.damageType, this.xI, this.yI );
-                    this.MakeEffects( true, raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, true, raycastHit.normal, raycastHit.point );
+                    ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, 15, damageType, xI, yI );
+                    MakeEffects( true, raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, true, raycastHit.normal, raycastHit.point );
                 }
 
             }
 
 
             // Don't perform hit detection when out of bounds 
-            if ( base.X < 0 || base.Y < 0 )
+            if ( X < 0 || Y < 0 )
             {
                 return false;
             }
 
-            int column = (int)( ( base.X + 8f ) / 16f );
-            int row = (int)( ( base.Y + 8f ) / 16f );
+            int column = (int)( ( X + 8f ) / 16f );
+            int row = (int)( ( Y + 8f ) / 16f );
 
             for ( int i = 0; i < 2; ++i )
             {
@@ -150,7 +151,7 @@ namespace Brostbuster
                     Block block = Map.GetBlock( column, row + 1 );
                     if ( block != null )
                     {
-                        block.Bloody( DirectionEnum.Down, this.bloodColor, true );
+                        block.Bloody( DirectionEnum.Down, bloodColor, true );
                     }
                 }
                 if ( Map.IsBlockSolid( column - 1, row ) )
@@ -158,7 +159,7 @@ namespace Brostbuster
                     Block block2 = Map.GetBlock( column - 1, row );
                     if ( block2 != null )
                     {
-                        block2.Bloody( DirectionEnum.Right, this.bloodColor, true );
+                        block2.Bloody( DirectionEnum.Right, bloodColor, true );
                     }
                 }
                 if ( Map.IsBlockSolid( column + 1, row ) )
@@ -166,7 +167,7 @@ namespace Brostbuster
                     Block block3 = Map.GetBlock( column + 1, row );
                     if ( block3 != null )
                     {
-                        block3.Bloody( DirectionEnum.Left, this.bloodColor, true );
+                        block3.Bloody( DirectionEnum.Left, bloodColor, true );
                     }
                 }
                 if ( Map.IsBlockSolid( column, row - 1 ) )
@@ -174,7 +175,7 @@ namespace Brostbuster
                     Block block4 = Map.GetBlock( column, row - 1 );
                     if ( block4 != null )
                     {
-                        block4.Bloody( DirectionEnum.Up, this.bloodColor, true );
+                        block4.Bloody( DirectionEnum.Up, bloodColor, true );
                     }
                 }
                 ++column;
@@ -222,7 +223,7 @@ namespace Brostbuster
 
         protected override void HitUnits()
         {
-            FreezeUnits( this.firedBy, this.playerNum, base.X, base.Y - 3f, 18f, 3f );
+            FreezeUnits( firedBy, playerNum, X, Y - 3f, 18f, 3f );
         }
 
         protected override void HitHorizontalWalls()

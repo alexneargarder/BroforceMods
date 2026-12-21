@@ -92,7 +92,7 @@ namespace Utility_Mod
             currentSlots = Main.settings.levelEditSlots.ContainsKey( currentLevelKey ) ? Main.settings.levelEditSlots[currentLevelKey] : null;
 
             // Build slot names array for dropdown
-            var slots = currentSlots != null ? new List<string>( currentSlots.Slots.Keys ) : new List<string>();
+            List<string> slots = currentSlots != null ? new List<string>( currentSlots.Slots.Keys ) : new List<string>();
             if ( slots.Count == 0 )
             {
                 slots.Add( "(No saved slots)" );
@@ -105,18 +105,24 @@ namespace Utility_Mod
 
         private void InitStyles()
         {
-            if ( stylesInitialized ) return;
+            if ( stylesInitialized )
+            {
+                return;
+            }
 
             // Scale factor based on screen size (similar to Main.cs UI scaling)
             float scaleFactor = Screen.width / 1920f;
-            if ( scaleFactor < 1f ) scaleFactor = 1f;
+            if ( scaleFactor < 1f )
+            {
+                scaleFactor = 1f;
+            }
 
             windowStyle = new GUIStyle( GUI.skin.window );
             windowStyle.fontSize = Mathf.RoundToInt( 16 * scaleFactor );
             windowStyle.fontStyle = FontStyle.Bold;
 
             // Make window background opaque
-            var windowTex = DisplayUtility.CreateSolidTexture( new Color( 0.15f, 0.15f, 0.15f, 0.95f ) );
+            Texture2D windowTex = DisplayUtility.CreateSolidTexture( new Color( 0.15f, 0.15f, 0.15f, 0.95f ) );
             windowStyle.normal.background = windowTex;
             windowStyle.onNormal.background = windowTex;
 
@@ -128,7 +134,7 @@ namespace Utility_Mod
             actionItemStyle.margin = new RectOffset( 2, 2, 1, 1 );
 
             // Make action items more visible with darker background
-            var itemTex = DisplayUtility.CreateSolidTexture( new Color( 0.2f, 0.2f, 0.2f, 0.8f ) );
+            Texture2D itemTex = DisplayUtility.CreateSolidTexture( new Color( 0.2f, 0.2f, 0.2f, 0.8f ) );
             actionItemStyle.normal.background = itemTex;
 
             selectedItemStyle = new GUIStyle( actionItemStyle );
@@ -167,9 +173,12 @@ namespace Utility_Mod
             return $"{Main.GetCurrentCampaignDisplayName()} - Level {levelNum + 1}";
         }
 
-        void Update()
+        private void Update()
         {
-            if ( !isVisible ) return;
+            if ( !isVisible )
+            {
+                return;
+            }
 
             // Check if the level has changed
             string newLevelKey = Main.GetCurrentLevelKey();
@@ -179,9 +188,12 @@ namespace Utility_Mod
             }
         }
 
-        void OnGUI()
+        private void OnGUI()
         {
-            if ( !isVisible ) return;
+            if ( !isVisible )
+            {
+                return;
+            }
 
             InitStyles();
 
@@ -366,9 +378,13 @@ namespace Utility_Mod
             if ( e.control )
             {
                 if ( selectedIndices.Contains( index ) )
+                {
                     selectedIndices.Remove( index );
+                }
                 else
+                {
                     selectedIndices.Add( index );
+                }
             }
             else if ( e.shift && lastClickedIndex >= 0 )
             {
@@ -440,17 +456,23 @@ namespace Utility_Mod
 
         private void MoveSelectedActions( int direction )
         {
-            if ( currentRecord == null || selectedIndices.Count == 0 ) return;
+            if ( currentRecord == null || selectedIndices.Count == 0 )
+            {
+                return;
+            }
 
             List<int> sortedIndices = selectedIndices.OrderBy( i => i ).ToList();
-            if ( direction > 0 ) sortedIndices.Reverse();
+            if ( direction > 0 )
+            {
+                sortedIndices.Reverse();
+            }
 
             foreach ( int index in sortedIndices )
             {
                 int newIndex = index + direction;
                 if ( newIndex >= 0 && newIndex < currentRecord.Actions.Count )
                 {
-                    var temp = currentRecord.Actions[index];
+                    LevelEditAction temp = currentRecord.Actions[index];
                     currentRecord.Actions[index] = currentRecord.Actions[newIndex];
                     currentRecord.Actions[newIndex] = temp;
 
@@ -464,9 +486,12 @@ namespace Utility_Mod
 
         private void DeleteSelectedActions()
         {
-            if ( currentRecord == null || selectedIndices.Count == 0 ) return;
+            if ( currentRecord == null || selectedIndices.Count == 0 )
+            {
+                return;
+            }
 
-            var sortedIndices = selectedIndices.OrderByDescending( i => i ).ToList();
+            List<int> sortedIndices = selectedIndices.OrderByDescending( i => i ).ToList();
             foreach ( int index in sortedIndices )
             {
                 if ( index >= 0 && index < currentRecord.Actions.Count )
@@ -667,11 +692,7 @@ namespace Utility_Mod
         private void DrawNewSlotDialog()
         {
             // Use GUI.Window for proper rendering
-            Rect dialogRect = new Rect(
-                ( Screen.width - 400 ) / 2,
-                ( Screen.height - 200 ) / 2,
-                400, 200
-            );
+            Rect dialogRect = new Rect( ( Screen.width - 400 ) / 2, ( Screen.height - 200 ) / 2, 400, 200 );
 
             // Draw semi-transparent background first
             GUI.color = new Color( 0, 0, 0, 0.7f );
@@ -718,7 +739,7 @@ namespace Utility_Mod
         {
             if ( currentSlots != null && !string.IsNullOrEmpty( slotName ) )
             {
-                var loadedRecord = currentSlots.LoadSlot( slotName );
+                LevelEditRecord loadedRecord = currentSlots.LoadSlot( slotName );
                 if ( loadedRecord != null )
                 {
                     // Replace current level edits with loaded slot

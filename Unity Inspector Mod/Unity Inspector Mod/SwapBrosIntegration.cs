@@ -89,14 +89,14 @@ namespace Unity_Inspector_Mod
                     return;
                 }
 
-                var mainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.API" );
+                Type mainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.API" );
                 if ( mainType == null )
                 {
                     _lacksApi = true;
                     return;
                 }
 
-                var pub = BindingFlags.Public | BindingFlags.Static;
+                BindingFlags pub = BindingFlags.Public | BindingFlags.Static;
 
                 _getAvailableBrosMethod = mainType.GetMethod( "GetAvailableBros", pub );
                 _getAllNormalBrosMethod = mainType.GetMethod( "GetAllNormalBros", pub );
@@ -109,11 +109,10 @@ namespace Unity_Inspector_Mod
                 _setSelectedBroByNameMethod = mainType.GetMethod( "SetSelectedBroByName", pub );
                 _heroTypeToStringMethod = mainType.GetMethod( "HeroTypeToString", pub, null, new[] { typeof( HeroType ) }, null );
 
-                _isAvailable = _getAvailableBrosMethod != null &&
-                               _swapToSpecificBroMethod != null;
+                _isAvailable = _getAvailableBrosMethod != null && _swapToSpecificBroMethod != null;
                 _lacksApi = !_isAvailable;
 
-                var modMainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.Main" );
+                Type modMainType = _modEntry.Assembly.GetType( "Swap_Bros_Mod.Main" );
                 if ( modMainType != null )
                 {
                     _settingsField = modMainType.GetField( "settings", pub );
@@ -124,7 +123,7 @@ namespace Unity_Inspector_Mod
 
                     if ( _settingsField != null )
                     {
-                        var inst = BindingFlags.Public | BindingFlags.Instance;
+                        BindingFlags inst = BindingFlags.Public | BindingFlags.Instance;
                         _ignoreCurrentUnlockedField = _settingsField.FieldType.GetField( "ignoreCurrentUnlocked", inst );
                         _alwaysChosenField = _settingsField.FieldType.GetField( "alwaysChosen", inst );
                         _selGridIntField = _settingsField.FieldType.GetField( "selGridInt", inst );
@@ -329,7 +328,7 @@ namespace Unity_Inspector_Mod
 
         public static List<string> AllKnownBros()
         {
-            var names = new List<string>();
+            List<string> names = new List<string>();
             names.AddRange( GetAllNormalBros() );
             names.AddRange( GetAllExpendabros() );
             names.AddRange( GetAllUnfinishedBros() );
@@ -474,7 +473,8 @@ namespace Unity_Inspector_Mod
             {
                 if ( _gameModeBeforeBrodownField == null )
                 {
-                    _gameModeBeforeBrodownField = typeof( GameModeController ).GetField( "gameModeBeforeBrodown", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static );
+                    _gameModeBeforeBrodownField =
+                        typeof( GameModeController ).GetField( "gameModeBeforeBrodown", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static );
                 }
                 object before = _gameModeBeforeBrodownField == null ? null : _gameModeBeforeBrodownField.GetValue( null );
                 return before is GameMode && ( (GameMode)before == GameMode.DeathMatch || (GameMode)before == GameMode.Race );
@@ -486,7 +486,7 @@ namespace Unity_Inspector_Mod
         {
             try
             {
-                foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
+                foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
                 {
                     if ( assembly is System.Reflection.Emit.AssemblyBuilder || assembly.GetName().Name != "BroMakerLib" )
                     {
@@ -499,7 +499,7 @@ namespace Unity_Inspector_Mod
                         return null;
                     }
 
-                    var flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+                    BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
                     FieldInfo field = type.GetField( member, flags );
                     if ( field != null )
                     {
@@ -674,8 +674,7 @@ namespace Unity_Inspector_Mod
 
         private static string BroOrigin( string broName, IEnumerable<string> customBros )
         {
-            Func<IEnumerable<string>, bool> holds = names =>
-                names != null && names.Any( name => string.Equals( name, broName, StringComparison.OrdinalIgnoreCase ) );
+            Func<IEnumerable<string>, bool> holds = names => names != null && names.Any( name => string.Equals( name, broName, StringComparison.OrdinalIgnoreCase ) );
 
             if ( holds( GetAllNormalBros() ) || holds( GetAllExpendabros() ) || holds( GetAllUnfinishedBros() ) )
             {
@@ -730,7 +729,7 @@ namespace Unity_Inspector_Mod
             try
             {
                 Type spawnManager = null;
-                foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
+                foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
                 {
                     if ( !( assembly is System.Reflection.Emit.AssemblyBuilder ) && assembly.GetName().Name == "BroMakerLib" )
                     {
@@ -745,7 +744,7 @@ namespace Unity_Inspector_Mod
                     return null;
                 }
 
-                var pub = BindingFlags.Public | BindingFlags.Static;
+                BindingFlags pub = BindingFlags.Public | BindingFlags.Static;
                 MethodInfo allBrosMethod = spawnManager.GetMethod( "GetAllBros", pub, null, Type.EmptyTypes, null );
                 MethodInfo unlockedMethod = spawnManager.GetMethod( "GetAllUnlockedBrosNames", pub, null, Type.EmptyTypes, null );
                 if ( allBrosMethod == null || unlockedMethod == null )
@@ -754,15 +753,15 @@ namespace Unity_Inspector_Mod
                     return null;
                 }
 
-                var allBros = allBrosMethod.Invoke( null, null ) as IEnumerable;
-                var unlocked = unlockedMethod.Invoke( null, null ) as ICollection;
+                IEnumerable allBros = allBrosMethod.Invoke( null, null ) as IEnumerable;
+                ICollection unlocked = unlockedMethod.Invoke( null, null ) as ICollection;
                 if ( allBros == null || unlocked == null )
                 {
                     failure = "BroMakerLib's bro lists are not loaded - the custom bro list was left unchanged";
                     return null;
                 }
 
-                var names = new List<string>();
+                List<string> names = new List<string>();
                 foreach ( object hero in allBros )
                 {
                     PropertyInfo nameProperty = hero == null ? null : hero.GetType().GetProperty( "name", BindingFlags.Public | BindingFlags.Instance );

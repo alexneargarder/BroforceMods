@@ -5,7 +5,7 @@ namespace Utility_Mod
 {
     public class MousePositionDisplay : InfoDisplay
     {
-        void Awake()
+        private void Awake()
         {
             displayMode = DisplayMode.FollowCursor;
             screenOffset = new Vector2( 20, 20 );
@@ -16,7 +16,9 @@ namespace Utility_Mod
         protected override string GetDisplayText()
         {
             if ( Camera.main == null )
+            {
                 return "";
+            }
 
             Vector3 worldPos = Camera.main.ScreenToWorldPoint( Input.mousePosition );
 

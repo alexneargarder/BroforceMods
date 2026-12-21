@@ -3,13 +3,10 @@ using System.Collections.Generic;
 
 namespace Utility_Mod
 {
-    /// <summary>
-    /// Represents a single item in the context menu
-    /// </summary>
+    /// <summary>Represents a single item in the context menu</summary>
     public class MenuItem
     {
         #region Properties
-
         public string Text { get; private set; }
         public Action OnClick { get; private set; }
         public List<MenuItem> SubItems { get; private set; }
@@ -17,12 +14,12 @@ namespace Utility_Mod
         public bool HasSubMenu => SubItems != null && SubItems.Count > 0;
         public bool ShowCheckbox { get; set; }
         public bool IsChecked { get; set; }
-        public string ActionId { get; set; }  // Unique identifier for this action
-        public MenuAction MenuAction { get; set; }  // Associated MenuAction object
-        public bool IsToggleAction { get; set; }  // True for toggle actions (can't be quick actions)
-        public Action<bool> OnToggle { get; set; }  // Called when toggle state changes
-        public bool IsHeader { get; set; }  // True for header items (no hover effect)
-        public bool Enabled { get; set; } = true;  // Whether the menu item is enabled (clickable)
+        public string ActionId { get; set; } // Unique identifier for this action
+        public MenuAction MenuAction { get; set; } // Associated MenuAction object
+        public bool IsToggleAction { get; set; } // True for toggle actions (can't be quick actions)
+        public Action<bool> OnToggle { get; set; } // Called when toggle state changes
+        public bool IsHeader { get; set; } // True for header items (no hover effect)
+        public bool Enabled { get; set; } = true; // Whether the menu item is enabled (clickable)
 
         // Multi-button support
         public class ButtonInfo
@@ -31,15 +28,12 @@ namespace Utility_Mod
             public string Tooltip { get; set; }
             public Action OnClick { get; set; }
         }
-        public List<ButtonInfo> MultiButtons { get; set; }
 
+        public List<ButtonInfo> MultiButtons { get; set; }
         #endregion
 
         #region Constructors
-
-        /// <summary>
-        /// Creates a standard menu item with an action
-        /// </summary>
+        /// <summary>Creates a standard menu item with an action</summary>
         public MenuItem( string text, Action action )
         {
             Text = text;
@@ -47,9 +41,7 @@ namespace Utility_Mod
             IsSeparator = false;
         }
 
-        /// <summary>
-        /// Creates a menu item with submenu items
-        /// </summary>
+        /// <summary>Creates a menu item with submenu items</summary>
         public MenuItem( string text, List<MenuItem> subItems )
         {
             Text = text;
@@ -57,9 +49,7 @@ namespace Utility_Mod
             IsSeparator = false;
         }
 
-        /// <summary>
-        /// Creates a menu item with submenu that will be populated later
-        /// </summary>
+        /// <summary>Creates a menu item with submenu that will be populated later</summary>
         public MenuItem( string text )
         {
             Text = text;
@@ -67,60 +57,49 @@ namespace Utility_Mod
             IsSeparator = false;
         }
 
-        /// <summary>
-        /// Private constructor for separators
-        /// </summary>
+        /// <summary>Private constructor for separators</summary>
         private MenuItem()
         {
             IsSeparator = true;
         }
-
         #endregion
 
         #region Factory Methods
-
-        /// <summary>
-        /// Creates a separator menu item
-        /// </summary>
+        /// <summary>Creates a separator menu item</summary>
         public static MenuItem CreateSeparator()
         {
             return new MenuItem();
         }
 
-        /// <summary>
-        /// Creates a header menu item (no action, no hover effect)
-        /// </summary>
+        /// <summary>Creates a header menu item (no action, no hover effect)</summary>
         public static MenuItem CreateHeader( string text )
         {
             return new MenuItem( text, (Action)null ) { IsHeader = true };
         }
-
         #endregion
 
         #region Submenu Management
-
-        /// <summary>
-        /// Adds a submenu item
-        /// </summary>
+        /// <summary>Adds a submenu item</summary>
         public void AddSubItem( MenuItem item )
         {
             if ( SubItems == null )
+            {
                 SubItems = new List<MenuItem>();
+            }
 
             SubItems.Add( item );
         }
 
-        /// <summary>
-        /// Adds a separator to submenu
-        /// </summary>
+        /// <summary>Adds a separator to submenu</summary>
         public void AddSeparator()
         {
             if ( SubItems == null )
+            {
                 SubItems = new List<MenuItem>();
+            }
 
             SubItems.Add( CreateSeparator() );
         }
-
         #endregion
     }
 }

@@ -6,7 +6,6 @@ namespace Utility_Mod
     public class Dropdown
     {
         #region Fields and Properties
-
         private Vector2 scrollViewVector;
         public Rect dropDownRect;
         public string[] list;
@@ -14,25 +13,21 @@ namespace Utility_Mod
 
         public int indexNumber;
         public bool show;
-
         #endregion
 
         #region Constructor
-
         public Dropdown( float x, float y, float width, float height, string[] options, int setIndexNumber, bool setShow = false )
         {
             dropDownRect = new Rect( x, y, width, height );
             list = options;
-            this.indexNumber = setIndexNumber;
+            indexNumber = setIndexNumber;
 
             scrollViewVector = Vector2.zero;
             show = setShow;
         }
-
         #endregion
 
         #region GUI Rendering
-
         public bool OnGUI( UnityModManager.ModEntry modEntry )
         {
             bool picked = false;
@@ -48,27 +43,28 @@ namespace Utility_Mod
                 }
             }
             Rect lastRect = GUILayoutUtility.GetLastRect();
-            dropDownRect.x = lastRect.x;  // + lastRect.width + offsetX;
+            dropDownRect.x = lastRect.x; // + lastRect.width + offsetX;
             dropDownRect.y = lastRect.y;
 
 
             if ( show )
             {
-                scrollViewVector = GUI.BeginScrollView( new Rect( ( dropDownRect.x ), ( dropDownRect.y + 25 ), dropDownRect.width, dropDownRect.height ), scrollViewVector, new Rect( 0, 0, dropDownRect.width, Mathf.Max( dropDownRect.height, ( list.Length * 25 ) ) ) );
+                scrollViewVector = GUI.BeginScrollView( new Rect( dropDownRect.x, dropDownRect.y + 25, dropDownRect.width, dropDownRect.height ), scrollViewVector,
+                    new Rect( 0, 0, dropDownRect.width, Mathf.Max( dropDownRect.height, list.Length * 25 ) ) );
 
-                GUI.Box( new Rect( 0, 0, dropDownRect.width, Mathf.Max( dropDownRect.height, ( list.Length * 25 ) ) ), "" );
+                GUI.Box( new Rect( 0, 0, dropDownRect.width, Mathf.Max( dropDownRect.height, list.Length * 25 ) ), "" );
 
                 for ( int index = 0; index < list.Length; index++ )
                 {
 
-                    if ( GUI.Button( new Rect( 0, ( index * 25 ), dropDownRect.width, 25 ), "" ) )
+                    if ( GUI.Button( new Rect( 0, index * 25, dropDownRect.width, 25 ), "" ) )
                     {
                         show = false;
                         indexNumber = index;
                         picked = true;
                     }
 
-                    GUI.Label( new Rect( 5, ( index * 25 ), dropDownRect.width, 25 ), list[index] );
+                    GUI.Label( new Rect( 5, index * 25, dropDownRect.width, 25 ), list[index] );
 
                 }
 
@@ -76,12 +72,11 @@ namespace Utility_Mod
             }
             else
             {
-                GUI.Label( new Rect( ( dropDownRect.x + 5 ), dropDownRect.y, 300, 25 ), new GUIContent( list[indexNumber], this.ToolTip ) );
+                GUI.Label( new Rect( dropDownRect.x + 5, dropDownRect.y, 300, 25 ), new GUIContent( list[indexNumber], ToolTip ) );
             }
 
             return picked;
         }
-
         #endregion
     }
 }

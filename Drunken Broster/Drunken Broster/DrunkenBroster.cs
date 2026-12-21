@@ -4,7 +4,6 @@ using System.Reflection;
 using BroMakerLib;
 using BroMakerLib.CustomObjects.Bros;
 using BroMakerLib.CustomObjects.Projectiles;
-using BroMakerLib.Loggers;
 using Drunken_Broster.MeleeItems;
 using Drunken_Broster.Triggers;
 using HarmonyLib;
@@ -78,8 +77,9 @@ namespace Drunken_Broster
             SoccerBall = 7,
             AlienEgg = 8,
             Skull = 9,
-            None = 10,
+            None = 10
         }
+
         protected MeleeItem lastThrownItem = MeleeItem.None;
         protected MeleeItem chosenItem = MeleeItem.None;
         protected MeleeItem heldItem = MeleeItem.None;
@@ -109,6 +109,7 @@ namespace Drunken_Broster
         public FlickerFader fire1, fire2, fire3;
         public AudioClip[] barrelExplodeSounds;
         public AudioClip[] soccerKickSounds;
+
         [SaveableSetting]
         public static List<MeleeItem> EnabledMeleeItems = new List<MeleeItem>
         {
@@ -121,10 +122,10 @@ namespace Drunken_Broster
             MeleeItem.ExplosiveBarrel,
             MeleeItem.SoccerBall,
             MeleeItem.AlienEgg,
-            MeleeItem.Skull,
+            MeleeItem.Skull
         };
-        [SaveableSetting]
-        public static bool CompletelyRandomMeleeItems;
+
+        [SaveableSetting] public static bool CompletelyRandomMeleeItems;
 
         // Special
         public AudioClip slurp;
@@ -134,20 +135,16 @@ namespace Drunken_Broster
         public float drunkCounter;
         protected int usingSpecialFrame; // Used to avoid problems with jumping / wall climbing resetting special animation
         protected float originalSpeed;
-        [SaveableSetting]
-        public static bool enableCameraTilt = true;
-        [SaveableSetting]
-        public static bool lowIntensityMode;
+        [SaveableSetting] public static bool enableCameraTilt = true;
+        [SaveableSetting] public static bool lowIntensityMode;
         public bool IsDoingMelee => doingMelee;
         protected bool usedSpecial;
         protected bool playedSpecialSound;
         protected bool bufferedSpecial;
 
         // Roll
-        [SaveableSetting]
-        public static bool doubleTapDashToRoll = true;
-        [SaveableSetting]
-        public static bool pressKeybindToRoll;
+        [SaveableSetting] public static bool doubleTapDashToRoll = true;
+        [SaveableSetting] public static bool pressKeybindToRoll;
         public static KeyBindingForPlayers rollKey = AllModKeyBindings.LoadKeyBinding( "Drunken Broster", "Roll Key" );
         protected float slideExtraSpeed;
         protected bool isSlideRoll;
@@ -232,7 +229,10 @@ namespace Drunken_Broster
         protected override void Update()
         {
             base.Update();
-            if ( acceptedDeath ) return;
+            if ( acceptedDeath )
+            {
+                return;
+            }
 
             // Count down to becoming sober
             if ( drunk )
@@ -302,7 +302,7 @@ namespace Drunken_Broster
 
             GUILayout.Space( 25 );
             // Only display tooltip if it's currently unset (otherwise we'll display BroMaker's tooltips
-            if ( rollKey.OnGUI( out _, ( GUI.tooltip == string.Empty ) ) )
+            if ( rollKey.OnGUI( out _, GUI.tooltip == string.Empty ) )
             {
                 pressKeybindToRoll = true;
             }
@@ -322,7 +322,10 @@ namespace Drunken_Broster
             GUILayout.Label( "Enabled Items:" );
             foreach ( MeleeItem item in Enum.GetValues( typeof( MeleeItem ) ) )
             {
-                if ( item == MeleeItem.None ) continue;
+                if ( item == MeleeItem.None )
+                {
+                    continue;
+                }
                 bool previousEnabledState = EnabledMeleeItems.Contains( item );
                 bool newEnabledState = GUILayout.Toggle( previousEnabledState, item.ToString() );
                 if ( previousEnabledState != newEnabledState )
@@ -340,14 +343,18 @@ namespace Drunken_Broster
             }
 
             GUILayout.Space( 15 );
-            
-            CompletelyRandomMeleeItems = GUILayout.Toggle( CompletelyRandomMeleeItems, "Allow all enabled melee items to be pulled on any level, and use equal weights" );
-            
-            GUILayout.Space(15 );
 
-            if (GUILayout.Button("Reset to default items"))
+            CompletelyRandomMeleeItems = GUILayout.Toggle( CompletelyRandomMeleeItems, "Allow all enabled melee items to be pulled on any level, and use equal weights" );
+
+            GUILayout.Space( 15 );
+
+            if ( GUILayout.Button( "Reset to default items" ) )
             {
-                EnabledMeleeItems = new List<MeleeItem> { MeleeItem.Tire, MeleeItem.AcidEgg, MeleeItem.Beehive, MeleeItem.Bottle, MeleeItem.Crate, MeleeItem.Coconut, MeleeItem.ExplosiveBarrel, MeleeItem.SoccerBall, MeleeItem.AlienEgg, MeleeItem.Skull };
+                EnabledMeleeItems = new List<MeleeItem>
+                {
+                    MeleeItem.Tire, MeleeItem.AcidEgg, MeleeItem.Beehive, MeleeItem.Bottle, MeleeItem.Crate, MeleeItem.Coconut, MeleeItem.ExplosiveBarrel, MeleeItem.SoccerBall,
+                    MeleeItem.AlienEgg, MeleeItem.Skull
+                };
                 CompletelyRandomMeleeItems = false;
             }
         }
@@ -361,14 +368,27 @@ namespace Drunken_Broster
         public override void PreloadAssets()
         {
             PreloadSprites( DirectoryPath, new List<string> { "drunkSprite.png", "gunSpriteMelee.png", "meleeSpriteGrabThrowing.png" } );
-            PreloadSprites( ProjectilePath, new List<string> { "AcidEggProjectile.png", "AlienEggProjectile.png", "BeehiveProjectile.png", "BottleProjectile.png", "CoconutProjectile.png", "CrateProjectile.png", "ExplosiveBarrelProjectile.png", "ExplosiveBarrelProjectileWarning.png", "SoccerBallProjectile.png", "TireProjectile.png" } );
-            PreloadSounds( SoundPath, new List<string> { "barrelBounce0.wav", "beeHiveSmash0.wav", "beeHiveSmash1.wav", "beeHiveSmash2.wav", "coconutDeath1.wav", "coconutDeath2.wav", "coconutHit1.wav", "coconutHit2.wav", "coconutHit3.wav", "coconutHit4.wav", "coconutHit5.wav", "egg_burst0.wav", "egg_burst1.wav", "egg_burst2.wav", "egg_pulse0.wav", "egg_pulse1.wav", "kungFu0.wav", "kungFu1.wav", "kungFu10.wav", "kungFu11.wav", "kungFu12.wav", "kungFu2.wav", "kungFu3.wav", "kungFu4.wav", "kungFu5.wav", "kungFu6.wav", "kungFu7.wav", "kungFu8.wav", "kungFu9.wav", "meleeHitBlunt0.wav", "meleeHitBlunt1.wav", "slide_0.wav", "slide_1.wav", "slurp.wav", "soccerBounce1.wav", "soccerBounce2.wav", "soccerBounce3.wav", "tireDeath.wav" } );
+            PreloadSprites( ProjectilePath, new List<string>
+            {
+                "AcidEggProjectile.png", "AlienEggProjectile.png", "BeehiveProjectile.png", "BottleProjectile.png", "CoconutProjectile.png", "CrateProjectile.png",
+                "ExplosiveBarrelProjectile.png", "ExplosiveBarrelProjectileWarning.png", "SoccerBallProjectile.png", "TireProjectile.png"
+            } );
+            PreloadSounds( SoundPath, new List<string>
+            {
+                "barrelBounce0.wav", "beeHiveSmash0.wav", "beeHiveSmash1.wav", "beeHiveSmash2.wav", "coconutDeath1.wav", "coconutDeath2.wav", "coconutHit1.wav",
+                "coconutHit2.wav", "coconutHit3.wav", "coconutHit4.wav", "coconutHit5.wav", "egg_burst0.wav", "egg_burst1.wav", "egg_burst2.wav", "egg_pulse0.wav",
+                "egg_pulse1.wav", "kungFu0.wav", "kungFu1.wav", "kungFu10.wav", "kungFu11.wav", "kungFu12.wav", "kungFu2.wav", "kungFu3.wav", "kungFu4.wav", "kungFu5.wav",
+                "kungFu6.wav", "kungFu7.wav", "kungFu8.wav", "kungFu9.wav", "meleeHitBlunt0.wav", "meleeHitBlunt1.wav", "slide_0.wav", "slide_1.wav", "slurp.wav",
+                "soccerBounce1.wav", "soccerBounce2.wav", "soccerBounce3.wav", "tireDeath.wav"
+            } );
         }
 
         public override void RegisterCustomTriggers()
         {
-            CustomTriggerManager.RegisterCustomTrigger( typeof( DrunkenBrosterMeleePoolAction ), typeof( DrunkenBrosterMeleePoolActionInfo ), "Drunken Broster - Set Melee Item Pool", "Custom Bros" );
-            CustomTriggerManager.RegisterCustomTrigger( typeof( DrunkenBrosterBecomeDrunkAction ), typeof( DrunkenBrosterBecomeDrunkActionInfo ), "Drunken Broster - Become Drunk", "Custom Bros" );
+            CustomTriggerManager.RegisterCustomTrigger( typeof( DrunkenBrosterMeleePoolAction ), typeof( DrunkenBrosterMeleePoolActionInfo ),
+                "Drunken Broster - Set Melee Item Pool", "Custom Bros" );
+            CustomTriggerManager.RegisterCustomTrigger( typeof( DrunkenBrosterBecomeDrunkAction ), typeof( DrunkenBrosterBecomeDrunkActionInfo ), "Drunken Broster - Become Drunk",
+                "Custom Bros" );
         }
 
         public override void BeforePrefabSetup()
@@ -420,7 +440,7 @@ namespace Drunken_Broster
         {
             if ( holdingItem )
             {
-                spriteRow += ( (int)heldItem ) * 2;
+                spriteRow += (int)heldItem * 2;
 
                 if ( heldItem == MeleeItem.ExplosiveBarrel && warningOn )
                 {
@@ -689,7 +709,8 @@ namespace Drunken_Broster
             if ( stationaryAttackCounter % 2 == 0 )
             {
                 DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 7f, 10f * transform.localScale.x, 950f, 6f, playerNum, out _, this );
-                if ( HitUnitsStationaryAttack( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 13f, 13f, X + transform.localScale.x * 7f, Y + 7f, 10f * transform.localScale.x, 950f, true, true, false, alreadyHit ) )
+                if ( HitUnitsStationaryAttack( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 13f, 13f, X + transform.localScale.x * 7f, Y + 7f,
+                        10f * transform.localScale.x, 950f, true, true, false, alreadyHit ) )
                 {
                     if ( !hasHitWithFists )
                     {
@@ -706,7 +727,7 @@ namespace Drunken_Broster
                     postAttackHitPauseTime = 0.2f;
                     xI = 0f;
                     yI = 0f;
-                    foreach (Unit t1 in alreadyHit)
+                    foreach ( Unit t1 in alreadyHit )
                     {
                         t1.FrontSomersault();
                     }
@@ -735,7 +756,8 @@ namespace Drunken_Broster
             else
             {
                 DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 7f, 700f * transform.localScale.x, 250f, 6f, playerNum, out _, this );
-                if ( HitUnitsStationaryAttack( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 13f, 8f, X + transform.localScale.x * 7f, Y + 5f, 700f * transform.localScale.x, 250f, true, true, false, alreadyHit ) )
+                if ( HitUnitsStationaryAttack( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 13f, 8f, X + transform.localScale.x * 7f, Y + 5f,
+                        700f * transform.localScale.x, 250f, true, true, false, alreadyHit ) )
                 {
                     if ( !hasHitWithFists )
                     {
@@ -752,7 +774,7 @@ namespace Drunken_Broster
                     postAttackHitPauseTime = 0.2f;
                     xI = 0f;
                     yI = 0f;
-                    foreach (Unit t1 in alreadyHit)
+                    foreach ( Unit t1 in alreadyHit )
                     {
                         t1.FrontSomersault();
                     }
@@ -796,7 +818,8 @@ namespace Drunken_Broster
             if ( !drunk )
             {
                 DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 7f, transform.localScale.x * 250f + xI, 200f, 6f, playerNum, out _, this );
-                if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 7f, 13f, X + transform.localScale.x * ( 3f + ( attackSpriteRow == 0 ? 1f : 0f ) ), Y + 7f, transform.localScale.x * 520f, 225f, true, true, true, alreadyHit, false ) )
+                if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 7f, 13f, X + transform.localScale.x * ( 3f + ( attackSpriteRow == 0 ? 1f : 0f ) ), Y + 7f,
+                        transform.localScale.x * 520f, 225f, true, true, true, alreadyHit, false ) )
                 {
                     if ( !hasHitWithFists )
                     {
@@ -813,7 +836,7 @@ namespace Drunken_Broster
                     postAttackHitPauseTime = 0.2f;
                     xI = 0f;
                     yI = 0f;
-                    foreach (Unit t1 in alreadyHit)
+                    foreach ( Unit t1 in alreadyHit )
                     {
                         t1.BackSomersault( false );
                     }
@@ -845,7 +868,8 @@ namespace Drunken_Broster
                 if ( attackSpriteRow == 0 )
                 {
                     DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 7f, transform.localScale.x * 220f, 450f, 6f, playerNum, out _, this );
-                    if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 4f, 10f, X + transform.localScale.x * 7f, Y + 7f, transform.localScale.x * 220f, 450f, true, true, false, alreadyHit, true ) )
+                    if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 4f, 10f, X + transform.localScale.x * 7f, Y + 7f, transform.localScale.x * 220f, 450f,
+                            true, true, false, alreadyHit, true ) )
                     {
                         if ( !hasHitWithFists )
                         {
@@ -857,7 +881,7 @@ namespace Drunken_Broster
                         hasAttackedUpwards = false;
                         hasAttackedForwards = false;
                         hasHitThisAttack = true;
-                        foreach (Unit t1 in alreadyHit)
+                        foreach ( Unit t1 in alreadyHit )
                         {
                             t1.BackSomersault( false );
                         }
@@ -880,7 +904,8 @@ namespace Drunken_Broster
                 else
                 {
                     DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 7f, transform.localScale.x * 520f, 200f, 6f, playerNum, out _, this );
-                    if ( HitUnits( this, playerNum, enemyFistDamage + 8, 3, DamageType.Blade, 5f, 8f, X + transform.localScale.x * 7f, Y + 7f, transform.localScale.x * 700f, 250f, true, true, false, alreadyHit, false ) )
+                    if ( HitUnits( this, playerNum, enemyFistDamage + 8, 3, DamageType.Blade, 5f, 8f, X + transform.localScale.x * 7f, Y + 7f, transform.localScale.x * 700f, 250f,
+                            true, true, false, alreadyHit, false ) )
                     {
                         if ( !hasHitWithFists )
                         {
@@ -897,7 +922,7 @@ namespace Drunken_Broster
                         postAttackHitPauseTime = 0.25f;
                         xI = 0f;
                         yI = 0f;
-                        foreach (Unit t1 in alreadyHit)
+                        foreach ( Unit t1 in alreadyHit )
                         {
                             t1.BackSomersault( false );
                         }
@@ -943,7 +968,8 @@ namespace Drunken_Broster
             }
             DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 6f ), Y + 12f, transform.localScale.x * 80f, 1100f, 7f, playerNum, out _, this );
             lastAttackingTime = Time.time;
-            if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 13f, 13f, X + transform.localScale.x * 6f, Y + 12f, transform.localScale.x * 80f, 1100f, true, true, true, alreadyHit, true ) )
+            if ( HitUnits( this, playerNum, enemyFistDamage, 1, DamageType.Blade, 13f, 13f, X + transform.localScale.x * 6f, Y + 12f, transform.localScale.x * 80f, 1100f, true,
+                    true, true, alreadyHit, true ) )
             {
                 if ( !hasHitWithFists )
                 {
@@ -999,7 +1025,8 @@ namespace Drunken_Broster
             {
                 DamageDoodads( 3, DamageType.Knifed, X + (float)( Direction * 4 ), Y + 2f, transform.localScale.x * 120f, 100f, 6f, playerNum, out _, this );
                 lastAttackingTime = Time.time;
-                if ( HitUnits( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 9f, 4f, X + transform.localScale.x * 7f, Y + 3f, transform.localScale.x * 120f, 100f, true, true, true, alreadyHit, true ) )
+                if ( HitUnits( this, playerNum, enemyFistDamage + 2, 1, DamageType.Blade, 9f, 4f, X + transform.localScale.x * 7f, Y + 3f, transform.localScale.x * 120f, 100f,
+                        true, true, true, alreadyHit, true ) )
                 {
                     if ( !hasHitWithFists )
                     {
@@ -1096,7 +1123,7 @@ namespace Drunken_Broster
                 TimeBump( 0.3f );
             }
             MapController.DamageGround( this, 35, DamageType.Crush, 50f, X, Y + 8f );
-            xI = ( xIBlast = 0f );
+            xI = xIBlast = 0f;
         }
 
         protected void FireWeaponGround( float x, float y, Vector3 raycastDirection, float distance )
@@ -1162,7 +1189,8 @@ namespace Drunken_Broster
                 return;
             }
             hasMadeEffects = true;
-            EffectsController.CreateShrapnel( shrapnelSpark, raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, 4f, 30f, 3f, raycastHit.normal.x * 60f, raycastHit.normal.y * 30f );
+            EffectsController.CreateShrapnel( shrapnelSpark, raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f, 4f, 30f, 3f,
+                raycastHit.normal.x * 60f, raycastHit.normal.y * 30f );
             EffectsController.CreateEffect( hitPuff, raycastHit.point.x + raycastHit.normal.x * 3f, raycastHit.point.y + raycastHit.normal.y * 3f );
         }
 
@@ -1171,7 +1199,8 @@ namespace Drunken_Broster
             gunSprite.transform.localPosition = new Vector3( xOffset, yOffset - 1f, -1f );
         }
 
-        public bool HitUnitsStationaryAttack( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool penetrates, bool knock, bool canGib, List<Unit> alreadyHitUnits )
+        public bool HitUnitsStationaryAttack( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x,
+            float y, float xI, float yI, bool penetrates, bool knock, bool canGib, List<Unit> alreadyHitUnits )
         {
             if ( Map.units == null )
             {
@@ -1217,7 +1246,8 @@ namespace Drunken_Broster
                             }
                             else if ( unit.health <= 0 )
                             {
-                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI, (int)Mathf.Sign( xI ), knock, x, y );
+                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI,
+                                    (int)Mathf.Sign( xI ), knock, x, y );
                             }
                             else
                             {
@@ -1241,7 +1271,8 @@ namespace Drunken_Broster
             return result;
         }
 
-        public bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool penetrates, bool knock, bool canGib, List<Unit> alreadyHitUnits, bool hitDead )
+        public bool HitUnits( MonoBehaviour damageSender, int playerNum, int damage, int corpseDamage, DamageType damageType, float xRange, float yRange, float x, float y,
+            float xI, float yI, bool penetrates, bool knock, bool canGib, List<Unit> alreadyHitUnits, bool hitDead )
         {
             if ( Map.units == null )
             {
@@ -1254,7 +1285,8 @@ namespace Drunken_Broster
             {
                 Unit unit = Map.units[i];
                 // Don't hit dead units unless allowed or if they're in midair
-                if ( unit != null && GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) && !unit.invulnerable && unit.health <= num && ( hitDead || unit.health > 0 || !unit.IsOnGround() ) )
+                if ( unit != null && GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) && !unit.invulnerable && unit.health <= num &&
+                     ( hitDead || unit.health > 0 || !unit.IsOnGround() ) )
                 {
                     float f = unit.X - x;
                     if ( Mathf.Abs( f ) - xRange < unit.width )
@@ -1283,7 +1315,8 @@ namespace Drunken_Broster
                             }
                             else if ( unit.health <= 0 )
                             {
-                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI, (int)Mathf.Sign( xI ), knock, x, y );
+                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( corpseDamage, playerNum ), damageType, xI, 1.25f * yI,
+                                    (int)Mathf.Sign( xI ), knock, x, y );
                             }
                             else
                             {
@@ -1308,7 +1341,8 @@ namespace Drunken_Broster
         }
 
         // Changed to store hit doodad
-        public bool DamageDoodads( int damage, DamageType damageType, float x, float y, float xI, float yI, float range, int playerNum, out bool hitImpenetrableDoodad, MonoBehaviour sender )
+        public bool DamageDoodads( int damage, DamageType damageType, float x, float y, float xI, float yI, float range, int playerNum, out bool hitImpenetrableDoodad,
+            MonoBehaviour sender )
         {
             hitImpenetrableDoodad = false;
             hitSpecialDoodad = false;
@@ -1437,7 +1471,7 @@ namespace Drunken_Broster
         protected void StopAttack( bool allowBuffering = true )
         {
             hasHitThisAttack = false;
-            attackStationary = ( attackUpwards = ( attackDownwards = ( attackForwards = false ) ) );
+            attackStationary = attackUpwards = attackDownwards = attackForwards = false;
             playedWallHit = false;
             hasMadeEffects = false;
             attackFrames = 0;
@@ -2080,13 +2114,15 @@ namespace Drunken_Broster
 
         protected bool IsAttacking()
         {
-            return ( fire && gunFrame > 1 ) || Time.time - lastAttackingTime < 0.0445f || ( ( attackDownwards || attackForwards || attackUpwards ) && attackFrames > 1 && attackFrames < attackForwardsStrikeFrame + 2 );
+            return ( fire && gunFrame > 1 ) || Time.time - lastAttackingTime < 0.0445f ||
+                   ( ( attackDownwards || attackForwards || attackUpwards ) && attackFrames > 1 && attackFrames < attackForwardsStrikeFrame + 2 );
         }
 
         // Prevent damage from melee attacks when attacking
         public override void Damage( int damage, DamageType damageType, float xI, float yI, int direction, MonoBehaviour damageSender, float hitX, float hitY )
         {
-            if ( ( damageType != DamageType.Drill && damageType != DamageType.Melee && damageType != DamageType.Knifed && damageType != DamageType.Explosion && damageType != DamageType.Fire ) || !IsAttacking() || ( Mathf.Sign( transform.localScale.x ) == Mathf.Sign( xI ) && damageType != DamageType.Drill ) )
+            if ( ( damageType != DamageType.Drill && damageType != DamageType.Melee && damageType != DamageType.Knifed && damageType != DamageType.Explosion &&
+                   damageType != DamageType.Fire ) || !IsAttacking() || ( Mathf.Sign( transform.localScale.x ) == Mathf.Sign( xI ) && damageType != DamageType.Drill ) )
             {
                 base.Damage( damage, damageType, xI, yI, direction, damageSender, hitX, hitY );
             }
@@ -2185,7 +2221,10 @@ namespace Drunken_Broster
         protected override void StartMelee()
         {
             currentMeleeType = meleeType;
-            if ( ( Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) || Physics.Raycast( new Vector3( X + 4f, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) || Physics.Raycast( new Vector3( X - 4f, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) ) && raycastHit.collider.GetComponentInParent<Animal>() != null )
+            if ( ( Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) ||
+                   Physics.Raycast( new Vector3( X + 4f, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) ||
+                   Physics.Raycast( new Vector3( X - 4f, Y + 5f, 0f ), Vector3.down, out raycastHit, 16f, platformLayer ) ) &&
+                 raycastHit.collider.GetComponentInParent<Animal>() != null )
             {
                 currentMeleeType = MeleeType.Knife;
             }
@@ -2299,7 +2338,7 @@ namespace Drunken_Broster
                 rareItemBoost += 5;
             }
 
-            var itemPool = new List<KeyValuePair<MeleeItem, int>>
+            List<KeyValuePair<MeleeItem, int>> itemPool = new List<KeyValuePair<MeleeItem, int>>
             {
                 // General pool (all themes)
                 new KeyValuePair<MeleeItem, int>( MeleeItem.Crate, 110 ),
@@ -2356,7 +2395,7 @@ namespace Drunken_Broster
 
             // Weighted random selection - higher weight = more common
             int totalWeight = 0;
-            foreach ( var item in itemPool )
+            foreach ( KeyValuePair<MeleeItem, int> item in itemPool )
             {
                 totalWeight += item.Value;
             }
@@ -2364,7 +2403,7 @@ namespace Drunken_Broster
             int randomValue = Random.Range( 0, totalWeight );
             int currentWeight = 0;
 
-            foreach ( var item in itemPool )
+            foreach ( KeyValuePair<MeleeItem, int> item in itemPool )
             {
                 currentWeight += item.Value;
                 if ( randomValue < currentWeight )
@@ -2403,7 +2442,7 @@ namespace Drunken_Broster
 
             frameRate = frame < 4 ? 0.075f : 0.06f;
 
-            int row = ( (int)chosenItem ) + 1;
+            int row = (int)chosenItem + 1;
 
             sprite.SetLowerLeftPixel( (float)( frame * spritePixelWidth ), (float)( row * spritePixelHeight ) );
 
@@ -2433,7 +2472,7 @@ namespace Drunken_Broster
         {
             frameRate = 0.09f;
 
-            int row = ( (int)heldItem ) + 1;
+            int row = (int)heldItem + 1;
 
             int throwStart = 11;
 
@@ -2532,7 +2571,8 @@ namespace Drunken_Broster
             EffectsController.CreateSparkShower( X, Y, 70, 3f, 200f, 0f, 250f, 0.6f, 0.5f );
             EffectsController.CreatePlumes( X, Y, 3, 8f, 315f, 0f, 0f );
             Vector3 vector = new Vector3( Random.value, Random.value );
-            EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ), Random.value * 0.5f );
+            EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ),
+                Random.value * 0.5f );
             vector = new Vector3( Random.value, Random.value );
             EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Medium, new Vector3( X + vector.x * range * 0.25f, Y + vector.y * range * 0.25f ) );
             EffectsController.CreateShaderExplosion( EffectsController.ExplosionSize.Large, new Vector3( X, Y ) );
@@ -2626,7 +2666,8 @@ namespace Drunken_Broster
                     break;
             }
 
-            Unit hitUnit = Map.HitClosestUnit( this, playerNum, meleeDamage + ( drunk ? 4 : 0 ), meleeDamageType, 8f, 24f, X + transform.localScale.x * 6f, Y + 7f, transform.localScale.x * xI, yI, true, false, IsMine, false );
+            Unit hitUnit = Map.HitClosestUnit( this, playerNum, meleeDamage + ( drunk ? 4 : 0 ), meleeDamageType, 8f, 24f, X + transform.localScale.x * 6f, Y + 7f,
+                transform.localScale.x * xI, yI, true, false, IsMine, false );
             if ( hitUnit != null )
             {
                 if ( meleeDamageType == DamageType.Fire )
@@ -2639,7 +2680,8 @@ namespace Drunken_Broster
                 // Create acid spray
                 if ( meleeDamageType == DamageType.Acid )
                 {
-                    EffectsController.CreateSlimeParticlesSpray( BloodColor.Green, X + width * transform.localScale.x, Y + height + 4f, 1f, 34, 6f, 5f, 300f, this.xI * 0.6f, this.yI * 0.2f + 150f, 0.6f );
+                    EffectsController.CreateSlimeParticlesSpray( BloodColor.Green, X + width * transform.localScale.x, Y + height + 4f, 1f, 34, 6f, 5f, 300f, this.xI * 0.6f,
+                        this.yI * 0.2f + 150f, 0.6f );
                     EffectsController.CreateSlimeCover( 15, X, Y + height + 5f, 15f );
                 }
             }
@@ -2672,7 +2714,8 @@ namespace Drunken_Broster
 
         protected override bool TryMeleeTerrain( int offset = 0, int meleeDamage = 2 )
         {
-            if ( !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 4f, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit, (float)( 16 + offset ), groundLayer ) )
+            if ( !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 4f, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit,
+                    (float)( 16 + offset ), groundLayer ) )
             {
                 return false;
             }
@@ -2694,7 +2737,8 @@ namespace Drunken_Broster
 
         protected bool TryMeleeTerrainAcid( int offset = 0, int meleeDamage = 2 )
         {
-            if ( !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 4f, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit, (float)( 16 + offset ), groundLayer ) )
+            if ( !Physics.Raycast( new Vector3( X - transform.localScale.x * 4f, Y + 4f, 0f ), new Vector3( transform.localScale.x, 0f, 0f ), out raycastHit,
+                    (float)( 16 + offset ), groundLayer ) )
             {
                 return false;
             }
@@ -2712,7 +2756,8 @@ namespace Drunken_Broster
             sound.PlaySoundEffectAt( soundHolder.meleeHitTerrainSound, 0.4f, transform.position );
             EffectsController.CreateProjectilePopWhiteEffect( X + width * transform.localScale.x, Y + height + 4f );
             // Create acid spray
-            EffectsController.CreateSlimeParticlesSpray( BloodColor.Green, X + width * transform.localScale.x, Y + height + 4f, 1f, 34, 6f, 5f, 300f, xI * 0.6f, yI * 0.2f + 150f, 0.6f );
+            EffectsController.CreateSlimeParticlesSpray( BloodColor.Green, X + width * transform.localScale.x, Y + height + 4f, 1f, 34, 6f, 5f, 300f, xI * 0.6f, yI * 0.2f + 150f,
+                0.6f );
             EffectsController.CreateSlimeCover( 15, X, Y + height + 5f, 15f );
             return true;
         }
@@ -2827,36 +2872,46 @@ namespace Drunken_Broster
             switch ( heldItem )
             {
                 case MeleeItem.Tire:
-                    tireProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 8f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 150f : 275f ), angleDownwards ? 25f : 50f, playerNum, 0 );
+                    tireProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 8f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 150f : 275f ),
+                        angleDownwards ? 25f : 50f, playerNum, 0 );
                     break;
                 case MeleeItem.AcidEgg:
-                    acidEggProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, transform.localScale.x * ( angleDownwards ? 200f : 350f ), angleDownwards ? 50f : 125f, playerNum );
+                    acidEggProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, transform.localScale.x * ( angleDownwards ? 200f : 350f ),
+                        angleDownwards ? 50f : 125f, playerNum );
                     break;
                 case MeleeItem.Beehive:
-                    beehiveProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 8f, Y + 15f, transform.localScale.x * ( angleDownwards ? 200f : 400f ), angleDownwards ? 50f : 85f, playerNum );
+                    beehiveProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 8f, Y + 15f, transform.localScale.x * ( angleDownwards ? 200f : 400f ),
+                        angleDownwards ? 50f : 85f, playerNum );
                     break;
                 case MeleeItem.Bottle:
-                    bottleProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 225f : 450f ), angleDownwards ? 50f : 75f, playerNum );
+                    bottleProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 225f : 450f ),
+                        angleDownwards ? 50f : 75f, playerNum );
                     break;
                 case MeleeItem.Crate:
-                    crateProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 10f, Y + 8f, transform.localScale.x * ( angleDownwards ? 150f : 225f ), angleDownwards ? 75f : 100f, playerNum );
+                    crateProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 10f, Y + 8f, transform.localScale.x * ( angleDownwards ? 150f : 225f ),
+                        angleDownwards ? 75f : 100f, playerNum );
                     break;
                 case MeleeItem.Coconut:
-                    coconutProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 8f, Y + 15f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 200f : 375f ), angleDownwards ? 40f : 60f, playerNum );
+                    coconutProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 8f, Y + 15f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 200f : 375f ),
+                        angleDownwards ? 40f : 60f, playerNum );
                     break;
                 case MeleeItem.ExplosiveBarrel:
-                    ExplosiveBarrelProjectile explosiveBarrel = explosiveBarrelProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 8f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 150f : 275f ), angleDownwards ? 25f : 50f, playerNum, 0 ) as ExplosiveBarrelProjectile;
+                    ExplosiveBarrelProjectile explosiveBarrel = explosiveBarrelProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 8f, 0f, 0f,
+                        transform.localScale.x * ( angleDownwards ? 150f : 275f ), angleDownwards ? 25f : 50f, playerNum, 0 ) as ExplosiveBarrelProjectile;
                     explosiveBarrel.explosionCounter = Mathf.Max( 4 - Mathf.Abs( 5 - explosionCounter ), 1 );
                     break;
                 case MeleeItem.SoccerBall:
                     sound.PlaySoundEffectAt( soccerKickSounds, 1f, transform.position );
-                    soccerBallProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 3f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 200f : 350f ), angleDownwards ? 60f : 150f, playerNum, 0 );
+                    soccerBallProjectile.SpawnGrenadeLocally( this, X + transform.localScale.x * 10f, Y + 3f, 0f, 0f, transform.localScale.x * ( angleDownwards ? 200f : 350f ),
+                        angleDownwards ? 60f : 150f, playerNum, 0 );
                     break;
                 case MeleeItem.AlienEgg:
-                    alienEggProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, transform.localScale.x * ( angleDownwards ? 200f : 375f ), angleDownwards ? 50f : 65f, playerNum );
+                    alienEggProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 7.5f, Y + 14f, transform.localScale.x * ( angleDownwards ? 200f : 375f ),
+                        angleDownwards ? 50f : 65f, playerNum );
                     break;
                 case MeleeItem.Skull:
-                    skullProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 8f, Y + 15f, transform.localScale.x * ( angleDownwards ? 200f : 350f ), angleDownwards ? 40f : 100f, playerNum );
+                    skullProjectile.SpawnProjectileLocally( this, X + transform.localScale.x * 8f, Y + 15f, transform.localScale.x * ( angleDownwards ? 200f : 350f ),
+                        angleDownwards ? 40f : 100f, playerNum );
                     break;
             }
 
@@ -2937,7 +2992,8 @@ namespace Drunken_Broster
             if ( !left || !right )
             {
                 yI = 150f;
-                if ( Physics.Raycast( new Vector3( X + ( ( !right ) ? 0f : ( radius + 3f ) ) + ( ( !left ) ? 0f : ( -radius - 3f ) ), Y + heightOpenOffset, 0f ), Vector3.down, out RaycastHit raycastHit, 23f, groundLayer ) )
+                if ( Physics.Raycast( new Vector3( X + ( !right ? 0f : radius + 3f ) + ( !left ? 0f : -radius - 3f ), Y + heightOpenOffset, 0f ), Vector3.down,
+                        out RaycastHit raycastHit, 23f, groundLayer ) )
                 {
                     ledgeGrapple = true;
                     if ( !wasLedgeGrapple && !fire && !usingSpecial && !doingMelee && !( attackStationary || attackUpwards || attackForwards || attackDownwards ) )
@@ -2987,7 +3043,7 @@ namespace Drunken_Broster
 
         protected override void AnimateActualNewRunningFrames()
         {
-            frameRate = ( isInQuicksand ? ( runningFrameRate * 3f ) : runningFrameRate );
+            frameRate = isInQuicksand ? runningFrameRate * 3f : runningFrameRate;
             if ( IsSurroundedByBarbedWire() )
             {
                 frameRate *= 2f;
@@ -2999,13 +3055,13 @@ namespace Drunken_Broster
             int num = frame % 8;
             if ( frame % 4 == 0 && !FluidController.IsSubmerged( this ) )
             {
-                EffectsController.CreateFootPoofEffect( X, Y + 2f, 0f, Vector3.up * 1f - Vector3.right * (transform.localScale.x * 60.5f), GetFootPoofColor() );
+                EffectsController.CreateFootPoofEffect( X, Y + 2f, 0f, Vector3.up * 1f - Vector3.right * ( transform.localScale.x * 60.5f ), GetFootPoofColor() );
             }
             if ( frame % 4 == 0 && !ledgeGrapple )
             {
                 PlayFootStepSound();
             }
-            sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( ( !dashing || !useDashFrames ) ? ( spritePixelHeight * 2 ) : ( spritePixelHeight * 4 ) ) );
+            sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( !dashing || !useDashFrames ? spritePixelHeight * 2 : spritePixelHeight * 4 ) );
             if ( gunFrame <= 0 && !doingMelee )
             {
                 SetGunSprite( num, 1 );
@@ -3474,9 +3530,7 @@ namespace Drunken_Broster
                             }
                         }
 
-                        Map.DeflectProjectiles( this, playerNum, 8f,
-                            X + transform.localScale.x * 2f, Y + 6f,
-                            transform.localScale.x * 200f, true );
+                        Map.DeflectProjectiles( this, playerNum, 8f, X + transform.localScale.x * 2f, Y + 6f, transform.localScale.x * 200f, true );
                     }
                 }
             }
@@ -3516,7 +3570,8 @@ namespace Drunken_Broster
                 return;
             }
             // Allow jumping after strike frame on upwards, forwards, and stationary attacks
-            if ( ( !attackUpwards || attackFrames > attackUpwardsStrikeFrame ) && ( !attackForwards || attackFrames > attackForwardsStrikeFrame ) && ( !attackStationary || attackFrames > attackStationaryStrikeFrame || hasHitThisAttack ) )
+            if ( ( !attackUpwards || attackFrames > attackUpwardsStrikeFrame ) && ( !attackForwards || attackFrames > attackForwardsStrikeFrame ) &&
+                 ( !attackStationary || attackFrames > attackStationaryStrikeFrame || hasHitThisAttack ) )
             {
                 // Don't allow jumping during drunk downwards attack
                 if ( !( drunk && attackDownwards ) )
@@ -3703,7 +3758,7 @@ namespace Drunken_Broster
             frameRate = 0.075f;
             int lastFrame = 27;
             // Laying on ground
-            if ( rollingFrames <= ( lastFrame - 5 ) && rollingFrames >= ( lastFrame - 10 ) )
+            if ( rollingFrames <= lastFrame - 5 && rollingFrames >= lastFrame - 10 )
             {
                 frameRate = 0.065f;
             }
@@ -3713,11 +3768,11 @@ namespace Drunken_Broster
                 frameRate = 0.05f;
             }
 
-            if ( rollingFrames > 10 && rollingFrames < ( lastFrame - 2 ) && Mathf.Abs( xI ) > 30f )
+            if ( rollingFrames > 10 && rollingFrames < lastFrame - 2 && Mathf.Abs( xI ) > 30f )
             {
                 EffectsController.CreateFootPoofEffect( X - transform.localScale.x * 6f, Y + 1.5f, 0f, new Vector3( transform.localScale.x * -20f, 0f ) );
             }
-            if ( rollingFrames == ( lastFrame - 4 ) )
+            if ( rollingFrames == lastFrame - 4 )
             {
                 rollSound = sound.PlaySoundEffectAt( soundHolder.attack4Sounds, 0.25f, transform.position );
             }
@@ -3738,7 +3793,8 @@ namespace Drunken_Broster
                     DamageDoodads( 3, DamageType.Knifed, X + transform.localScale.x * 6f, Y + 6f, 0f, 0f, 8f, playerNum, out _, null );
                     hasMadeEffects = false;
 
-                    if ( Map.HitUnits( this, this, playerNum, damage, DamageType.Crush, 12f, 12f, X + transform.localScale.x * 6f, Y + 6f, knockbackX, knockbackY, true, false, false, false ) )
+                    if ( Map.HitUnits( this, this, playerNum, damage, DamageType.Crush, 12f, 12f, X + transform.localScale.x * 6f, Y + 6f, knockbackX, knockbackY, true, false,
+                            false, false ) )
                     {
                         PlayPrimaryHitSound( 0.5f );
                         SortOfFollow.Shake( drunk ? 0.5f : 0.3f );
@@ -3768,14 +3824,16 @@ namespace Drunken_Broster
                     DamageDoodads( 3, DamageType.Knifed, X + transform.localScale.x * 6f, Y + 6f, 0f, 0f, 8f, playerNum, out _, null );
                     hasMadeEffects = false;
 
-                    if ( Map.HitUnits( this, this, playerNum, damage, DamageType.Crush, 12f, 12f, X + transform.localScale.x * 6f, Y + 6f, knockbackX, knockbackY, true, false, drunk, false ) )
+                    if ( Map.HitUnits( this, this, playerNum, damage, DamageType.Crush, 12f, 12f, X + transform.localScale.x * 6f, Y + 6f, knockbackX, knockbackY, true, false,
+                            drunk, false ) )
                     {
                         PlayPrimaryHitSound( 0.5f );
                         SortOfFollow.Shake( drunk ? 0.5f : 0.3f );
 
                         if ( drunk )
                         {
-                            Map.ExplodeUnits( this, 3, DamageType.Knock, 10f, 10f, X + transform.localScale.x * 6f, Y + 6f, knockbackX * 1.5f, knockbackY * 1.2f, playerNum, false, false, false );
+                            Map.ExplodeUnits( this, 3, DamageType.Knock, 10f, 10f, X + transform.localScale.x * 6f, Y + 6f, knockbackX * 1.5f, knockbackY * 1.2f, playerNum, false,
+                                false, false );
                         }
                     }
                     else if ( hitSpecialDoodad )

@@ -40,17 +40,17 @@ namespace Unity_Inspector_Mod
 
         public static List<GameObject> GetRootGameObjects( bool includeInactive )
         {
-            var rootObjects = new List<GameObject>();
+            List<GameObject> rootObjects = new List<GameObject>();
 
             // FindObjectsOfTypeAll also returns prefab assets, which belong to no scene.
-            foreach ( var transform in Resources.FindObjectsOfTypeAll<Transform>() )
+            foreach ( Transform transform in Resources.FindObjectsOfTypeAll<Transform>() )
             {
                 if ( transform == null || transform.parent != null )
                 {
                     continue;
                 }
 
-                var go = transform.gameObject;
+                GameObject go = transform.gameObject;
                 if ( !go.scene.IsValid() )
                 {
                     continue;
@@ -67,12 +67,12 @@ namespace Unity_Inspector_Mod
 
         public static object ListGameObjects( bool includeInactive, int maxResults )
         {
-            var rootObjects = GetRootGameObjects( includeInactive );
-            var entries = new List<object>();
+            List<GameObject> rootObjects = GetRootGameObjects( includeInactive );
+            List<object> entries = new List<object>();
             string truncatedBy = rootObjects.Count > maxResults ? "maxResults" : null;
             int remaining = ReplyBudget;
 
-            foreach ( var go in rootObjects )
+            foreach ( GameObject go in rootObjects )
             {
                 if ( entries.Count >= maxResults )
                 {
@@ -125,7 +125,7 @@ namespace Unity_Inspector_Mod
                     byInstanceId.Remove( instanceId.Value );
                 }
 
-                var byId = FindByInstanceId( instanceId.Value );
+                GameObject byId = FindByInstanceId( instanceId.Value );
                 if ( byId == null )
                 {
                     throw new CallerErrorException( $"No GameObject or component has instanceId {instanceId.Value}" );
@@ -139,7 +139,7 @@ namespace Unity_Inspector_Mod
                 throw new CallerErrorException( "GameObject path is required" );
             }
 
-            var matches = FindByPath( path );
+            List<GameObject> matches = FindByPath( path );
             if ( matches.Count == 0 )
             {
                 throw new CallerErrorException( $"GameObject not found: {path}" );
@@ -153,9 +153,9 @@ namespace Unity_Inspector_Mod
         {
             bool rooted = path.StartsWith( "/", StringComparison.Ordinal );
             string tail = "/" + path;
-            var ranked = new List<KeyValuePair<int, GameObject>>();
+            List<KeyValuePair<int, GameObject>> ranked = new List<KeyValuePair<int, GameObject>>();
 
-            foreach ( var transform in Resources.FindObjectsOfTypeAll<Transform>() )
+            foreach ( Transform transform in Resources.FindObjectsOfTypeAll<Transform>() )
             {
                 if ( transform == null )
                 {
@@ -167,7 +167,7 @@ namespace Unity_Inspector_Mod
                     continue;
                 }
 
-                var go = transform.gameObject;
+                GameObject go = transform.gameObject;
                 string full = GetPath( go );
                 bool match = rooted ? full == path : full.EndsWith( tail, StringComparison.Ordinal );
                 if ( !match )
@@ -184,7 +184,7 @@ namespace Unity_Inspector_Mod
 
         private static GameObject FindByInstanceId( int instanceId )
         {
-            foreach ( var go in Resources.FindObjectsOfTypeAll<GameObject>() )
+            foreach ( GameObject go in Resources.FindObjectsOfTypeAll<GameObject>() )
             {
                 if ( go != null && go.GetInstanceID() == instanceId )
                 {
@@ -192,7 +192,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            foreach ( var component in Resources.FindObjectsOfTypeAll<Component>() )
+            foreach ( Component component in Resources.FindObjectsOfTypeAll<Component>() )
             {
                 if ( component != null && component.GetInstanceID() == instanceId )
                 {
@@ -215,7 +215,7 @@ namespace Unity_Inspector_Mod
 
         public static Dictionary<string, object> AddLocation( ResolvedGameObject target, Dictionary<string, object> reply )
         {
-            var go = target.GameObject;
+            GameObject go = target.GameObject;
             reply["instanceId"] = go.GetInstanceID();
             reply["scene"] = go.scene.IsValid() ? go.scene.name : null;
             if ( IsAsset( go ) )
@@ -231,8 +231,8 @@ namespace Unity_Inspector_Mod
 
         public static JObject WithLocation( ResolvedGameObject target, object reply )
         {
-            var located = JObject.FromObject( reply );
-            foreach ( var field in AddLocation( target, new Dictionary<string, object>() ) )
+            JObject located = JObject.FromObject( reply );
+            foreach ( KeyValuePair<string, object> field in AddLocation( target, new Dictionary<string, object>() ) )
             {
                 located[field.Key] = field.Value == null ? JValue.CreateNull() : JToken.FromObject( field.Value );
             }
@@ -246,15 +246,15 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var components = go.GetComponents<Component>();
-            var componentList = new List<object>();
+            Component[] components = go.GetComponents<Component>();
+            List<object> componentList = new List<object>();
 
             if ( detailed )
             {
                 int remaining = DetailedComponentsBudget;
                 int left = components.Count( c => c != null );
 
-                foreach ( var component in components )
+                foreach ( Component component in components )
                 {
                     if ( component == null )
                     {
@@ -262,7 +262,7 @@ namespace Unity_Inspector_Mod
                     }
 
                     int share = remaining / left;
-                    var budget = new ListingBudget { Remaining = share };
+                    ListingBudget budget = new ListingBudget { Remaining = share };
                     left--;
 
                     try
@@ -283,7 +283,7 @@ namespace Unity_Inspector_Mod
             }
             else
             {
-                foreach ( var component in components )
+                foreach ( Component component in components )
                 {
                     if ( component == null )
                     {
@@ -297,10 +297,10 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            var children = new List<object>();
+            List<object> children = new List<object>();
             for ( int i = 0; i < go.transform.childCount && children.Count < MaxChildrenListed; i++ )
             {
-                var child = go.transform.GetChild( i );
+                Transform child = go.transform.GetChild( i );
                 children.Add( new
                 {
                     name = child.name,
@@ -311,7 +311,7 @@ namespace Unity_Inspector_Mod
                 } );
             }
 
-            var result = new Dictionary<string, object>
+            Dictionary<string, object> result = new Dictionary<string, object>
             {
                 ["name"] = go.name,
                 ["path"] = GetPath( go ),
@@ -371,28 +371,28 @@ namespace Unity_Inspector_Mod
 
         public static Component FindComponent( GameObject go, string componentTypeName )
         {
-            var components = go.GetComponents<Component>();
-            foreach ( var comp in components )
+            Component[] components = go.GetComponents<Component>();
+            foreach ( Component comp in components )
             {
                 if ( comp == null )
                 {
                     continue;
                 }
 
-                var type = comp.GetType();
+                Type type = comp.GetType();
                 if ( type.Name == componentTypeName || type.FullName == componentTypeName )
                 {
                     return comp;
                 }
             }
 
-            var resolved = ResolveComponentType( componentTypeName ).Type;
+            Type resolved = ResolveComponentType( componentTypeName ).Type;
             if ( resolved == null )
             {
                 return null;
             }
 
-            foreach ( var comp in components )
+            foreach ( Component comp in components )
             {
                 if ( comp != null && resolved.IsInstanceOfType( comp ) )
                 {
@@ -405,7 +405,7 @@ namespace Unity_Inspector_Mod
 
         public static string ComponentNotFound( GameObject go, string componentTypeName )
         {
-            var present = go.GetComponents<Component>().Where( c => c != null ).Select( c => c.GetType().Name ).ToArray();
+            string[] present = go.GetComponents<Component>().Where( c => c != null ).Select( c => c.GetType().Name ).ToArray();
             return $"Component {componentTypeName} not found on GameObject {go.name}; it has {string.Join( ", ", present )}";
         }
 
@@ -428,7 +428,7 @@ namespace Unity_Inspector_Mod
 
             if ( MemberPath.IsPath( memberPath ) )
             {
-                var resolution = MemberPath.ResolveOwner( root, memberPath );
+                MemberPathResolution resolution = MemberPath.ResolveOwner( root, memberPath );
                 if ( !resolution.Success )
                 {
                     return new MemberRead { Reason = resolution.Reason, Error = resolution.Error, Suggestions = resolution.Suggestions };
@@ -438,7 +438,7 @@ namespace Unity_Inspector_Mod
                 leaf = resolution.Leaf;
             }
 
-            var ownerType = owner.GetType();
+            Type ownerType = owner.GetType();
 
             int index;
             string indexError;
@@ -470,7 +470,7 @@ namespace Unity_Inspector_Mod
                 };
             }
 
-            var read = new MemberRead();
+            MemberRead read = new MemberRead();
             object value;
             Exception failure;
 
@@ -491,7 +491,7 @@ namespace Unity_Inspector_Mod
             {
                 read.MemberType = property.PropertyType;
                 read.DeclaringType = property.DeclaringType;
-                var accessor = property.GetGetMethod() ?? property.GetGetMethod( true );
+                MethodInfo accessor = property.GetGetMethod() ?? property.GetGetMethod( true );
                 read.IsStatic = accessor != null && accessor.IsStatic;
 
                 string refusal;
@@ -510,8 +510,8 @@ namespace Unity_Inspector_Mod
 
         private static object InspectMember( Component component, string memberPath )
         {
-            var componentType = component.GetType();
-            var read = ReadMember( component, memberPath );
+            Type componentType = component.GetType();
+            MemberRead read = ReadMember( component, memberPath );
             if ( !read.Success )
             {
                 return MemberFailure( componentType, memberPath, read.Reason, read.Error, read.Suggestions );
@@ -524,8 +524,7 @@ namespace Unity_Inspector_Mod
             }
             catch ( Exception ex )
             {
-                return MemberFailure( componentType, memberPath, "error",
-                    $"Could not serialize {memberPath}: {ex.Message}", null );
+                return MemberFailure( componentType, memberPath, "error", $"Could not serialize {memberPath}: {ex.Message}", null );
             }
 
             return new
@@ -574,7 +573,7 @@ namespace Unity_Inspector_Mod
             {
                 return "the read failed";
             }
-            var inner = MemberPath.Unwrap( failure );
+            Exception inner = MemberPath.Unwrap( failure );
             return $"{inner.GetType().Name}: {inner.Message}";
         }
 
@@ -596,8 +595,7 @@ namespace Unity_Inspector_Mod
         }
 
         /// <summary>
-        /// Unity's non-shared accessors (mesh, material) instantiate a per-object copy on read.
-        /// Returns the shared* twin that names the same value without copying, or null.
+        /// Unity's non-shared accessors (mesh, material) instantiate a per-object copy on read. Returns the shared* twin that names the same value without copying, or null.
         /// </summary>
         internal static PropertyInfo SharedTwin( PropertyInfo prop )
         {
@@ -606,13 +604,12 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var propName = prop.Name;
-            var sharedVersion = "shared" + char.ToUpper( propName[0] ) + propName.Substring( 1 );
+            string propName = prop.Name;
+            string sharedVersion = "shared" + char.ToUpper( propName[0] ) + propName.Substring( 1 );
 
-            foreach ( var otherProp in prop.DeclaringType.GetProperties() )
+            foreach ( PropertyInfo otherProp in prop.DeclaringType.GetProperties() )
             {
-                if ( otherProp.Name.Equals( sharedVersion, StringComparison.OrdinalIgnoreCase ) &&
-                     otherProp.PropertyType == prop.PropertyType )
+                if ( otherProp.Name.Equals( sharedVersion, StringComparison.OrdinalIgnoreCase ) && otherProp.PropertyType == prop.PropertyType )
                 {
                     return otherProp;
                 }
@@ -627,14 +624,14 @@ namespace Unity_Inspector_Mod
             refusal = null;
             failure = null;
 
-            var twin = SharedTwin( prop );
+            PropertyInfo twin = SharedTwin( prop );
             if ( twin != null )
             {
                 refusal = $"may create instance of {prop.PropertyType.Name} - read {twin.Name} instead";
                 return false;
             }
 
-            var accessor = prop.GetGetMethod() ?? prop.GetGetMethod( true );
+            MethodInfo accessor = prop.GetGetMethod() ?? prop.GetGetMethod( true );
             if ( accessor == null )
             {
                 refusal = $"{prop.DeclaringType.Name}.{prop.Name} is write-only";
@@ -708,8 +705,8 @@ namespace Unity_Inspector_Mod
 
         private static object InspectComponent( Component component, ListingBudget budget )
         {
-            var type = component.GetType();
-            var properties = new Dictionary<string, object>();
+            Type type = component.GetType();
+            Dictionary<string, object> properties = new Dictionary<string, object>();
 
             // Bro subclasses never match — this fires only on names containing it, in this build just the base type.
             if ( type.Name.Contains( "TestVanDammeAnim" ) )
@@ -722,14 +719,13 @@ namespace Unity_Inspector_Mod
                 };
             }
 
-            var seen = new HashSet<string>();
+            HashSet<string> seen = new HashSet<string>();
 
             // Most-derived first, so a shadowed member reads the way modify_component writes it.
             for ( Type t = type; t != null; t = t.BaseType )
             {
-                var fields = t.GetFields( BindingFlags.DeclaredOnly | BindingFlags.Public
-                                                                    | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static );
-                foreach ( var field in fields )
+                FieldInfo[] fields = t.GetFields( BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static );
+                foreach ( FieldInfo field in fields )
                 {
                     // Reserved before the filters, so a dropped derived member still hides its base shadow.
                     if ( !seen.Add( field.Name ) )
@@ -739,10 +735,8 @@ namespace Unity_Inspector_Mod
 
                     try
                     {
-                        if ( field.Name.Contains( "k__BackingField" ) ||
-                             field.Name.StartsWith( "m_", StringComparison.Ordinal ) ||
-                             field.FieldType.FullName.Contains( "System.Action" ) ||
-                             field.FieldType.FullName.Contains( "System.Func" ) )
+                        if ( field.Name.Contains( "k__BackingField" ) || field.Name.StartsWith( "m_", StringComparison.Ordinal ) ||
+                             field.FieldType.FullName.Contains( "System.Action" ) || field.FieldType.FullName.Contains( "System.Func" ) )
                         {
                             continue;
                         }
@@ -761,9 +755,8 @@ namespace Unity_Inspector_Mod
                     catch { }
                 }
 
-                var props = t.GetProperties( BindingFlags.DeclaredOnly | BindingFlags.Public
-                                                                       | BindingFlags.Instance | BindingFlags.Static );
-                foreach ( var prop in props )
+                PropertyInfo[] props = t.GetProperties( BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static );
+                foreach ( PropertyInfo prop in props )
                 {
                     ParameterInfo[] indexParameters;
                     try
@@ -798,17 +791,14 @@ namespace Unity_Inspector_Mod
                     {
                         // Engine getters of error-form obsolete properties log an error on every read (AudioSource.minVolume).
                         ObsoleteAttribute obsolete = (ObsoleteAttribute)Attribute.GetCustomAttribute( prop, typeof( ObsoleteAttribute ), false );
-                        if ( prop.PropertyType.FullName.Contains( "System.Action" ) ||
-                             prop.PropertyType.FullName.Contains( "System.Func" ) ||
-                             prop.Name == "gameObject" ||
-                             prop.Name == "transform" ||
-                             ( obsolete != null && obsolete.IsError ) )
+                        if ( prop.PropertyType.FullName.Contains( "System.Action" ) || prop.PropertyType.FullName.Contains( "System.Func" ) || prop.Name == "gameObject" ||
+                             prop.Name == "transform" || ( obsolete != null && obsolete.IsError ) )
                         {
                             continue;
                         }
 
                         // A static getter is game code that can create objects or run a static constructor.
-                        var accessor = prop.GetGetMethod() ?? prop.GetGetMethod( true );
+                        MethodInfo accessor = prop.GetGetMethod() ?? prop.GetGetMethod( true );
                         if ( accessor != null && accessor.IsStatic )
                         {
                             AddProperty( properties, prop.Name, "<static property: read it with memberPath>", budget );
@@ -835,9 +825,9 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            var methods = new List<object>();
-            var methodInfos = type.GetMethods( BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly );
-            foreach ( var method in methodInfos )
+            List<object> methods = new List<object>();
+            MethodInfo[] methodInfos = type.GetMethods( BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly );
+            foreach ( MethodInfo method in methodInfos )
             {
                 if ( method.IsSpecialName )
                 {
@@ -931,7 +921,7 @@ namespace Unity_Inspector_Mod
             }
             state.Nodes--;
 
-            var type = value.GetType();
+            Type type = value.GetType();
             if ( typeof( Delegate ).IsAssignableFrom( type ) )
             {
                 return "<delegate>";
@@ -949,57 +939,57 @@ namespace Unity_Inspector_Mod
 
             if ( type == typeof( Vector2 ) )
             {
-                var v = (Vector2)value;
+                Vector2 v = (Vector2)value;
                 return new { x = v.x, y = v.y };
             }
 
             if ( type == typeof( Vector3 ) )
             {
-                var v = (Vector3)value;
+                Vector3 v = (Vector3)value;
                 return new { x = v.x, y = v.y, z = v.z };
             }
 
             if ( type == typeof( Vector4 ) )
             {
-                var v = (Vector4)value;
+                Vector4 v = (Vector4)value;
                 return new { x = v.x, y = v.y, z = v.z, w = v.w };
             }
 
             if ( type == typeof( Quaternion ) )
             {
-                var q = (Quaternion)value;
-                var euler = q.eulerAngles;
+                Quaternion q = (Quaternion)value;
+                Vector3 euler = q.eulerAngles;
                 return new { euler = new { x = euler.x, y = euler.y, z = euler.z }, x = q.x, y = q.y, z = q.z, w = q.w };
             }
 
             if ( type == typeof( Color ) )
             {
-                var c = (Color)value;
+                Color c = (Color)value;
                 return new { r = c.r, g = c.g, b = c.b, a = c.a };
             }
 
             if ( type == typeof( Rect ) )
             {
-                var r = (Rect)value;
+                Rect r = (Rect)value;
                 return new { x = r.x, y = r.y, width = r.width, height = r.height };
             }
 
             if ( type == typeof( Bounds ) )
             {
-                var b = (Bounds)value;
+                Bounds b = (Bounds)value;
                 return new { center = SerializeValue( b.center, depth + 1, state ), size = SerializeValue( b.size, depth + 1, state ) };
             }
 
-            var unityObject = value as UnityEngine.Object;
+            Object unityObject = value as Object;
             if ( unityObject != null )
             {
                 return new { type = type.Name, name = unityObject.name, instanceId = unityObject.GetInstanceID() };
             }
 
-            if ( value is UnityEngine.Object )
+            if ( value is Object )
             {
                 // Unity's null check fails for a destroyed object, whose managed id is still readable.
-                return new { type = type.Name, destroyed = true, instanceId = ( (UnityEngine.Object)value ).GetInstanceID() };
+                return new { type = type.Name, destroyed = true, instanceId = ( (Object)value ).GetInstanceID() };
             }
 
             if ( depth >= MaxSerializeDepth || state.Nodes <= 0 )
@@ -1007,10 +997,10 @@ namespace Unity_Inspector_Mod
                 return $"<{TypeName( type )}>";
             }
 
-            var dictionary = value as IDictionary;
+            IDictionary dictionary = value as IDictionary;
             if ( dictionary != null )
             {
-                var entries = new List<object>();
+                List<object> entries = new List<object>();
                 bool cut = false;
                 foreach ( DictionaryEntry entry in dictionary )
                 {
@@ -1024,12 +1014,12 @@ namespace Unity_Inspector_Mod
                 return Collection( "dictionaryType", type, dictionary.Count, "entries", entries, cut );
             }
 
-            var list = value as IList;
+            IList list = value as IList;
             if ( list != null )
             {
-                var items = new List<object>();
+                List<object> items = new List<object>();
                 bool cut = false;
-                foreach ( var item in list )
+                foreach ( object item in list )
                 {
                     if ( items.Count == MaxCollectionItems || state.Nodes <= 0 )
                     {
@@ -1041,7 +1031,7 @@ namespace Unity_Inspector_Mod
 
                 if ( type.IsArray )
                 {
-                    var array = (Array)value;
+                    Array array = (Array)value;
                     if ( cut )
                     {
                         return new { arrayType = TypeName( type.GetElementType() ), length = array.Length, items, truncated = true };
@@ -1052,12 +1042,12 @@ namespace Unity_Inspector_Mod
                 return Collection( "listType", type, list.Count, "items", items, cut );
             }
 
-            var collection = value as ICollection;
+            ICollection collection = value as ICollection;
             if ( collection != null )
             {
-                var items = new List<object>();
+                List<object> items = new List<object>();
                 bool cut = false;
-                foreach ( var item in collection )
+                foreach ( object item in collection )
                 {
                     if ( items.Count == MaxCollectionItems || state.Nodes <= 0 )
                     {
@@ -1085,7 +1075,7 @@ namespace Unity_Inspector_Mod
 
         private static object Collection( string typeKey, Type type, int count, string itemsKey, List<object> items, bool cut )
         {
-            var reply = new Dictionary<string, object>
+            Dictionary<string, object> reply = new Dictionary<string, object>
             {
                 [typeKey] = TypeName( type ),
                 ["count"] = count,
@@ -1100,12 +1090,12 @@ namespace Unity_Inspector_Mod
 
         private static object SerializeFields( object value, Type type, int depth, SerializeState state )
         {
-            var fields = new Dictionary<string, object>();
+            Dictionary<string, object> fields = new Dictionary<string, object>();
             bool cut = false;
 
             for ( Type t = type; t != null && t != typeof( object ) && t != typeof( ValueType ); t = t.BaseType )
             {
-                foreach ( var field in t.GetFields( BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance ) )
+                foreach ( FieldInfo field in t.GetFields( BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance ) )
                 {
                     string name = BackingFieldName( field.Name );
                     if ( fields.ContainsKey( name ) )
@@ -1197,21 +1187,21 @@ namespace Unity_Inspector_Mod
                 allObjects = GameObject.FindObjectsOfType<GameObject>();
             }
 
-            var filterByName = !string.IsNullOrEmpty( namePattern );
-            var nameGlob = filterByName ? NameGlob( namePattern ) : null;
-            var filterByComponent = !string.IsNullOrEmpty( componentType );
-            var resolution = filterByComponent ? ResolveComponentType( componentType ) : null;
-            var resolvedType = resolution != null ? resolution.Type : null;
+            bool filterByName = !string.IsNullOrEmpty( namePattern );
+            Regex nameGlob = filterByName ? NameGlob( namePattern ) : null;
+            bool filterByComponent = !string.IsNullOrEmpty( componentType );
+            TypeResolution resolution = filterByComponent ? ResolveComponentType( componentType ) : null;
+            Type resolvedType = resolution != null ? resolution.Type : null;
 
             if ( filterByComponent && resolvedType == null )
             {
                 throw new CallerErrorException( $"No component type named {componentType} is loaded - componentType takes a Component class or interface's short or full name" );
             }
 
-            var results = new List<object>();
-            var totalFound = 0;
-            var scanned = 0;
-            var scanTruncated = false;
+            List<object> results = new List<object>();
+            int totalFound = 0;
+            int scanned = 0;
+            bool scanTruncated = false;
             string truncatedBy = null;
             int remaining = ReplyBudget;
 
@@ -1223,7 +1213,7 @@ namespace Unity_Inspector_Mod
                     break;
                 }
 
-                var go = allObjects[i];
+                GameObject go = allObjects[i];
                 if ( go == null || !go.scene.IsValid() )
                 {
                     continue;
@@ -1296,22 +1286,22 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var regex = Regex.Escape( pattern ).Replace( "\\*", ".*" ).Replace( "\\?", "." );
+            string regex = Regex.Escape( pattern ).Replace( "\\*", ".*" ).Replace( "\\?", "." );
             return new Regex( "^" + regex + "$", RegexOptions.Singleline );
         }
 
         // Every compile leaves a dynamic assembly behind for good; the compiler imports only the loaded scripts' and the latest declaration of each execute_code type.
         private static IEnumerable<Type> LiveTypes( Type[] evalTypes )
         {
-            var scripts = new HashSet<Assembly>( ScriptManager.LoadedScriptAssemblies( null ) );
+            HashSet<Assembly> scripts = new HashSet<Assembly>( ScriptManager.LoadedScriptAssemblies( null ) );
 
-            foreach ( var assembly in AppDomain.CurrentDomain.GetAssemblies() )
+            foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
             {
                 if ( assembly is AssemblyBuilder && !scripts.Contains( assembly ) )
                 {
                     continue;
                 }
-                foreach ( var type in GetTypesSafely( assembly ) )
+                foreach ( Type type in GetTypesSafely( assembly ) )
                 {
                     yield return type;
                 }
@@ -1326,7 +1316,7 @@ namespace Unity_Inspector_Mod
         public static TypeResolution ResolveComponentType( string typeName )
         {
             TypeResolution resolution;
-            var resolvedNow = false;
+            bool resolvedNow = false;
 
             lock ( componentTypeCacheLock )
             {
@@ -1352,8 +1342,8 @@ namespace Unity_Inspector_Mod
                 }
 
                 Type resolved = null;
-                var resolvedScore = -1;
-                var candidates = 0;
+                int resolvedScore = -1;
+                int candidates = 0;
 
                 foreach ( Type type in LiveTypes( evalTypes ) )
                 {
@@ -1362,7 +1352,7 @@ namespace Unity_Inspector_Mod
                         continue;
                     }
 
-                    var fullNameMatch = type.FullName == typeName;
+                    bool fullNameMatch = type.FullName == typeName;
                     if ( !fullNameMatch && type.Name != typeName )
                     {
                         continue;
@@ -1374,7 +1364,7 @@ namespace Unity_Inspector_Mod
 
                     candidates++;
 
-                    var score = ( fullNameMatch ? 2 : 0 ) + ( IsGameAssembly( type ) ? 1 : 0 );
+                    int score = ( fullNameMatch ? 2 : 0 ) + ( IsGameAssembly( type ) ? 1 : 0 );
                     if ( score > resolvedScore )
                     {
                         resolved = type;
@@ -1426,8 +1416,8 @@ namespace Unity_Inspector_Mod
 
         public static string GetPath( GameObject go )
         {
-            var path = go.name;
-            var parent = go.transform.parent;
+            string path = go.name;
+            Transform parent = go.transform.parent;
             while ( parent != null )
             {
                 path = parent.name + "/" + path;

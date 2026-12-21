@@ -1,10 +1,11 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Xml.Serialization;
+using RocketLib.Settings;
 using UnityEngine;
 using UnityModManagerNet;
-using RocketLib.Settings;
 
 namespace Utility_Mod
 {
@@ -83,8 +84,7 @@ namespace Utility_Mod
         public float SpawnPositionX = 0;
         public float SpawnPositionY = 0;
 
-        [XmlIgnore]
-        public Dictionary<string, Vector2> levelSpawnPositions = new Dictionary<string, Vector2>();
+        [XmlIgnore] public Dictionary<string, Vector2> levelSpawnPositions = new Dictionary<string, Vector2>();
 
         [XmlArray( "LevelSpawnPositions" )]
         public RocketLib.SerializableKeyValuePair<string, Vector2>[] SerializedSpawnPositions
@@ -117,36 +117,34 @@ namespace Utility_Mod
         public bool showHoldProgressIndicator = false;
         public bool enableRecentItems = true;
         public int maxRecentItems = 5;
-        public float menuBackgroundR = 0.1f;  // Dark gray background
+        public float menuBackgroundR = 0.1f; // Dark gray background
         public float menuBackgroundG = 0.1f;
         public float menuBackgroundB = 0.1f;
-        public float menuBackgroundAlpha = 0.9f;  // 90% opaque
-        public float menuTextR = 1.0f;  // White text
+        public float menuBackgroundAlpha = 0.9f; // 90% opaque
+        public float menuTextR = 1.0f; // White text
         public float menuTextG = 1.0f;
         public float menuTextB = 1.0f;
-        public float menuHighlightR = 0.2f;  // Lighter gray for hover
+        public float menuHighlightR = 0.2f; // Lighter gray for hover
         public float menuHighlightG = 0.3f;
         public float menuHighlightB = 0.4f;
         public float menuHighlightAlpha = 0.9f;
-        public int menuFontSize = 16;  // Default font size
-        public MenuAction selectedQuickAction = null;  // Stores the selected quick action
-        public List<MenuAction> recentlyUsedItems = new List<MenuAction>();  // List of recently used menu items
+        public int menuFontSize = 16; // Default font size
+        public MenuAction selectedQuickAction = null; // Stores the selected quick action
+        public List<MenuAction> recentlyUsedItems = new List<MenuAction>(); // List of recently used menu items
         public TestDummyMode testDummyDefaultMode = TestDummyMode.Locked;
         public float testDummyAutoResetDelay = 1.5f;
         public float testDummyStatsAutoClearDelay = 15f;
         public EnemyPaintMode enemyPaintMode = EnemyPaintMode.TimeBased;
-        public float enemyPaintDelay = 0.5f;  // Time delay between enemy spawns in paint mode
-        public float enemyPaintDistance = 2f;  // Distance threshold in blocks for distance-based enemy painting (1 block = 16 units)
-        public float blockPaintDistance = 1f;  // Distance threshold in blocks for block/doodad painting (1 block = 16 units)
-        public bool switchBroMenuGrouped = false;  // Group Switch-To bros by category (Vanilla/Custom/Expendabros/Unfinished)
-        public bool enableLevelEditReplay = false;  // Global toggle for automatically replaying level edits
-        public bool isRecordingLevelEdits = false;  // Whether we're currently recording edits
+        public float enemyPaintDelay = 0.5f; // Time delay between enemy spawns in paint mode
+        public float enemyPaintDistance = 2f; // Distance threshold in blocks for distance-based enemy painting (1 block = 16 units)
+        public float blockPaintDistance = 1f; // Distance threshold in blocks for block/doodad painting (1 block = 16 units)
+        public bool switchBroMenuGrouped = false; // Group Switch-To bros by category (Vanilla/Custom/Expendabros/Unfinished)
+        public bool enableLevelEditReplay = false; // Global toggle for automatically replaying level edits
+        public bool isRecordingLevelEdits = false; // Whether we're currently recording edits
 
-        [XmlIgnore]
-        public Dictionary<string, LevelEditRecord> levelEditRecords = new Dictionary<string, LevelEditRecord>();
+        [XmlIgnore] public Dictionary<string, LevelEditRecord> levelEditRecords = new Dictionary<string, LevelEditRecord>();
 
-        [XmlIgnore]
-        public Dictionary<string, LevelEditSlots> levelEditSlots = new Dictionary<string, LevelEditSlots>();
+        [XmlIgnore] public Dictionary<string, LevelEditSlots> levelEditSlots = new Dictionary<string, LevelEditSlots>();
 
 
         // Level Edit Manager window position
@@ -189,8 +187,8 @@ namespace Utility_Mod
 
                 string profilePath = GetProfilePath( profileName );
 
-                var serializer = new XmlSerializer( typeof( Settings ) );
-                using ( var fileStream = new FileStream( profilePath, FileMode.Create ) )
+                XmlSerializer serializer = new XmlSerializer( typeof( Settings ) );
+                using ( FileStream fileStream = new FileStream( profilePath, FileMode.Create ) )
                 {
                     serializer.Serialize( fileStream, this );
                 }
@@ -216,20 +214,22 @@ namespace Utility_Mod
                 }
 
                 Settings loadedSettings;
-                var serializer = new XmlSerializer( typeof( Settings ) );
-                using ( var fileStream = new FileStream( profilePath, FileMode.Open ) )
+                XmlSerializer serializer = new XmlSerializer( typeof( Settings ) );
+                using ( FileStream fileStream = new FileStream( profilePath, FileMode.Open ) )
                 {
                     loadedSettings = (Settings)serializer.Deserialize( fileStream );
                 }
 
                 // Copy all fields from loaded settings to this instance
                 // We need to be careful not to overwrite certain runtime-only fields
-                var fields = typeof( Settings ).GetFields();
-                foreach ( var field in fields )
+                FieldInfo[] fields = typeof( Settings ).GetFields();
+                foreach ( FieldInfo field in fields )
                 {
                     // Skip lastLoadedProfileName - we want to set it to the profile we're loading, not copy it
                     if ( field.Name == "lastLoadedProfileName" )
+                    {
                         continue;
+                    }
 
                     if ( field.GetCustomAttributes( typeof( XmlIgnoreAttribute ), false ).Length == 0 )
                     {
@@ -254,14 +254,14 @@ namespace Utility_Mod
 
         public List<string> GetAvailableProfiles()
         {
-            var profiles = new List<string>();
+            List<string> profiles = new List<string>();
             try
             {
                 string profilesDir = ProfilesDirectory;
                 if ( Directory.Exists( profilesDir ) )
                 {
-                    var files = Directory.GetFiles( profilesDir, "*.xml" );
-                    foreach ( var file in files )
+                    string[] files = Directory.GetFiles( profilesDir, "*.xml" );
+                    foreach ( string file in files )
                     {
                         profiles.Add( Path.GetFileNameWithoutExtension( file ) );
                     }
@@ -307,20 +307,22 @@ namespace Utility_Mod
         {
             // Always ensure version is saved as non-zero
             if ( SettingsVersion == 0 )
+            {
                 SettingsVersion = 1;
+            }
 
             // Test serialization first to avoid data loss
             try
             {
-                var serializer = new System.Xml.Serialization.XmlSerializer( typeof( Settings ) );
-                using ( var stringWriter = new System.IO.StringWriter() )
+                XmlSerializer serializer = new XmlSerializer( typeof( Settings ) );
+                using ( StringWriter stringWriter = new StringWriter() )
                 {
                     serializer.Serialize( stringWriter, this );
                     // If we got here, serialization succeeded
                     Save( this, modEntry );
                 }
             }
-            catch ( System.Exception ex )
+            catch ( Exception ex )
             {
                 modEntry.Logger.Error( $"Failed to serialize settings - not saving to prevent data loss: {ex.Message}" );
                 if ( ex.InnerException != null )
@@ -329,6 +331,5 @@ namespace Utility_Mod
                 }
             }
         }
-
     }
 }

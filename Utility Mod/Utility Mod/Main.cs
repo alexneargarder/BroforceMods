@@ -1,20 +1,21 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Xml.Serialization;
 using HarmonyLib;
 using RocketLib;
 using RocketLib.UMM;
 using RocketLib.Utils;
+using Steamworks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityModManagerNet;
-using Steamworks;
-
 
 namespace Utility_Mod
 {
-    static class Main
+    internal static class Main
     {
         public static UnityModManager.ModEntry mod;
         public static bool enabled;
@@ -29,8 +30,11 @@ namespace Utility_Mod
         public static string newProfileName = "";
         public static bool isRenamingProfile = false;
 
-        public static string[] levelList = new string[] { "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7", "Level 8", "Level 9", "Level 10",
-            "Level 11", "Level 12", "Level 13", "Level 14", "Level 15"};
+        public static string[] levelList = new string[]
+        {
+            "Level 1", "Level 2", "Level 3", "Level 4", "Level 5", "Level 6", "Level 7", "Level 8", "Level 9", "Level 10",
+            "Level 11", "Level 12", "Level 13", "Level 14", "Level 15"
+        };
 
         public static string[] campaignList = new string[]
         {
@@ -177,7 +181,7 @@ namespace Utility_Mod
             "Unlock All Levels",
             "Loop Current Level",
             "Restart Current Level",
-            
+
             // Cheat Options
             "Invincibility",
             "Infinite Lives",
@@ -188,7 +192,7 @@ namespace Utility_Mod
             "Instant Kill Enemies",
             "Summon Mech",
             "Slow Time",
-            
+
             // Teleport Options
             "Teleport",
             "Spawn at Custom Waypoint",
@@ -208,7 +212,7 @@ namespace Utility_Mod
             "Teleport to Waypoint 3",
             "Teleport to Waypoint 4",
             "Teleport to Waypoint 5",
-            
+
             // Debug Options
             "Print Audio Played",
             "Suppress Announcer",
@@ -219,7 +223,7 @@ namespace Utility_Mod
             "Increase Game Speed",
             "Decrease Game Speed",
             "Reset Game Speed",
-            
+
             // General Options
             "Skip Intro",
             "Camera Shake",
@@ -229,7 +233,7 @@ namespace Utility_Mod
             "Helicopter Wait",
             "Disable Confirmation Menu",
             "Disable All Cutscenes",
-            
+
             // Context Menu Options
             "Quick Clone (Under Cursor)"
         };
@@ -242,7 +246,7 @@ namespace Utility_Mod
         #endregion
 
         #region UMM
-        static bool Load( UnityModManager.ModEntry modEntry )
+        private static bool Load( UnityModManager.ModEntry modEntry )
         {
             modEntry.OnGUI = OnGUI;
             modEntry.OnSaveGUI = OnSaveGUI;
@@ -256,13 +260,13 @@ namespace Utility_Mod
 
             try
             {
-                var harmony = new Harmony( modEntry.Info.Id );
-                var assembly = Assembly.GetExecutingAssembly();
+                Harmony harmony = new Harmony( modEntry.Info.Id );
+                Assembly assembly = Assembly.GetExecutingAssembly();
                 harmony.PatchAll( assembly );
             }
             catch ( Exception ex )
             {
-                Main.Log( ex.ToString() );
+                Log( ex.ToString() );
             }
 
             // Load all keybindings
@@ -274,7 +278,7 @@ namespace Utility_Mod
             // Initialize active keybindings list
             activeKeybindings.Clear();
             keybindingsBeingAssigned.Clear();
-            foreach ( var kvp in keybindings )
+            foreach ( KeyValuePair<string, KeyBindingForPlayers> kvp in keybindings )
             {
                 if ( kvp.Value.HasAnyKeysAssigned() )
                 {
@@ -317,12 +321,12 @@ namespace Utility_Mod
             return true;
         }
 
-        static void OnSaveGUI( UnityModManager.ModEntry modEntry )
+        private static void OnSaveGUI( UnityModManager.ModEntry modEntry )
         {
             settings.Save( modEntry );
         }
 
-        static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
+        private static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
         {
             enabled = value;
 
@@ -354,10 +358,14 @@ namespace Utility_Mod
         public static void SetUnityLogCapture( bool capture )
         {
             if ( settings == null )
+            {
                 return;
+            }
 
             if ( settings.captureUnityLogs == capture )
+            {
                 return;
+            }
 
             settings.captureUnityLogs = capture;
             SetUnityLogCaptureSubscription( capture );
@@ -375,13 +383,16 @@ namespace Utility_Mod
         private static readonly string[] frequentUnityLogFilters = new string[]
         {
             "Finish serenading",
-            "BoxColliders does not support negative scale or size",
+            "BoxColliders does not support negative scale or size"
         };
 
         private static void OnUnityLogMessageReceived( string condition, string stackTrace, LogType type )
         {
             // Check if we should capture this log type
-            if ( !settings.captureUnityLogs ) return;
+            if ( !settings.captureUnityLogs )
+            {
+                return;
+            }
 
             bool shouldCapture = false;
             string colorTag = "";
@@ -408,7 +419,10 @@ namespace Utility_Mod
                     break;
             }
 
-            if ( !shouldCapture ) return;
+            if ( !shouldCapture )
+            {
+                return;
+            }
 
             if ( settings.filterFrequentUnityLogs && condition != null )
             {
@@ -431,9 +445,12 @@ namespace Utility_Mod
             }
         }
 
-        static void OnUpdate( UnityModManager.ModEntry modEntry, float dt )
+        private static void OnUpdate( UnityModManager.ModEntry modEntry, float dt )
         {
-            if ( !enabled ) return;
+            if ( !enabled )
+            {
+                return;
+            }
 
             // Update current character reference
             if ( HeroController.InstanceExists && HeroController.players != null && HeroController.players[0] != null )
@@ -463,7 +480,7 @@ namespace Utility_Mod
                 {
                     try
                     {
-                        if ( !Main.settings.cameraShake )
+                        if ( !settings.cameraShake )
                         {
                             PlayerOptions.Instance.cameraShakeAmount = 0f;
                         }
@@ -533,18 +550,20 @@ namespace Utility_Mod
 
         }
 
-        static void OnLateUpdate( UnityModManager.ModEntry modEntry, float dt )
+        private static void OnLateUpdate( UnityModManager.ModEntry modEntry, float dt )
         {
         }
         #endregion
 
         #region UI
-        static void OnGUI( UnityModManager.ModEntry modEntry )
+        private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             WindowScaling.Enabled = settings.scaleUIWithWindowWidth;
 
             if ( !WindowScaling.TryCaptureWidth() )
+            {
                 return;
+            }
 
             string previousToolTip = string.Empty;
 
@@ -653,7 +672,7 @@ namespace Utility_Mod
 
             // Check for completed keybinding assignments
             List<string> completedAssignments = new List<string>();
-            foreach ( var kvp in keybindingsBeingAssigned )
+            foreach ( KeyValuePair<string, bool> kvp in keybindingsBeingAssigned )
             {
                 if ( kvp.Value && !keybindings[kvp.Key][0].isSettingKey )
                 {
@@ -680,7 +699,7 @@ namespace Utility_Mod
             }
         }
 
-        static void ShowGeneralOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowGeneralOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             if ( keybindingMode )
             {
@@ -708,24 +727,26 @@ namespace Utility_Mod
             {
                 GUILayout.BeginHorizontal();
                 {
-                    settings.skipIntro = GUILayout.Toggle( settings.skipIntro, new GUIContent( "Skip Intro",
-                        "Skip intro logos and go straight to main menu" ), WindowScaling.ScaledWidth( 75f ) );
+                    settings.skipIntro = GUILayout.Toggle( settings.skipIntro, new GUIContent( "Skip Intro", "Skip intro logos and go straight to main menu" ),
+                        WindowScaling.ScaledWidth( 75f ) );
 
-                    settings.cameraShake = GUILayout.Toggle( settings.cameraShake, new GUIContent( "Camera Shake",
-                        "Disable this to have camera shake automatically set to 0 at the start of a level" ), WindowScaling.ScaledWidth( 100f ) );
+                    settings.cameraShake = GUILayout.Toggle( settings.cameraShake,
+                        new GUIContent( "Camera Shake", "Disable this to have camera shake automatically set to 0 at the start of a level" ), WindowScaling.ScaledWidth( 100f ) );
 
-                    settings.enableSkip = GUILayout.Toggle( settings.enableSkip, new GUIContent( "Helicopter Skip",
-                        "Skips helicopter on world map and immediately takes you into a level" ), WindowScaling.ScaledWidth( 120f ) );
+                    settings.enableSkip = GUILayout.Toggle( settings.enableSkip,
+                        new GUIContent( "Helicopter Skip", "Skips helicopter on world map and immediately takes you into a level" ), WindowScaling.ScaledWidth( 120f ) );
 
-                    settings.endingSkip = GUILayout.Toggle( settings.endingSkip, new GUIContent( "Ending Skip",
-                        "Speeds up the ending" ), WindowScaling.ScaledWidth( 100f ) );
+                    settings.endingSkip = GUILayout.Toggle( settings.endingSkip, new GUIContent( "Ending Skip", "Speeds up the ending" ), WindowScaling.ScaledWidth( 100f ) );
 
-                    settings.quickMainMenu = GUILayout.Toggle( settings.quickMainMenu, new GUIContent( "Speed up Main Menu Loading", "Makes menu options show up immediately rather than after the eagle screech" ), WindowScaling.ScaledWidth( 190f ) );
+                    settings.quickMainMenu = GUILayout.Toggle( settings.quickMainMenu,
+                        new GUIContent( "Speed up Main Menu Loading", "Makes menu options show up immediately rather than after the eagle screech" ),
+                        WindowScaling.ScaledWidth( 190f ) );
 
-                    settings.helicopterWait = GUILayout.Toggle( settings.helicopterWait, new GUIContent( "Helicopter Wait", "Makes helicopter wait for all alive players before leaving" ), WindowScaling.ScaledWidth( 110f ) );
+                    settings.helicopterWait = GUILayout.Toggle( settings.helicopterWait,
+                        new GUIContent( "Helicopter Wait", "Makes helicopter wait for all alive players before leaving" ), WindowScaling.ScaledWidth( 110f ) );
 
-                    settings.disableConfirm = GUILayout.Toggle( settings.disableConfirm, new GUIContent( "Disable Confirmation Menu",
-                        "Disables confirmation screen when restarting or returning to map/menu" ), GUILayout.ExpandWidth( false ) );
+                    settings.disableConfirm = GUILayout.Toggle( settings.disableConfirm,
+                        new GUIContent( "Disable Confirmation Menu", "Disables confirmation screen when restarting or returning to map/menu" ), GUILayout.ExpandWidth( false ) );
                 }
                 GUILayout.EndHorizontal();
 
@@ -733,22 +754,26 @@ namespace Utility_Mod
 
                 GUILayout.BeginHorizontal();
                 {
-                    settings.skipAllCutscenes = GUILayout.Toggle( settings.skipAllCutscenes, new GUIContent( "Disable All Cutscenes", "Disables all bro unlock, boss fight, and powerup unlock cutscenes." ), WindowScaling.ScaledWidth( 170f ) );
+                    settings.skipAllCutscenes = GUILayout.Toggle( settings.skipAllCutscenes,
+                        new GUIContent( "Disable All Cutscenes", "Disables all bro unlock, boss fight, and powerup unlock cutscenes." ), WindowScaling.ScaledWidth( 170f ) );
 
                     Rect lastRect = GUILayoutUtility.GetLastRect();
                     lastRect.y += 20;
                     lastRect.width += 800;
 
-                    settings.scaleUIWithWindowWidth = GUILayout.Toggle( settings.scaleUIWithWindowWidth, new GUIContent( "Scale UI with Window Width", "Scales UI elements based on window width" ), WindowScaling.ScaledWidth( 200f ) );
+                    settings.scaleUIWithWindowWidth = GUILayout.Toggle( settings.scaleUIWithWindowWidth,
+                        new GUIContent( "Scale UI with Window Width", "Scales UI elements based on window width" ), WindowScaling.ScaledWidth( 200f ) );
 
-                    settings.fixLinuxScrolling = GUILayout.Toggle( settings.fixLinuxScrolling, new GUIContent( "Fix Linux Scrolling",
-                        "Fixes reversed and slow scroll wheel in the mod manager UI on Linux. Only applies when running on Linux." ), GUILayout.ExpandWidth( false ) );
+                    settings.fixLinuxScrolling = GUILayout.Toggle( settings.fixLinuxScrolling,
+                        new GUIContent( "Fix Linux Scrolling", "Fixes reversed and slow scroll wheel in the mod manager UI on Linux. Only applies when running on Linux." ),
+                        GUILayout.ExpandWidth( false ) );
 
-                    settings.improvePerformance = GUILayout.Toggle( settings.improvePerformance, new GUIContent( "Improve Performance",
-                        "Speeds up startup and reduces stutter in play. The startup part takes effect at the next launch." ), GUILayout.ExpandWidth( false ) );
+                    settings.improvePerformance = GUILayout.Toggle( settings.improvePerformance,
+                        new GUIContent( "Improve Performance", "Speeds up startup and reduces stutter in play. The startup part takes effect at the next launch." ),
+                        GUILayout.ExpandWidth( false ) );
 
-                    settings.skipLoadingScreen = GUILayout.Toggle( settings.skipLoadingScreen, new GUIContent( "Skip Loading Screen",
-                        "Skips the loading screen between levels, so they load faster." ), GUILayout.ExpandWidth( false ) );
+                    settings.skipLoadingScreen = GUILayout.Toggle( settings.skipLoadingScreen,
+                        new GUIContent( "Skip Loading Screen", "Skips the loading screen between levels, so they load faster." ), GUILayout.ExpandWidth( false ) );
 
                     GUI.Label( lastRect, GUI.tooltip );
                     previousToolTip = GUI.tooltip;
@@ -759,7 +784,7 @@ namespace Utility_Mod
             GUILayout.Space( 25 );
         }
 
-        static void ShowLevelControls( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowLevelControls( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             if ( keybindingMode )
             {
@@ -796,10 +821,11 @@ namespace Utility_Mod
                 bool dropdownActive = false;
 
                 Rect lastRect;
-                
+
                 GUILayout.BeginHorizontal();
                 {
-                    settings.loopCurrent = GUILayout.Toggle( settings.loopCurrent, new GUIContent( "Loop Current Level", "After beating a level you replay the current one instead of moving on" ), GUILayout.ExpandWidth( false ) );
+                    settings.loopCurrent = GUILayout.Toggle( settings.loopCurrent,
+                        new GUIContent( "Loop Current Level", "After beating a level you replay the current one instead of moving on" ), GUILayout.ExpandWidth( false ) );
 
                     lastRect = GUILayoutUtility.GetLastRect();
                     lastRect.y += 20;
@@ -843,7 +869,7 @@ namespace Utility_Mod
 
                 GUILayout.Space( 25 );
 
-                GUILayout.BeginHorizontal( new GUILayoutOption[] { GUILayout.MinHeight( ( campaignNum.show || levelNum.show ) ? 350 : 100 ), GUILayout.ExpandWidth( false ) } );
+                GUILayout.BeginHorizontal( new GUILayoutOption[] { GUILayout.MinHeight( campaignNum.show || levelNum.show ? 350 : 100 ), GUILayout.ExpandWidth( false ) } );
                 {
                     GUILayout.BeginVertical();
                     {
@@ -883,21 +909,22 @@ namespace Utility_Mod
 
                         GUILayout.Space( 25 );
 
-                        GUILayout.BeginHorizontal( new GUILayoutOption[] { GUILayout.MinHeight( ( controllerDropdown.show ) ? 350 : 30 ), GUILayout.ExpandWidth( false ) } );
+                        GUILayout.BeginHorizontal( new GUILayoutOption[] { GUILayout.MinHeight( controllerDropdown.show ? 350 : 30 ), GUILayout.ExpandWidth( false ) } );
                         {
                             GUILayout.Space( 1 );
                             if ( !dropdownActive )
                             {
-                                Main.settings.goToLevelOnStartup = GUILayout.Toggle( Main.settings.goToLevelOnStartup, new GUIContent( "Go to level on startup", "Spawns you into the level as soon as the game starts." ), WindowScaling.ScaledWidth( 150 ) );
+                                settings.goToLevelOnStartup = GUILayout.Toggle( settings.goToLevelOnStartup,
+                                    new GUIContent( "Go to level on startup", "Spawns you into the level as soon as the game starts." ), WindowScaling.ScaledWidth( 150 ) );
 
                                 lastRect = GUILayoutUtility.GetLastRect();
                                 lastRect.y += 25;
                                 lastRect.width += 500;
 
-                                controllerDropdown.indexNumber = Main.settings.goToLevelControllerNum;
+                                controllerDropdown.indexNumber = settings.goToLevelControllerNum;
                                 if ( controllerDropdown.OnGUI( modEntry ) )
                                 {
-                                    Main.settings.goToLevelControllerNum = controllerDropdown.indexNumber;
+                                    settings.goToLevelControllerNum = controllerDropdown.indexNumber;
                                 }
 
                                 if ( GUI.tooltip != previousToolTip )
@@ -920,7 +947,8 @@ namespace Utility_Mod
                             if ( !dropdownActive )
                             {
 
-                                if ( GUILayout.Button( new GUIContent( "Previous Level", "This only works in game" ), new GUILayoutOption[] { WindowScaling.ScaledWidth( 150 ), GUILayout.ExpandWidth( false ) } ) )
+                                if ( GUILayout.Button( new GUIContent( "Previous Level", "This only works in game" ),
+                                        new GUILayoutOption[] { WindowScaling.ScaledWidth( 150 ), GUILayout.ExpandWidth( false ) } ) )
                                 {
                                     ChangeLevel( -1 );
                                 }
@@ -929,7 +957,8 @@ namespace Utility_Mod
                                 lastRect.y += 20;
                                 lastRect.width += 500;
 
-                                if ( GUILayout.Button( new GUIContent( "Next Level", "This only works in game" ), new GUILayoutOption[] { WindowScaling.ScaledWidth( 150 ), GUILayout.ExpandWidth( false ) } ) )
+                                if ( GUILayout.Button( new GUIContent( "Next Level", "This only works in game" ),
+                                        new GUILayoutOption[] { WindowScaling.ScaledWidth( 150 ), GUILayout.ExpandWidth( false ) } ) )
                                 {
                                     ChangeLevel( 1 );
                                 }
@@ -951,7 +980,7 @@ namespace Utility_Mod
             GUILayout.Space( 15 );
         }
 
-        static void ShowCheatOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowCheatOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             if ( keybindingMode )
             {
@@ -1042,7 +1071,9 @@ namespace Utility_Mod
                 {
                     if ( currentCharacter != null )
                     {
-                        ProjectileController.SpawnGrenadeOverNetwork( ProjectileController.GetMechDropGrenadePrefab(), currentCharacter, currentCharacter.X + Mathf.Sign( currentCharacter.transform.localScale.x ) * 8f, currentCharacter.Y + 8f, 0.001f, 0.011f, Mathf.Sign( currentCharacter.transform.localScale.x ) * 200f, 150f, currentCharacter.playerNum );
+                        ProjectileController.SpawnGrenadeOverNetwork( ProjectileController.GetMechDropGrenadePrefab(), currentCharacter,
+                            currentCharacter.X + Mathf.Sign( currentCharacter.transform.localScale.x ) * 8f, currentCharacter.Y + 8f, 0.001f, 0.011f,
+                            Mathf.Sign( currentCharacter.transform.localScale.x ) * 200f, 150f, currentCharacter.playerNum );
                     }
                 }
 
@@ -1061,9 +1092,10 @@ namespace Utility_Mod
 
                 GUILayout.Label( "Time Slow Factor: " + settings.slowTimeFactor );
 
-                if ( settings.slowTimeFactor != ( settings.slowTimeFactor = GUILayout.HorizontalSlider( settings.slowTimeFactor, 0, 5, WindowScaling.ScaledWidth( 200 ) ) ) && settings.slowTime )
+                if ( settings.slowTimeFactor != ( settings.slowTimeFactor = GUILayout.HorizontalSlider( settings.slowTimeFactor, 0, 5, WindowScaling.ScaledWidth( 200 ) ) ) &&
+                     settings.slowTime )
                 {
-                    Main.StartTimeSlow();
+                    StartTimeSlow();
                 }
 
                 GUILayout.EndHorizontal();
@@ -1098,7 +1130,7 @@ namespace Utility_Mod
 
                 if ( GUILayout.Button( "Load Current Scene", GUILayout.Width( 200 ) ) )
                 {
-                    if ( !Main.settings.cameraShake )
+                    if ( !settings.cameraShake )
                     {
                         PlayerOptions.Instance.cameraShakeAmount = 0f;
                     }
@@ -1110,7 +1142,7 @@ namespace Utility_Mod
                 {
                     for ( int i = 0; i < SceneManager.sceneCount; ++i )
                     {
-                        Main.Log( "Scene Name: " + SceneManager.GetSceneAt( i ).name );
+                        Log( "Scene Name: " + SceneManager.GetSceneAt( i ).name );
                     }
                 }
 
@@ -1120,7 +1152,7 @@ namespace Utility_Mod
             }
         }
 
-        static void ShowTeleportOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowTeleportOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             if ( keybindingMode )
             {
@@ -1329,7 +1361,7 @@ namespace Utility_Mod
             }
         }
 
-        static void ShowDebugOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowDebugOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             if ( keybindingMode )
             {
@@ -1359,48 +1391,52 @@ namespace Utility_Mod
 
                 GUILayout.Space( 10 );
 
-                settings.suppressAnnouncer = GUILayout.Toggle( settings.suppressAnnouncer, new GUIContent( "Suppress Announcer", "Disables the Countdown at the start of levels" ) );
+                settings.suppressAnnouncer =
+                    GUILayout.Toggle( settings.suppressAnnouncer, new GUIContent( "Suppress Announcer", "Disables the Countdown at the start of levels" ) );
 
                 GUILayout.Space( 10 );
 
-                settings.maxCageSpawns = GUILayout.Toggle( settings.maxCageSpawns, new GUIContent( "Max Cage Spawns", "Forces every cage that spawns on the map to contain a prisoner" ) );
+                settings.maxCageSpawns = GUILayout.Toggle( settings.maxCageSpawns,
+                    new GUIContent( "Max Cage Spawns", "Forces every cage that spawns on the map to contain a prisoner" ) );
 
                 GUILayout.Space( 10 );
 
-                settings.disablePlayerBubbles = GUILayout.Toggle( settings.disablePlayerBubbles, new GUIContent( "Disable Player Bubbles", "Disables the player bubbles that appear above characters" ) );
+                settings.disablePlayerBubbles = GUILayout.Toggle( settings.disablePlayerBubbles,
+                    new GUIContent( "Disable Player Bubbles", "Disables the player bubbles that appear above characters" ) );
 
                 GUILayout.Space( 10 );
 
                 GUILayout.Label( new GUIContent( "Test Dummy Default Mode:", "Mode new test dummies start in" ), GUI.skin.label );
-                settings.testDummyDefaultMode = (TestDummyMode)GUILayout.SelectionGrid(
-                    (int)settings.testDummyDefaultMode,
-                    new GUIContent[] { new GUIContent( "Auto-Reset", "Effects play out, then the dummy snaps back after a delay" ), new GUIContent( "Locked", "Dummy is pinned in place and never moves" ), new GUIContent( "Free", "Full mook behavior including death; no automatic reset" ) },
-                    3,
-                    WindowScaling.ScaledWidth( 300 ) );
+                settings.testDummyDefaultMode = (TestDummyMode)GUILayout.SelectionGrid( (int)settings.testDummyDefaultMode, new GUIContent[]
+                {
+                    new GUIContent( "Auto-Reset", "Effects play out, then the dummy snaps back after a delay" ),
+                    new GUIContent( "Locked", "Dummy is pinned in place and never moves" ), new GUIContent( "Free", "Full mook behavior including death; no automatic reset" )
+                }, 3, WindowScaling.ScaledWidth( 300 ) );
 
                 GUILayout.Space( 5 );
 
                 GUILayout.BeginHorizontal();
                 {
-                    GUILayout.Label( new GUIContent( "Auto-Reset Delay: " + settings.testDummyAutoResetDelay.ToString( "0.00" ) + "s",
-                        "Seconds after the last hit before an Auto-Reset dummy snaps back" ),
-                        WindowScaling.ScaledWidth( 250 ) );
+                    GUILayout.Label(
+                        new GUIContent( "Auto-Reset Delay: " + settings.testDummyAutoResetDelay.ToString( "0.00" ) + "s",
+                            "Seconds after the last hit before an Auto-Reset dummy snaps back" ), WindowScaling.ScaledWidth( 250 ) );
                     settings.testDummyAutoResetDelay = GUILayout.HorizontalSlider( settings.testDummyAutoResetDelay, 0.1f, 5f, WindowScaling.ScaledWidth( 200 ) );
                 }
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
                 {
-                    GUILayout.Label( new GUIContent( "Stats Auto-Clear Delay: " + settings.testDummyStatsAutoClearDelay.ToString( "0.0" ) + "s",
-                        "Seconds of no damage before stats reset themselves" ),
-                        WindowScaling.ScaledWidth( 250 ) );
+                    GUILayout.Label(
+                        new GUIContent( "Stats Auto-Clear Delay: " + settings.testDummyStatsAutoClearDelay.ToString( "0.0" ) + "s",
+                            "Seconds of no damage before stats reset themselves" ), WindowScaling.ScaledWidth( 250 ) );
                     settings.testDummyStatsAutoClearDelay = GUILayout.HorizontalSlider( settings.testDummyStatsAutoClearDelay, 1f, 60f, WindowScaling.ScaledWidth( 200 ) );
                 }
                 GUILayout.EndHorizontal();
 
                 GUILayout.Space( 10 );
 
-                settings.showMousePosition = GUILayout.Toggle( settings.showMousePosition, new GUIContent( "Show Mouse Position", "Displays the world coordinates of the mouse cursor on screen" ) );
+                settings.showMousePosition = GUILayout.Toggle( settings.showMousePosition,
+                    new GUIContent( "Show Mouse Position", "Displays the world coordinates of the mouse cursor on screen" ) );
 
                 Rect lastRect = GUILayoutUtility.GetLastRect();
                 lastRect.y += 20;
@@ -1414,7 +1450,8 @@ namespace Utility_Mod
                 GUILayout.Space( 30 );
 
 
-                if ( settings.setZoom != ( settings.setZoom = GUILayout.Toggle( settings.setZoom, new GUIContent( "Set Zoom Level", "Overrides the default zoom level of the camera" ) ) ) )
+                if ( settings.setZoom !=
+                     ( settings.setZoom = GUILayout.Toggle( settings.setZoom, new GUIContent( "Set Zoom Level", "Overrides the default zoom level of the camera" ) ) ) )
                 {
                     if ( !settings.setZoom )
                     {
@@ -1447,7 +1484,8 @@ namespace Utility_Mod
 
                 // Unity Log Capture Options
                 bool newCaptureState = GUILayout.Toggle( settings.captureUnityLogs,
-                    new GUIContent( "Capture Unity Logs", "Captures Unity's Debug.Log output, warnings, and errors to UnityModManager's log file. Logs are color-coded: red for errors, yellow for warnings, blue for info." ) );
+                    new GUIContent( "Capture Unity Logs",
+                        "Captures Unity's Debug.Log output, warnings, and errors to UnityModManager's log file. Logs are color-coded: red for errors, yellow for warnings, blue for info." ) );
 
                 lastRect = GUILayoutUtility.GetLastRect();
 
@@ -1547,7 +1585,7 @@ namespace Utility_Mod
             GUILayout.Label( "Hold Shift while pressing Increase/Decrease for 5x step size" );
         }
 
-        static void ShowRightClickOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowRightClickOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             GUIStyle headerStyle = new GUIStyle( GUI.skin.label );
             headerStyle.fontStyle = FontStyle.Bold;
@@ -1584,7 +1622,7 @@ namespace Utility_Mod
             GUILayout.BeginHorizontal();
             if ( GUILayout.Button( new GUIContent( "Show Help", "View keyboard shortcuts and usage instructions" ), WindowScaling.ScaledWidth( 100 ) ) )
             {
-                var contextMenuManager = ContextMenuManager.Instance;
+                ContextMenuManager contextMenuManager = ContextMenuManager.Instance;
                 if ( contextMenuManager != null )
                 {
                     contextMenuManager.ShowHelpMenu();
@@ -1595,7 +1633,8 @@ namespace Utility_Mod
             GUILayout.Space( 10 );
 
             GUILayout.BeginHorizontal();
-            GUILayout.Label( new GUIContent( "Hold Duration:", "How long to hold right-click before the menu opens (when no quick action is set)" ), WindowScaling.ScaledWidth( 150 ) );
+            GUILayout.Label( new GUIContent( "Hold Duration:", "How long to hold right-click before the menu opens (when no quick action is set)" ),
+                WindowScaling.ScaledWidth( 150 ) );
             GUILayout.Label( settings.contextMenuHoldDuration.ToString( "0.00" ) + "s", WindowScaling.ScaledWidth( 50 ) );
             settings.contextMenuHoldDuration = GUILayout.HorizontalSlider( settings.contextMenuHoldDuration, 0.1f, 1.0f, WindowScaling.ScaledWidth( 200 ) );
             GUILayout.EndHorizontal();
@@ -1612,8 +1651,7 @@ namespace Utility_Mod
 
             // Recent Items
             GUILayout.BeginHorizontal();
-            settings.enableRecentItems = GUILayout.Toggle( settings.enableRecentItems,
-                new GUIContent( "Enable Recent Items", "Shows recently used items at the top of menus" ) );
+            settings.enableRecentItems = GUILayout.Toggle( settings.enableRecentItems, new GUIContent( "Enable Recent Items", "Shows recently used items at the top of menus" ) );
             GUILayout.EndHorizontal();
 
             GUILayout.Space( 10 );
@@ -1638,7 +1676,8 @@ namespace Utility_Mod
 
             // Quick Clone keybinding
             GUILayout.BeginHorizontal();
-            GUILayout.Label( new GUIContent( "Quick Clone:", "Press this key to instantly clone the object (enemy or block) under your cursor. Press again to exit." ), WindowScaling.ScaledWidth( 100 ) );
+            GUILayout.Label( new GUIContent( "Quick Clone:", "Press this key to instantly clone the object (enemy or block) under your cursor. Press again to exit." ),
+                WindowScaling.ScaledWidth( 100 ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 25;
             lastRect.width += 700;
@@ -1658,11 +1697,11 @@ namespace Utility_Mod
             GUILayout.Space( 10 );
 
             GUILayout.Label( new GUIContent( "Paint Mode Type:", "Hold Shift+Right-click and drag to continuously spawn enemies" ), GUI.skin.label );
-            settings.enemyPaintMode = (EnemyPaintMode)GUILayout.SelectionGrid(
-                (int)settings.enemyPaintMode,
-                new GUIContent[] { new GUIContent( "Time-based", "Spawns enemies at regular time intervals while dragging" ), new GUIContent( "Distance-based", "Spawns enemies only when you've moved a certain distance" ) },
-                2,
-                WindowScaling.ScaledWidth( 300 ) );
+            settings.enemyPaintMode = (EnemyPaintMode)GUILayout.SelectionGrid( (int)settings.enemyPaintMode, new GUIContent[]
+            {
+                new GUIContent( "Time-based", "Spawns enemies at regular time intervals while dragging" ),
+                new GUIContent( "Distance-based", "Spawns enemies only when you've moved a certain distance" )
+            }, 2, WindowScaling.ScaledWidth( 300 ) );
             GUILayout.Space( 5 );
 
             if ( settings.enemyPaintMode == EnemyPaintMode.TimeBased )
@@ -1684,7 +1723,8 @@ namespace Utility_Mod
 
             // Block/Doodad spawn distance
             GUILayout.BeginHorizontal();
-            GUILayout.Label( new GUIContent( "Block/Doodad Spawn Distance:", "Distance in blocks you must move before placing another block or doodad in paint mode" ), WindowScaling.ScaledWidth( 200 ) );
+            GUILayout.Label( new GUIContent( "Block/Doodad Spawn Distance:", "Distance in blocks you must move before placing another block or doodad in paint mode" ),
+                WindowScaling.ScaledWidth( 200 ) );
             lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 25;
             lastRect.width += 500;
@@ -1816,7 +1856,7 @@ namespace Utility_Mod
             GUILayout.Space( 30 );
         }
 
-        static void ShowKeybindingOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowKeybindingOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             GUILayout.BeginVertical();
             {
@@ -1835,14 +1875,11 @@ namespace Utility_Mod
             GUILayout.Space( 10 );
         }
 
-        static void ShowSettingsProfilesOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
+        private static void ShowSettingsProfilesOptions( UnityModManager.ModEntry modEntry, ref string previousToolTip )
         {
             GUILayout.BeginHorizontal();
-            string currentProfile = string.IsNullOrEmpty( settings.lastLoadedProfileName )
-                ? "None"
-                : settings.lastLoadedProfileName;
-            GUILayout.Label( new GUIContent( $"Current Profile: {currentProfile}",
-                "The last profile that was loaded. Settings may have been modified since." ) );
+            string currentProfile = string.IsNullOrEmpty( settings.lastLoadedProfileName ) ? "None" : settings.lastLoadedProfileName;
+            GUILayout.Label( new GUIContent( $"Current Profile: {currentProfile}", "The last profile that was loaded. Settings may have been modified since." ) );
 
             Rect lastRect = GUILayoutUtility.GetLastRect();
             lastRect.y += 20;
@@ -1858,7 +1895,7 @@ namespace Utility_Mod
 
             GUILayout.Space( 25 );
 
-            var profiles = settings.GetAvailableProfiles();
+            List<string> profiles = settings.GetAvailableProfiles();
             if ( profiles.Count > 0 )
             {
                 GUILayout.BeginHorizontal();
@@ -1866,12 +1903,7 @@ namespace Utility_Mod
                 GUILayout.EndHorizontal();
 
                 GUILayout.BeginHorizontal();
-                int selectedIndex = GUILayout.SelectionGrid(
-                    profiles.IndexOf( selectedProfileName ),
-                    profiles.ToArray(),
-                    1,
-                    GUILayout.Width( 300 )
-                );
+                int selectedIndex = GUILayout.SelectionGrid( profiles.IndexOf( selectedProfileName ), profiles.ToArray(), 1, GUILayout.Width( 300 ) );
                 selectedProfileName = selectedIndex >= 0 ? profiles[selectedIndex] : null;
                 GUILayout.EndHorizontal();
 
@@ -1944,8 +1976,7 @@ namespace Utility_Mod
 
             newProfileName = GUILayout.TextField( newProfileName, GUILayout.Width( 200 ) );
 
-            bool validName = !string.IsNullOrEmpty( newProfileName ) &&
-                             ValidateProfileName( newProfileName );
+            bool validName = !string.IsNullOrEmpty( newProfileName ) && ValidateProfileName( newProfileName );
 
             GUI.enabled = validName;
 
@@ -1959,9 +1990,9 @@ namespace Utility_Mod
                         string oldPath = settings.GetProfilePath( oldName );
                         string newPath = settings.GetProfilePath( newProfileName );
 
-                        if ( System.IO.File.Exists( oldPath ) && !System.IO.File.Exists( newPath ) )
+                        if ( File.Exists( oldPath ) && !File.Exists( newPath ) )
                         {
-                            System.IO.File.Move( oldPath, newPath );
+                            File.Move( oldPath, newPath );
                             selectedProfileName = newProfileName;
                             if ( settings.lastLoadedProfileName == oldName )
                             {
@@ -1971,7 +2002,7 @@ namespace Utility_Mod
                         }
                     }
                     newProfileName = "";
-                    isRenamingProfile = false;  // Exit rename mode
+                    isRenamingProfile = false; // Exit rename mode
                 }
 
                 GUI.enabled = true;
@@ -1979,7 +2010,7 @@ namespace Utility_Mod
                 if ( GUILayout.Button( new GUIContent( "Cancel", "Cancel rename" ), GUILayout.Width( 80 ) ) )
                 {
                     newProfileName = "";
-                    isRenamingProfile = false;  // Exit rename mode
+                    isRenamingProfile = false; // Exit rename mode
                 }
             }
             else
@@ -2038,9 +2069,12 @@ namespace Utility_Mod
             GUILayout.Space( 30 );
         }
 
-        static bool ValidateProfileName( string name )
+        private static bool ValidateProfileName( string name )
         {
-            if ( string.IsNullOrEmpty( name ) ) return false;
+            if ( string.IsNullOrEmpty( name ) )
+            {
+                return false;
+            }
 
             foreach ( char c in name )
             {
@@ -2053,16 +2087,16 @@ namespace Utility_Mod
             return true;
         }
 
-        static void ExportProfileToClipboard( string profileName )
+        private static void ExportProfileToClipboard( string profileName )
         {
             try
             {
                 string profilePath = settings.GetProfilePath( profileName );
-                if ( System.IO.File.Exists( profilePath ) )
+                if ( File.Exists( profilePath ) )
                 {
-                    string xmlContent = System.IO.File.ReadAllText( profilePath );
+                    string xmlContent = File.ReadAllText( profilePath );
                     byte[] bytes = System.Text.Encoding.UTF8.GetBytes( xmlContent );
-                    string base64 = System.Convert.ToBase64String( bytes );
+                    string base64 = Convert.ToBase64String( bytes );
                     GUIUtility.systemCopyBuffer = base64;
                 }
             }
@@ -2072,33 +2106,33 @@ namespace Utility_Mod
             }
         }
 
-        static void ImportProfileFromClipboard()
+        private static void ImportProfileFromClipboard()
         {
             try
             {
                 string clipboard = GUIUtility.systemCopyBuffer;
                 if ( !string.IsNullOrEmpty( clipboard ) )
                 {
-                    byte[] bytes = System.Convert.FromBase64String( clipboard );
+                    byte[] bytes = Convert.FromBase64String( clipboard );
                     string xmlContent = System.Text.Encoding.UTF8.GetString( bytes );
 
-                    var serializer = new System.Xml.Serialization.XmlSerializer( typeof( Settings ) );
-                    using ( var reader = new System.IO.StringReader( xmlContent ) )
+                    XmlSerializer serializer = new XmlSerializer( typeof( Settings ) );
+                    using ( StringReader reader = new StringReader( xmlContent ) )
                     {
                         Settings testSettings = (Settings)serializer.Deserialize( reader );
 
                         string profileName = "Imported";
                         int counter = 1;
-                        var existingProfiles = settings.GetAvailableProfiles();
+                        List<string> existingProfiles = settings.GetAvailableProfiles();
                         while ( existingProfiles.Contains( profileName ) )
                         {
                             profileName = $"Imported_{counter}";
                             counter++;
                         }
 
-                        System.IO.Directory.CreateDirectory( Settings.ProfilesDirectory );
+                        Directory.CreateDirectory( Settings.ProfilesDirectory );
                         string profilePath = settings.GetProfilePath( profileName );
-                        System.IO.File.WriteAllText( profilePath, xmlContent );
+                        File.WriteAllText( profilePath, xmlContent );
 
                         selectedProfileName = profileName;
                     }
@@ -2110,7 +2144,7 @@ namespace Utility_Mod
             }
         }
 
-        static void ShowKeybindingButton( string actionName )
+        private static void ShowKeybindingButton( string actionName )
         {
             if ( keybindings.ContainsKey( actionName ) )
             {
@@ -2145,7 +2179,7 @@ namespace Utility_Mod
             }
         }
 
-        static void ExecuteAction( string actionName, bool shiftHeld = false )
+        private static void ExecuteAction( string actionName, bool shiftHeld = false )
         {
             switch ( actionName )
             {
@@ -2246,7 +2280,9 @@ namespace Utility_Mod
                 case "Summon Mech":
                     if ( currentCharacter != null )
                     {
-                        ProjectileController.SpawnGrenadeOverNetwork( ProjectileController.GetMechDropGrenadePrefab(), currentCharacter, currentCharacter.X + Mathf.Sign( currentCharacter.transform.localScale.x ) * 8f, currentCharacter.Y + 8f, 0.001f, 0.011f, Mathf.Sign( currentCharacter.transform.localScale.x ) * 200f, 150f, currentCharacter.playerNum );
+                        ProjectileController.SpawnGrenadeOverNetwork( ProjectileController.GetMechDropGrenadePrefab(), currentCharacter,
+                            currentCharacter.X + Mathf.Sign( currentCharacter.transform.localScale.x ) * 8f, currentCharacter.Y + 8f, 0.001f, 0.011f,
+                            Mathf.Sign( currentCharacter.transform.localScale.x ) * 200f, 150f, currentCharacter.playerNum );
                     }
                     break;
 
@@ -2481,7 +2517,7 @@ namespace Utility_Mod
 
                 // Context Menu Options
                 case "Quick Clone (Under Cursor)":
-                    var contextMenuManager = ContextMenuManager.Instance;
+                    ContextMenuManager contextMenuManager = ContextMenuManager.Instance;
                     if ( settings.contextMenuEnabled && contextMenuManager != null )
                     {
                         contextMenuManager.QuickCloneUnderCursor();
@@ -2514,7 +2550,7 @@ namespace Utility_Mod
             return true;
         }
 
-        static Block CreateBlock( int x, int y, BlockType blockType, Block prefabOverride = null )
+        private static Block CreateBlock( int x, int y, BlockType blockType, Block prefabOverride = null )
         {
             Traverse trav = Traverse.Create( Map.Instance );
             GroundType placeGroundType = GroundType.Earth;
@@ -2814,7 +2850,7 @@ namespace Utility_Mod
             return SpawnBlockInternal( row, column, blockType );
         }
 
-        static Block GetFootprintPrefab( BlockType blockType )
+        private static Block GetFootprintPrefab( BlockType blockType )
         {
             switch ( blockType )
             {
@@ -2833,7 +2869,7 @@ namespace Utility_Mod
             }
         }
 
-        static bool TryGetFootprint( Block prefab, int column, int row, List<GridPoint> cells )
+        private static bool TryGetFootprint( Block prefab, int column, int row, List<GridPoint> cells )
         {
             cells.Add( new GridPoint( column, row ) );
 
@@ -2871,7 +2907,7 @@ namespace Utility_Mod
             return true;
         }
 
-        static void GetGridSize( Block block, out int width, out int height )
+        private static void GetGridSize( Block block, out int width, out int height )
         {
             width = 1;
             height = 1;
@@ -2892,12 +2928,12 @@ namespace Utility_Mod
             }
         }
 
-        static bool IsInsideMap( int column, int row )
+        private static bool IsInsideMap( int column, int row )
         {
             return column >= 0 && column < Map.MapData.Width && row >= 0 && row < Map.MapData.Height;
         }
 
-        static bool IsFootprintFree( Block prefab, int column, int row )
+        private static bool IsFootprintFree( Block prefab, int column, int row )
         {
             List<GridPoint> cells = new List<GridPoint>();
             if ( !TryGetFootprint( prefab, column, row, cells ) )
@@ -2914,7 +2950,7 @@ namespace Utility_Mod
             return true;
         }
 
-        static void ClaimPendingFootprint( Block block )
+        private static void ClaimPendingFootprint( Block block )
         {
             if ( Map.isEditing )
             {
@@ -2979,8 +3015,8 @@ namespace Utility_Mod
                     Map.blocks[column, row] = block;
 
                     // Update groundTypes array (important for game logic)
-                    var groundTypesField = Traverse.Create( Map.Instance ).Field( "groundTypes" );
-                    var groundTypes = groundTypesField.GetValue() as GroundType[,];
+                    Traverse groundTypesField = Traverse.Create( Map.Instance ).Field( "groundTypes" );
+                    GroundType[,] groundTypes = groundTypesField.GetValue() as GroundType[,];
                     if ( groundTypes != null )
                     {
                         groundTypes[column, row] = block.groundType;
@@ -3010,7 +3046,10 @@ namespace Utility_Mod
                 block = CreateBlock( column, row, blockType );
             }
 
-            if ( block == null ) return false;
+            if ( block == null )
+            {
+                return false;
+            }
             // Map.LoadArea runs this setup only on blocks of size 1
             if ( block.size == 1 )
             {
@@ -3048,7 +3087,7 @@ namespace Utility_Mod
             block.RegisterBlockOnNetwork();
             if ( block is DirtBlock )
             {
-                DirtBlock dirtBlock = ( block as DirtBlock );
+                DirtBlock dirtBlock = block as DirtBlock;
                 dirtBlock.addDecorations = false;
                 dirtBlock.backgroundPrefabs = null;
                 dirtBlock.backgroundEdgesPrefabs = null;
@@ -3098,7 +3137,7 @@ namespace Utility_Mod
             return SpawnDoodadInternal( row, column, doodadType );
         }
 
-        static GameObject SpawnDoodadInternal( int row, int column, SpawnableDoodadType doodadType )
+        private static GameObject SpawnDoodadInternal( int row, int column, SpawnableDoodadType doodadType )
         {
             DoodadInfo doodad = new DoodadInfo();
             doodad.position = new GridPoint( column, row );
@@ -3189,12 +3228,12 @@ namespace Utility_Mod
                 // Hanging Objects
                 case SpawnableDoodadType.HangingVines:
                     doodad.type = DoodadType.HangingDoodads;
-                    doodad.variation = 1;  // Hanging Vines is at index 1
+                    doodad.variation = 1; // Hanging Vines is at index 1
                     result = Map.Instance.PlaceDoodad( doodad );
                     break;
                 case SpawnableDoodadType.HangingBrazier:
                     doodad.type = DoodadType.HangingDoodads;
-                    doodad.variation = 2;  // Brazier is at index 2
+                    doodad.variation = 2; // Brazier is at index 2
                     result = Map.Instance.PlaceDoodad( doodad );
                     break;
             }
@@ -3246,7 +3285,7 @@ namespace Utility_Mod
             }
         }
 
-        static void DetermineLevelsInCampaign()
+        private static void DetermineLevelsInCampaign()
         {
             if ( lastCampaignNum != campaignNum.indexNumber )
             {
@@ -3261,7 +3300,7 @@ namespace Utility_Mod
             lastCampaignNum = campaignNum.indexNumber;
         }
 
-        static void SyncLevelDropdowns()
+        private static void SyncLevelDropdowns()
         {
             if ( !settings.isCustomCampaignStarting )
             {
@@ -3354,7 +3393,7 @@ namespace Utility_Mod
                 return;
             }
 
-            if ( !Main.settings.cameraShake )
+            if ( !settings.cameraShake )
             {
                 PlayerOptions.Instance.cameraShakeAmount = 0f;
             }
@@ -3399,9 +3438,13 @@ namespace Utility_Mod
                 LevelSelectionController.campaignToLoad = customCampaignName;
 
                 if ( customCampaignIsPublished )
+                {
                     LevelSelectionController.currentCampaign = FileIO.LoadPublishedCampaignFromDisk( customCampaignName, ".bfg" );
+                }
                 else
+                {
                     LevelSelectionController.currentCampaign = FileIO.LoadCampaignFromDisk( customCampaignName );
+                }
 
                 LevelSelectionController.CurrentLevelNum = levelIndex;
                 GameState.Instance.returnToWorldMap = false;
@@ -3448,7 +3491,7 @@ namespace Utility_Mod
 
         public static void GoToOnlineCampaignLevel( string workshopId, int levelIndex )
         {
-            if ( !Main.settings.cameraShake )
+            if ( !settings.cameraShake )
             {
                 PlayerOptions.Instance.cameraShakeAmount = 0f;
             }
@@ -3483,7 +3526,7 @@ namespace Utility_Mod
             pendingOnlineLevelIndex = levelIndex;
 
             // Trigger async download
-            var fileId = new PublishedFileId_t( ulong.Parse( workshopId ) );
+            PublishedFileId_t fileId = new PublishedFileId_t( ulong.Parse( workshopId ) );
             SteamController.LoadLevel( fileId );
         }
 
@@ -3508,7 +3551,7 @@ namespace Utility_Mod
             GameModeController.LoadNextScene( GameState.Instance );
         }
 
-        static void ChangeLevel( int levelNum )
+        private static void ChangeLevel( int levelNum )
         {
             LevelSelectionController.CurrentLevelNum += levelNum;
 
@@ -3516,7 +3559,7 @@ namespace Utility_Mod
             GameModeController.RestartLevel();
         }
 
-        static void UnlockTerritory( WorldTerritory3D territory )
+        private static void UnlockTerritory( WorldTerritory3D territory )
         {
             switch ( territory.properties.territoryName )
             {
@@ -3641,9 +3684,7 @@ namespace Utility_Mod
             // Check for local custom campaign
             if ( LevelSelectionController.loadCustomCampaign )
             {
-                return LevelSelectionController.currentCampaign?.header?.name
-                    ?? LevelSelectionController.campaignToLoad
-                    ?? "Custom Campaign";
+                return LevelSelectionController.currentCampaign?.header?.name ?? LevelSelectionController.campaignToLoad ?? "Custom Campaign";
             }
 
             // Built-in campaign

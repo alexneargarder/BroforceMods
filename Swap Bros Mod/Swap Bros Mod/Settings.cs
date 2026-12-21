@@ -10,7 +10,7 @@ namespace Swap_Bros_Mod
         AlphabeticalZA = 2
     }
 
-    public class Settings : UnityModManagerNet.UnityModManager.ModSettings
+    public class Settings : UnityModManager.ModSettings
     {
         public bool alwaysChosen = false;
         public bool ignoreCurrentUnlocked = false;

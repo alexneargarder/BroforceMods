@@ -6,9 +6,8 @@ using System.Reflection;
 namespace Unity_Inspector_Mod
 {
     /// <summary>
-    /// One step of a dotted member path: the object the segment was read from, the member that
-    /// read it, and the value it produced. The member is kept so the write-back check, the
-    /// write-back itself and the read all name the same one.
+    /// One step of a dotted member path: the object the segment was read from, the member that read it, and the value it produced. The member is kept so the write-back check,
+    /// the write-back itself and the read all name the same one.
     /// </summary>
     internal class MemberPathStep
     {
@@ -21,9 +20,7 @@ namespace Unity_Inspector_Mod
         public bool IsValueType;
     }
 
-    /// <summary>
-    /// The result of walking everything but the last segment of a dotted member path.
-    /// </summary>
+    /// <summary>The result of walking everything but the last segment of a dotted member path.</summary>
     internal class MemberPathResolution
     {
         public bool Success;
@@ -36,14 +33,12 @@ namespace Unity_Inspector_Mod
     }
 
     /// <summary>
-    /// Dotted member paths and did-you-mean suggestions, shared by inspect_component and
-    /// modify_component. Every segment resolves through FindMember, so the member a link is
+    /// Dotted member paths and did-you-mean suggestions, shared by inspect_component and modify_component. Every segment resolves through FindMember, so the member a link is
     /// checked and written through is the member it was read through.
     /// </summary>
     internal static class MemberPath
     {
-        public const BindingFlags MemberFlags = BindingFlags.DeclaredOnly | BindingFlags.Public
-                                                                          | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
+        public const BindingFlags MemberFlags = BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
         private const int MaxSuggestions = 5;
         private const int MaxDistance = 3;
@@ -67,16 +62,15 @@ namespace Unity_Inspector_Mod
         }
 
         /// <summary>
-        /// Walks every segment but the last. On success Owner holds the final segment and Chain
-        /// carries the links that led to it; on failure Reason, Error and, for a name that
+        /// Walks every segment but the last. On success Owner holds the final segment and Chain carries the links that led to it; on failure Reason, Error and, for a name that
         /// resolves nowhere, Suggestions say why.
         /// </summary>
         public static MemberPathResolution ResolveOwner( object root, string path )
         {
-            var resolution = new MemberPathResolution();
-            var segments = path.Split( HarmonyExtensions.PATH_SEPARATOR );
+            MemberPathResolution resolution = new MemberPathResolution();
+            string[] segments = path.Split( HarmonyExtensions.PATH_SEPARATOR );
 
-            foreach ( var segment in segments )
+            foreach ( string segment in segments )
             {
                 if ( segment.Length == 0 )
                 {
@@ -93,7 +87,7 @@ namespace Unity_Inspector_Mod
                 string segment = segments[i];
                 string walked = string.Join( Separator, segments, 0, i + 1 );
 
-                var currentType = current.GetType();
+                Type currentType = current.GetType();
 
                 int index;
                 string indexError;
@@ -143,11 +137,12 @@ namespace Unity_Inspector_Mod
                 // intermediate segment must refuse it too, or the write lands in the copy.
                 if ( property != null )
                 {
-                    var shared = GameObjectInspector.SharedTwin( property );
+                    PropertyInfo shared = GameObjectInspector.SharedTwin( property );
                     if ( shared != null )
                     {
                         resolution.Reason = "error";
-                        resolution.Error = $"Cannot resolve '{path}': reading '{walked}' would instantiate a copy of {property.DeclaringType.Name}.{property.Name} - walk through {shared.Name} instead";
+                        resolution.Error =
+                            $"Cannot resolve '{path}': reading '{walked}' would instantiate a copy of {property.DeclaringType.Name}.{property.Name} - walk through {shared.Name} instead";
                         return resolution;
                     }
                 }
@@ -177,9 +172,7 @@ namespace Unity_Inspector_Mod
                 if ( IsNullReference( value ) )
                 {
                     resolution.Reason = "error";
-                    resolution.Error = value == null
-                        ? $"Cannot resolve '{path}': '{walked}' is null"
-                        : $"Cannot resolve '{path}': '{walked}' is a destroyed UnityEngine.Object";
+                    resolution.Error = value == null ? $"Cannot resolve '{path}': '{walked}' is null" : $"Cannot resolve '{path}': '{walked}' is a destroyed UnityEngine.Object";
                     return resolution;
                 }
 
@@ -193,8 +186,8 @@ namespace Unity_Inspector_Mod
         }
 
         /// <summary>
-        /// A value-type link hands out a boxed copy, so a write past one is only visible once it
-        /// is stored back. Reports the link that would swallow the write, before anything is written.
+        /// A value-type link hands out a boxed copy, so a write past one is only visible once it is stored back. Reports the link that would swallow the write, before anything is
+        /// written.
         /// </summary>
         public static string CheckWriteBack( MemberPathResolution resolution, out string reason )
         {
@@ -202,7 +195,7 @@ namespace Unity_Inspector_Mod
 
             for ( int i = resolution.Chain.Count - 1; i >= 0; i-- )
             {
-                var step = resolution.Chain[i];
+                MemberPathStep step = resolution.Chain[i];
                 if ( !step.IsValueType )
                 {
                     break;
@@ -227,7 +220,8 @@ namespace Unity_Inspector_Mod
                 else if ( !step.Property.CanWrite )
                 {
                     reason = "read-only";
-                    return $"Cannot store a change back through '{step.Name}': {step.Property.DeclaringType.Name}.{step.Property.Name} is a {step.Property.PropertyType.Name} with no setter";
+                    return
+                        $"Cannot store a change back through '{step.Name}': {step.Property.DeclaringType.Name}.{step.Property.Name} is a {step.Property.PropertyType.Name} with no setter";
                 }
             }
 
@@ -238,7 +232,7 @@ namespace Unity_Inspector_Mod
         {
             for ( int i = resolution.Chain.Count - 1; i >= 0; i-- )
             {
-                var step = resolution.Chain[i];
+                MemberPathStep step = resolution.Chain[i];
                 if ( !step.IsValueType )
                 {
                     break;
@@ -254,7 +248,7 @@ namespace Unity_Inspector_Mod
                 }
                 else
                 {
-                    var setter = step.Property.GetSetMethod( true );
+                    MethodInfo setter = step.Property.GetSetMethod( true );
                     step.Property.SetValue( setter != null && setter.IsStatic ? null : step.Owner, step.Value, null );
                 }
             }
@@ -267,7 +261,7 @@ namespace Unity_Inspector_Mod
                 return ReadField( field, owner );
             }
 
-            var accessor = property.GetGetMethod() ?? property.GetGetMethod( true );
+            MethodInfo accessor = property.GetGetMethod() ?? property.GetGetMethod( true );
             if ( accessor == null )
             {
                 throw new InvalidOperationException( $"{property.DeclaringType.Name}.{property.Name} has no getter" );
@@ -281,7 +275,7 @@ namespace Unity_Inspector_Mod
             index = -1;
             error = null;
 
-            var list = owner as IList;
+            IList list = owner as IList;
             if ( list == null || segment.Length == 0 )
             {
                 return false;
@@ -307,7 +301,7 @@ namespace Unity_Inspector_Mod
             {
                 return listType.GetElementType();
             }
-            foreach ( var face in listType.GetInterfaces() )
+            foreach ( Type face in listType.GetInterfaces() )
             {
                 if ( face.IsGenericType && face.GetGenericTypeDefinition() == typeof( IList<> ) )
                 {
@@ -331,13 +325,12 @@ namespace Unity_Inspector_Mod
         // Reflection reports a member's own failure wrapped; the inner message is the useful one.
         public static Exception Unwrap( Exception ex )
         {
-            var invocation = ex as TargetInvocationException;
+            TargetInvocationException invocation = ex as TargetInvocationException;
             return invocation != null && invocation.InnerException != null ? invocation.InnerException : ex;
         }
 
         /// <summary>
-        /// The same most-derived-first walk the inspector and the modifier use: per level, fields
-        /// before properties, public or private, instance or static.
+        /// The same most-derived-first walk the inspector and the modifier use: per level, fields before properties, public or private, instance or static.
         /// </summary>
         public static bool FindMember( Type type, string name, out FieldInfo field, out PropertyInfo property )
         {
@@ -371,19 +364,19 @@ namespace Unity_Inspector_Mod
 
         public static string[] Suggest( Type type, string name, string prefix )
         {
-            var candidates = new List<string>();
-            var seen = new HashSet<string>();
+            List<string> candidates = new List<string>();
+            HashSet<string> seen = new HashSet<string>();
 
             for ( Type t = type; t != null; t = t.BaseType )
             {
                 try
                 {
-                    foreach ( var field in t.GetFields( MemberFlags ) )
+                    foreach ( FieldInfo field in t.GetFields( MemberFlags ) )
                     {
                         AddCandidate( candidates, seen, field.Name );
                     }
 
-                    foreach ( var property in t.GetProperties( MemberFlags ) )
+                    foreach ( PropertyInfo property in t.GetProperties( MemberFlags ) )
                     {
                         // An indexer is not reachable by name and an unreadable property is not worth walking to.
                         if ( !property.CanRead )
@@ -411,7 +404,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            var suggestions = new List<string>();
+            List<string> suggestions = new List<string>();
             foreach ( string closest in ClosestNames( candidates, name ) )
             {
                 suggestions.Add( Qualify( prefix, closest ) );
@@ -423,10 +416,10 @@ namespace Unity_Inspector_Mod
         public static string[] ClosestNames( IEnumerable<string> candidates, string name )
         {
             string target = name.ToLowerInvariant();
-            var ranked = new List<KeyValuePair<int, string>>();
-            var seen = new HashSet<string>();
+            List<KeyValuePair<int, string>> ranked = new List<KeyValuePair<int, string>>();
+            HashSet<string> seen = new HashSet<string>();
 
-            foreach ( var candidate in candidates )
+            foreach ( string candidate in candidates )
             {
                 if ( string.IsNullOrEmpty( candidate ) || !seen.Add( candidate ) )
                 {
@@ -450,12 +443,10 @@ namespace Unity_Inspector_Mod
                 ranked.Add( new KeyValuePair<int, string>( distance, candidate ) );
             }
 
-            ranked.Sort( ( left, right ) => left.Key != right.Key
-                ? left.Key.CompareTo( right.Key )
-                : string.CompareOrdinal( left.Value, right.Value ) );
+            ranked.Sort( ( left, right ) => left.Key != right.Key ? left.Key.CompareTo( right.Key ) : string.CompareOrdinal( left.Value, right.Value ) );
 
-            var closest = new List<string>();
-            foreach ( var entry in ranked )
+            List<string> closest = new List<string>();
+            foreach ( KeyValuePair<int, string> entry in ranked )
             {
                 closest.Add( entry.Value );
                 if ( closest.Count == MaxSuggestions )
@@ -508,8 +499,8 @@ namespace Unity_Inspector_Mod
                 return a.Length;
             }
 
-            var previous = new int[b.Length + 1];
-            var current = new int[b.Length + 1];
+            int[] previous = new int[b.Length + 1];
+            int[] current = new int[b.Length + 1];
 
             for ( int j = 0; j <= b.Length; j++ )
             {
@@ -529,7 +520,7 @@ namespace Unity_Inspector_Mod
                     current[j] = System.Math.Min( System.Math.Min( deletion, insertion ), substitution );
                 }
 
-                var swap = previous;
+                int[] swap = previous;
                 previous = current;
                 current = swap;
             }

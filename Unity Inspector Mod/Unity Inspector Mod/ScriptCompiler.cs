@@ -13,9 +13,8 @@ namespace Unity_Inspector_Mod
 {
     public static class ScriptCompiler
     {
-        private static readonly HashSet<string> StdLib =
-            new HashSet<string>( StringComparer.OrdinalIgnoreCase )
-                { "mscorlib", "System.Core", "System", "System.Xml", "Microsoft.CSharp" };
+        private static readonly HashSet<string> StdLib = new HashSet<string>( StringComparer.OrdinalIgnoreCase )
+            { "mscorlib", "System.Core", "System", "System.Xml", "Microsoft.CSharp" };
 
         internal static readonly string[] PreambleNamespaces =
         {
@@ -101,51 +100,39 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var branchEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( Label ) } );
+                MethodInfo branchEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( Label ) } );
                 if ( branchEmit == null || ILGeneratorLabels == null || LabelIndex == null || LabelAddress == null )
                 {
                     Main.Log( "System.Reflection.Emit.ILGenerator label members not found — " + LoopStopWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( branchEmit,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitLoopStopPoint",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( branchEmit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitLoopStopPoint", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.Emit(OpCode, Label) (" +
-                          e.GetType().Name + ": " + e.Message + ") — " + LoopStopWarning );
+                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.Emit(OpCode, Label) (" + e.GetType().Name + ": " + e.Message + ") — " + LoopStopWarning );
             }
         }
 
-        private const string LoopStopWarning =
-            "an execute_code call, Main() or Unload() caught in a loop cannot be stopped at its budget";
+        private const string LoopStopWarning = "an execute_code call, Main() or Unload() caught in a loop cannot be stopped at its budget";
 
-        private static readonly FieldInfo ILGeneratorLabels =
-            typeof( ILGenerator ).GetField( "labels", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorLabels = typeof( ILGenerator ).GetField( "labels", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo ILGeneratorLabelCount =
-            typeof( ILGenerator ).GetField( "num_labels", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorLabelCount = typeof( ILGenerator ).GetField( "num_labels", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo ILGeneratorCurStack =
-            typeof( ILGenerator ).GetField( "cur_stack", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorCurStack = typeof( ILGenerator ).GetField( "cur_stack", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo ILGeneratorCodeLength =
-            typeof( ILGenerator ).GetField( "code_len", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorCodeLength = typeof( ILGenerator ).GetField( "code_len", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo ILGeneratorCode =
-            typeof( ILGenerator ).GetField( "code", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorCode = typeof( ILGenerator ).GetField( "code", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo LabelAddress =
-            typeof( ILGenerator ).GetNestedType( "LabelData", BindingFlags.NonPublic )?.GetField( "addr" );
+        private static readonly FieldInfo LabelAddress = typeof( ILGenerator ).GetNestedType( "LabelData", BindingFlags.NonPublic )?.GetField( "addr" );
 
-        private static readonly FieldInfo LabelIndex =
-            typeof( Label ).GetField( "label", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo LabelIndex = typeof( Label ).GetField( "label", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly MethodInfo StopPointMethod =
-            typeof( MainThreadDispatcher ).GetMethod( "StopPoint", BindingFlags.Static | BindingFlags.Public );
+        private static readonly MethodInfo StopPointMethod = typeof( MainThreadDispatcher ).GetMethod( "StopPoint", BindingFlags.Static | BindingFlags.Public );
 
         // A branch to a label already marked jumps backward, which every loop does once per iteration.
         private static void EmitLoopStopPoint( ILGenerator __instance, OpCode opcode, Label label )
@@ -163,7 +150,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            var labels = ILGeneratorLabels.GetValue( __instance ) as Array;
+            Array labels = ILGeneratorLabels.GetValue( __instance ) as Array;
             int index = (int)LabelIndex.GetValue( label );
             if ( labels == null || index < 0 || index >= labels.Length )
             {
@@ -192,25 +179,23 @@ namespace Unity_Inspector_Mod
             try
             {
                 harmony.Patch( typeof( ILGenerator ).GetConstructors( BindingFlags.Instance | BindingFlags.NonPublic ).Single(),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitMethodEntryCheck",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitMethodEntryCheck", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch the System.Reflection.Emit.ILGenerator constructor (" + e.GetType().Name + ": " +
-                          e.Message + ") — code compiled by execute_code or execute_script that recurses without end kills the game" );
+                Main.Log( "Failed to patch the System.Reflection.Emit.ILGenerator constructor (" + e.GetType().Name + ": " + e.Message +
+                          ") — code compiled by execute_code or execute_script that recurses without end kills the game" );
             }
 
             try
             {
                 harmony.Patch( typeof( ILGenerator ).GetMethod( "BeginFinallyBlock", Type.EmptyTypes ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitFinallySkip",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitFinallySkip", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.BeginFinallyBlock (" + e.GetType().Name + ": " +
-                          e.Message + ") — code compiled by execute_code or execute_script that recurses or throws without end inside a finally block kills the game" );
+                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.BeginFinallyBlock (" + e.GetType().Name + ": " + e.Message +
+                          ") — code compiled by execute_code or execute_script that recurses or throws without end inside a finally block kills the game" );
             }
 
             try
@@ -221,25 +206,20 @@ namespace Unity_Inspector_Mod
                 }
                 // The prefix goes first: a filter skip whose end label nothing marks fails every compile with a catch filter.
                 harmony.Patch( typeof( ILGenerator ).GetMethod( "BeginCatchBlock", new[] { typeof( Type ) } ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "MarkFilterEnd",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "MarkFilterEnd", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 harmony.Patch( typeof( ILGenerator ).GetMethod( "BeginExceptFilterBlock", Type.EmptyTypes ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitFilterSkip",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "EmitFilterSkip", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.BeginExceptFilterBlock or BeginCatchBlock (" +
-                          e.GetType().Name + ": " + e.Message +
+                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.BeginExceptFilterBlock or BeginCatchBlock (" + e.GetType().Name + ": " + e.Message +
                           ") — code compiled by execute_code or execute_script that recurses or throws without end inside a catch's when filter kills the game" );
             }
         }
 
-        private static readonly MethodInfo MethodEntryMethod =
-            typeof( MainThreadDispatcher ).GetMethod( "MethodEntry", BindingFlags.Static | BindingFlags.Public );
+        private static readonly MethodInfo MethodEntryMethod = typeof( MainThreadDispatcher ).GetMethod( "MethodEntry", BindingFlags.Static | BindingFlags.Public );
 
-        private static readonly MethodInfo SkipHandlerMethod =
-            typeof( MainThreadDispatcher ).GetMethod( "SkipHandler", BindingFlags.Static | BindingFlags.Public );
+        private static readonly MethodInfo SkipHandlerMethod = typeof( MainThreadDispatcher ).GetMethod( "SkipHandler", BindingFlags.Static | BindingFlags.Public );
 
         private static readonly Dictionary<ILGenerator, Label> pendingFilterEnds = new Dictionary<ILGenerator, Label>();
 
@@ -323,30 +303,25 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var doEmit = typeof( Catch ).GetNestedType( "FilterStatement", BindingFlags.NonPublic )?.GetMethod( "DoEmit",
+                MethodInfo doEmit = typeof( Catch ).GetNestedType( "FilterStatement", BindingFlags.NonPublic )?.GetMethod( "DoEmit",
                     BindingFlags.Instance | BindingFlags.NonPublic );
                 int writes = doEmit == null ? 0 : PatchProcessor.GetOriginalInstructions( doEmit ).Count( WritesEndfilter );
                 if ( writes != 1 )
                 {
-                    Main.Log( "Mono.CSharp.Catch.FilterStatement.DoEmit writes endfilter " + writes +
-                              " times, expected once — " + ExceptionFilterWarning );
+                    Main.Log( "Mono.CSharp.Catch.FilterStatement.DoEmit writes endfilter " + writes + " times, expected once — " + ExceptionFilterWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( doEmit,
-                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DropEndfilterWrite",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( doEmit, transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DropEndfilterWrite", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.Catch.FilterStatement.DoEmit (" + e.GetType().Name + ": " +
-                          e.Message + ") — " + ExceptionFilterWarning );
+                Main.Log( "Failed to patch Mono.CSharp.Catch.FilterStatement.DoEmit (" + e.GetType().Name + ": " + e.Message + ") — " + ExceptionFilterWarning );
             }
         }
 
-        private const string ExceptionFilterWarning =
-            "a catch with a when filter fails with InvalidProgramException when its method runs; catch, test and rethrow instead";
+        private const string ExceptionFilterWarning = "a catch with a when filter fails with InvalidProgramException when its method runs; catch, test and rethrow instead";
 
         private static bool WritesEndfilter( CodeInstruction instruction )
         {
@@ -356,7 +331,7 @@ namespace Unity_Inspector_Mod
         // ILGenerator.BeginCatchBlock(null) writes the filter's endfilter itself, so the one mcs writes first leaves the second on an empty stack, which Mono's JIT refuses.
         private static IEnumerable<CodeInstruction> DropEndfilterWrite( IEnumerable<CodeInstruction> instructions )
         {
-            var kept = instructions.ToList();
+            List<CodeInstruction> kept = instructions.ToList();
             kept.RemoveRange( kept.FindIndex( WritesEndfilter ) - 1, 3 );
             return kept;
         }
@@ -373,24 +348,19 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var labelFixup = typeof( ILGenerator ).GetMethod( "label_fixup",
-                    BindingFlags.Instance | BindingFlags.NonPublic );
-                if ( labelFixup == null || ILGeneratorLabels == null || ILGeneratorLabelCount == null ||
-                     ILGeneratorCodeLength == null || LabelAddress == null )
+                MethodInfo labelFixup = typeof( ILGenerator ).GetMethod( "label_fixup", BindingFlags.Instance | BindingFlags.NonPublic );
+                if ( labelFixup == null || ILGeneratorLabels == null || ILGeneratorLabelCount == null || ILGeneratorCodeLength == null || LabelAddress == null )
                 {
                     Main.Log( "System.Reflection.Emit.ILGenerator label members not found — " + MethodEndPadWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( labelFixup,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "PadMethodEnd",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( labelFixup, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "PadMethodEnd", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.label_fixup (" +
-                          e.GetType().Name + ": " + e.Message + ") — " + MethodEndPadWarning );
+                Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.label_fixup (" + e.GetType().Name + ": " + e.Message + ") — " + MethodEndPadWarning );
             }
         }
 
@@ -402,7 +372,7 @@ namespace Unity_Inspector_Mod
         {
             int end = (int)ILGeneratorCodeLength.GetValue( __instance );
             int count = (int)ILGeneratorLabelCount.GetValue( __instance );
-            var labels = ILGeneratorLabels.GetValue( __instance ) as Array;
+            Array labels = ILGeneratorLabels.GetValue( __instance ) as Array;
             for ( int i = 0; i < count; i++ )
             {
                 if ( (int)LabelAddress.GetValue( labels.GetValue( i ) ) != end )
@@ -430,12 +400,11 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var harmony = new Harmony( "scriptcompiler.internal" );
-                var prefix = new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RefuseScriptMethodBody",
-                    BindingFlags.Static | BindingFlags.NonPublic ) );
-                foreach ( var typeName in new[] { "System.Reflection.MonoMethod", "System.Reflection.MonoCMethod" } )
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                HarmonyMethod prefix = new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RefuseScriptMethodBody", BindingFlags.Static | BindingFlags.NonPublic ) );
+                foreach ( string typeName in new[] { "System.Reflection.MonoMethod", "System.Reflection.MonoCMethod" } )
                 {
-                    var getBody = typeof( MethodBase ).Assembly.GetType( typeName )?.GetMethod( "GetMethodBody",
+                    MethodInfo getBody = typeof( MethodBase ).Assembly.GetType( typeName )?.GetMethod( "GetMethodBody",
                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null );
                     if ( getBody == null )
                     {
@@ -455,20 +424,17 @@ namespace Unity_Inspector_Mod
         // Mono reads the body from the image's method table, which an AssemblyBuilder's image does not have: metadata.c asserts and the process aborts.
         private static void RefuseScriptMethodBody( MethodBase __instance )
         {
-            var declaring = __instance.DeclaringType;
+            Type declaring = __instance.DeclaringType;
             if ( declaring == null || !( declaring.Assembly is AssemblyBuilder ) )
             {
                 return;
             }
 
-            throw new NotSupportedException( declaring.FullName + "." + __instance.Name +
-                                             " is compiled by the script system (execute_script or execute_code); " +
-                                             "reading its body would kill the game, so GetMethodBody is refused and " +
-                                             "Harmony cannot patch it" );
+            throw new NotSupportedException( declaring.FullName + "." + __instance.Name + " is compiled by the script system (execute_script or execute_code); " +
+                                             "reading its body would kill the game, so GetMethodBody is refused and " + "Harmony cannot patch it" );
         }
 
-        private static readonly Regex MethodBodyReaders =
-            new Regex( @"\b(Harmony\w*|PatchProcessor|GetMethodBody|HasMethodBody)\b" );
+        private static readonly Regex MethodBodyReaders = new Regex( @"\b(Harmony\w*|PatchProcessor|GetMethodBody|HasMethodBody)\b" );
 
         internal static string ScriptMethodBodyRefusal( string source )
         {
@@ -477,16 +443,15 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var reader = MethodBodyReaders.Match( StripCommentsAndStrings( source ) );
+            Match reader = MethodBodyReaders.Match( StripCommentsAndStrings( source ) );
             if ( !reader.Success )
             {
                 return null;
             }
 
-            return "This code names " + reader.Value + ", and the guard that keeps reading a method body from killing " +
-                   "the game could not be installed (" + ScriptMethodBodyGuardFailure + "). A Harmony patch on, or " +
-                   "GetMethodBody of, a method compiled by execute_script or execute_code would take the game down, " +
-                   "so nothing was compiled or run.";
+            return "This code names " + reader.Value + ", and the guard that keeps reading a method body from killing " + "the game could not be installed (" +
+                   ScriptMethodBodyGuardFailure + "). A Harmony patch on, or " +
+                   "GetMethodBody of, a method compiled by execute_script or execute_code would take the game down, " + "so nothing was compiled or run.";
         }
 
         private static bool unloadableMembersPatched;
@@ -501,25 +466,22 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var loadMembers = typeof( CSharpParser ).Assembly.GetType( "Mono.CSharp.ImportedTypeDefinition" )?.GetMethod( "LoadMembers",
+                MethodInfo loadMembers = typeof( CSharpParser ).Assembly.GetType( "Mono.CSharp.ImportedTypeDefinition" )?.GetMethod( "LoadMembers",
                     BindingFlags.Instance | BindingFlags.Public );
                 int reads = loadMembers == null ? 0 : PatchProcessor.GetOriginalInstructions( loadMembers ).Count( ReadsMembers );
                 if ( reads != 1 )
                 {
-                    Main.Log( "Mono.CSharp.ImportedTypeDefinition.LoadMembers reads Type.GetMembers " + reads +
-                              " times, expected once — " + UnloadableMembersWarning );
+                    Main.Log( "Mono.CSharp.ImportedTypeDefinition.LoadMembers reads Type.GetMembers " + reads + " times, expected once — " + UnloadableMembersWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 harmony.Patch( loadMembers,
-                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "LoadableMembersTranspiler",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "LoadableMembersTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.ImportedTypeDefinition.LoadMembers (" + e.GetType().Name + ": " +
-                          e.Message + ") — " + UnloadableMembersWarning );
+                Main.Log( "Failed to patch Mono.CSharp.ImportedTypeDefinition.LoadMembers (" + e.GetType().Name + ": " + e.Message + ") — " + UnloadableMembersWarning );
             }
         }
 
@@ -529,14 +491,14 @@ namespace Unity_Inspector_Mod
 
         private static bool ReadsMembers( CodeInstruction instruction )
         {
-            var method = instruction.operand as MethodInfo;
+            MethodInfo method = instruction.operand as MethodInfo;
             return method != null && method.Name == "GetMembers" && method.DeclaringType == typeof( Type );
         }
 
         private static IEnumerable<CodeInstruction> LoadableMembersTranspiler( IEnumerable<CodeInstruction> instructions )
         {
-            var loadableMembers = typeof( ScriptCompiler ).GetMethod( "LoadableMembers", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( var instruction in instructions )
+            MethodInfo loadableMembers = typeof( ScriptCompiler ).GetMethod( "LoadableMembers", BindingFlags.Static | BindingFlags.NonPublic );
+            foreach ( CodeInstruction instruction in instructions )
             {
                 if ( ReadsMembers( instruction ) )
                 {
@@ -597,9 +559,7 @@ namespace Unity_Inspector_Mod
 
                 guardedReflection = GuardedReflectionTargets();
                 Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( methodEmit,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "GuardReflectionCall",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                harmony.Patch( methodEmit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "GuardReflectionCall", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
@@ -698,10 +658,8 @@ namespace Unity_Inspector_Mod
             {
                 MethodInfo guard = typeof( ScriptCompiler ).GetMethod( target.Guard, BindingFlags.Static | BindingFlags.Public );
                 List<MethodInfo> originals = GuardedDeclaringTypes
-                    .Select( type => type.GetMethod( target.Name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly,
-                        null, target.Parameters, null ) )
-                    .Where( original => original != null )
-                    .ToList();
+                    .Select( type => type.GetMethod( target.Name, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, null,
+                        target.Parameters, null ) ).Where( original => original != null ).ToList();
                 if ( originals.Count == 0 )
                 {
                     Main.Log( "System.Reflection has no " + target.Name + "(" + string.Join( ", ", target.Parameters.Select( p => p.Name ).ToArray() ) + ") on " +
@@ -825,8 +783,7 @@ namespace Unity_Inspector_Mod
                     {
                         throw new MissingMethodException( target.TypeName, "ToString" );
                     }
-                    harmony.Patch( toString,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( target.Prefix, BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    harmony.Patch( toString, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( target.Prefix, BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
@@ -881,8 +838,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            string message = "Formatting " + ( member.ReflectedType == null ? "" : member.ReflectedType + "." ) + member.Name +
-                             " as a string was refused: " + verdict.Reason;
+            string message = "Formatting " + ( member.ReflectedType == null ? "" : member.ReflectedType + "." ) + member.Name + " as a string was refused: " + verdict.Reason;
             Exception refusal;
             try
             {
@@ -913,9 +869,8 @@ namespace Unity_Inspector_Mod
             catch ( Exception e )
             {
                 FileNotFoundException missing = e as FileNotFoundException;
-                verdict = new ToStringVerdict( handle, e.GetType(), missing?.FileName != null
-                    ? "its signature names the assembly '" + missing.FileName + "', which this game lacks"
-                    : e.Message );
+                verdict = new ToStringVerdict( handle, e.GetType(),
+                    missing?.FileName != null ? "its signature names the assembly '" + missing.FileName + "', which this game lacks" : e.Message );
             }
             finally
             {
@@ -1118,41 +1073,37 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var initialize = typeof( Type ).Assembly.GetType( "System.Reflection.MonoGenericClass" )?.GetMethod( "initialize",
+                MethodInfo initialize = typeof( Type ).Assembly.GetType( "System.Reflection.MonoGenericClass" )?.GetMethod( "initialize",
                     BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null );
                 int reads = initialize == null ? 0 : PatchProcessor.GetOriginalInstructions( initialize ).Count( ReadsBuilderFields );
                 if ( reads != 1 )
                 {
-                    Main.Log( "System.Reflection.MonoGenericClass.initialize reads TypeBuilder.GetFields " + reads +
-                              " times, expected once — " + GenericInstanceFieldsWarning );
+                    Main.Log( "System.Reflection.MonoGenericClass.initialize reads TypeBuilder.GetFields " + reads + " times, expected once — " + GenericInstanceFieldsWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 harmony.Patch( initialize,
-                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "NoInstanceFieldsTranspiler",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "NoInstanceFieldsTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch System.Reflection.MonoGenericClass.initialize (" + e.GetType().Name + ": " +
-                          e.Message + ") — " + GenericInstanceFieldsWarning );
+                Main.Log( "Failed to patch System.Reflection.MonoGenericClass.initialize (" + e.GetType().Name + ": " + e.Message + ") — " + GenericInstanceFieldsWarning );
             }
         }
 
-        private const string GenericInstanceFieldsWarning =
-            "reflecting over the fields of an anonymous type, JsonConvert.SerializeObject of one included, kills the game";
+        private const string GenericInstanceFieldsWarning = "reflecting over the fields of an anonymous type, JsonConvert.SerializeObject of one included, kills the game";
 
         private static bool ReadsBuilderFields( CodeInstruction instruction )
         {
-            var method = instruction.operand as MethodInfo;
+            MethodInfo method = instruction.operand as MethodInfo;
             return method != null && method.Name == "GetFields" && method.DeclaringType == typeof( TypeBuilder );
         }
 
         private static IEnumerable<CodeInstruction> NoInstanceFieldsTranspiler( IEnumerable<CodeInstruction> instructions )
         {
-            var noInstanceFields = typeof( ScriptCompiler ).GetMethod( "NoInstanceFields", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( var instruction in instructions )
+            MethodInfo noInstanceFields = typeof( ScriptCompiler ).GetMethod( "NoInstanceFields", BindingFlags.Static | BindingFlags.NonPublic );
+            foreach ( CodeInstruction instruction in instructions )
             {
                 if ( ReadsBuilderFields( instruction ) )
                 {
@@ -1182,10 +1133,9 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 harmony.Patch( AccessTools.Method( typeof( Newtonsoft.Json.Serialization.DefaultContractResolver ), "CreateMemberValueProvider" ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReflectGenericField",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReflectGenericField", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
@@ -1224,38 +1174,31 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var emit = typeof( Method ).GetMethod( "Emit", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null );
+                MethodInfo emit = typeof( Method ).GetMethod( "Emit", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null );
                 if ( emit == null || MethodBuilderBody == null || LabelFixup == null )
                 {
                     Main.Log( "Mono.CSharp.Method.Emit or System.Reflection.Emit.MethodBuilder members not found — " + GenericMethodBindingWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 harmony.Patch( typeof( MethodSpec ).GetMethod( "GetMetaInfo" ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "BindGenericMethod",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RestoreBuilderBody",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                harmony.Patch( emit,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipEmittedEarly",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "BindGenericMethod", BindingFlags.Static | BindingFlags.NonPublic ) ),
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RestoreBuilderBody", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                harmony.Patch( emit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipEmittedEarly", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.MethodSpec.GetMetaInfo (" + e.GetType().Name + ": " + e.Message +
-                          ") — " + GenericMethodBindingWarning );
+                Main.Log( "Failed to patch Mono.CSharp.MethodSpec.GetMetaInfo (" + e.GetType().Name + ": " + e.Message + ") — " + GenericMethodBindingWarning );
             }
         }
 
         private const string GenericMethodBindingWarning =
             "a generic method called from the same compile that declares it fails with \"does not have a method body\" or runs with an empty body";
 
-        private static readonly FieldInfo MethodBuilderBody =
-            typeof( MethodBuilder ).GetField( "ilgen", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo MethodBuilderBody = typeof( MethodBuilder ).GetField( "ilgen", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly MethodInfo LabelFixup =
-            typeof( ILGenerator ).GetMethod( "label_fixup", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly MethodInfo LabelFixup = typeof( ILGenerator ).GetMethod( "label_fixup", BindingFlags.Instance | BindingFlags.NonPublic );
 
         private static readonly HashSet<Method> emittedEarly = new HashSet<Method>();
 
@@ -1266,13 +1209,13 @@ namespace Unity_Inspector_Mod
         {
             __state = null;
 
-            var typeArguments = __instance.TypeArguments;
+            TypeSpec[] typeArguments = __instance.TypeArguments;
             if ( typeArguments == null || typeArguments.Length == 0 )
             {
                 return true;
             }
 
-            var builder = __instance.MemberDefinition.Metadata as MethodBuilder;
+            MethodBuilder builder = __instance.MemberDefinition.Metadata as MethodBuilder;
             if ( builder == null )
             {
                 return true;
@@ -1290,7 +1233,7 @@ namespace Unity_Inspector_Mod
                 genericBindRefusal = VirtualBindRefusal( builder );
             }
 
-            var method = __instance.MemberDefinition as Method;
+            Method method = __instance.MemberDefinition as Method;
             if ( method != null && method.Block != null && MethodBuilderBody.GetValue( builder ) == null )
             {
                 method.Emit();
@@ -1317,12 +1260,11 @@ namespace Unity_Inspector_Mod
 
         private static bool NamesCallersOwnParameters( MethodSpec spec, MethodBuilder builder, TypeSpec[] typeArguments )
         {
-            var classArguments = spec.DeclaringType.TypeArguments;
+            TypeSpec[] classArguments = spec.DeclaringType.TypeArguments;
             for ( int i = 0; i < classArguments.Length; i++ )
             {
-                var parameter = classArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
-                if ( parameter == null || parameter.DeclaringMethod != null || parameter.GenericParameterPosition != i ||
-                     parameter.DeclaringType != builder.DeclaringType )
+                GenericTypeParameterBuilder parameter = classArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
+                if ( parameter == null || parameter.DeclaringMethod != null || parameter.GenericParameterPosition != i || parameter.DeclaringType != builder.DeclaringType )
                 {
                     return false;
                 }
@@ -1331,7 +1273,7 @@ namespace Unity_Inspector_Mod
             MethodBase caller = null;
             for ( int i = 0; i < typeArguments.Length; i++ )
             {
-                var parameter = typeArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
+                GenericTypeParameterBuilder parameter = typeArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
                 if ( parameter == null || parameter.DeclaringMethod == null || parameter.GenericParameterPosition != i ||
                      ( caller != null && parameter.DeclaringMethod != caller ) )
                 {
@@ -1372,10 +1314,8 @@ namespace Unity_Inspector_Mod
         {
             return "Generic method " + builder.DeclaringType.FullName + "." + builder.Name +
                    " is called with other type arguments from inside its own body or a method it calls, and this runtime " +
-                   "would run that call with the body cut off where it stood (InvalidProgramException: Invalid IL code, " +
-                   "when it runs), so nothing was run.\n" +
-                   "Workarounds:\n" +
-                   "  - Call it with the caller's own type parameters, e.g. F<T>(n - 1) inside F<T>\n" +
+                   "would run that call with the body cut off where it stood (InvalidProgramException: Invalid IL code, " + "when it runs), so nothing was run.\n" +
+                   "Workarounds:\n" + "  - Call it with the caller's own type parameters, e.g. F<T>(n - 1) inside F<T>\n" +
                    "  - Move the recursion into a non-generic helper the generic method calls\n" +
                    "  - Move the type parameter onto a generic class, e.g. class C<T> { public static int F(int n) { return C<string>.F(n - 1); } }\n" +
                    "  - Call through a delegate field a later call assigns, e.g. public static Func<int, int> Next;";
@@ -1385,8 +1325,7 @@ namespace Unity_Inspector_Mod
         {
             return "Generic method " + builder.DeclaringType.FullName + "." + builder.Name +
                    " is virtual or an interface method, and calling it with fixed type arguments from the compile that " +
-                   "declares it would kill the game when it first ran, so nothing was run.\n" +
-                   "Workarounds:\n" +
+                   "declares it would kill the game when it first ran, so nothing was run.\n" + "Workarounds:\n" +
                    "  - Call it from inside a generic method with that method's own type parameters, e.g. T Via<T>(IThing i, T x) { return i.M(x); }\n" +
                    "  - Make the call from a later execute_code call, or from another script";
         }
@@ -1397,17 +1336,14 @@ namespace Unity_Inspector_Mod
             {
                 return;
             }
-            var mcsAssembly = typeof( CSharpParser ).Assembly;
-            var assemblyDefType = mcsAssembly.GetType( "Mono.CSharp.AssemblyDefinition" );
-            var checkMethod = assemblyDefType.GetMethod( "CheckReferencesPublicToken",
-                BindingFlags.Instance | BindingFlags.NonPublic );
+            Assembly mcsAssembly = typeof( CSharpParser ).Assembly;
+            Type assemblyDefType = mcsAssembly.GetType( "Mono.CSharp.AssemblyDefinition" );
+            MethodInfo checkMethod = assemblyDefType.GetMethod( "CheckReferencesPublicToken", BindingFlags.Instance | BindingFlags.NonPublic );
             if ( checkMethod != null )
             {
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 // mcs's own AssemblyBuilderExtension.GetReferencedAssemblies() returns null on the Reflection.Emit path, and CheckReferencesPublicToken iterates it unguarded.
-                harmony.Patch( checkMethod,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipTokenCheck",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                harmony.Patch( checkMethod, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipTokenCheck", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 tokenCheckPatched = true;
             }
         }
@@ -1424,23 +1360,21 @@ namespace Unity_Inspector_Mod
             {
                 return;
             }
-            var mcsAssembly = typeof( CSharpParser ).Assembly;
+            Assembly mcsAssembly = typeof( CSharpParser ).Assembly;
 
-            var rootNsType = mcsAssembly.GetType( "Mono.CSharp.RootNamespace" );
+            Type rootNsType = mcsAssembly.GetType( "Mono.CSharp.RootNamespace" );
             if ( rootNsType == null )
             {
                 return;
             }
 
-            var findMethod = rootNsType.GetMethod( "FindExtensionMethodNamespaces",
-                BindingFlags.Instance | BindingFlags.Public );
+            MethodInfo findMethod = rootNsType.GetMethod( "FindExtensionMethodNamespaces", BindingFlags.Instance | BindingFlags.Public );
 
             if ( findMethod != null )
             {
-                var harmony = new Harmony( "scriptcompiler.internal" );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
                 harmony.Patch( findMethod,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipExtensionMethodSearch",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipExtensionMethodSearch", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 extensionMethodCrashPatched = true;
             }
         }
@@ -1464,9 +1398,8 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var importMethod = typeof( ReflectionImporter ).GetMethod( "ImportAssembly",
-                        BindingFlags.Instance | BindingFlags.Public,
-                        null, new[] { typeof( Assembly ), typeof( RootNamespace ) }, null );
+                    MethodInfo importMethod = typeof( ReflectionImporter ).GetMethod( "ImportAssembly", BindingFlags.Instance | BindingFlags.Public, null,
+                        new[] { typeof( Assembly ), typeof( RootNamespace ) }, null );
 
                     if ( importMethod == null )
                     {
@@ -1474,28 +1407,24 @@ namespace Unity_Inspector_Mod
                         return;
                     }
 
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     harmony.Patch( importMethod,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ImportAssemblyPerType",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ImportAssemblyPerType", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch Mono.CSharp.ReflectionImporter.ImportAssembly (" +
-                              e.GetType().Name + ": " + e.Message + ") — " + ImportDegradedWarning );
+                    Main.Log( "Failed to patch Mono.CSharp.ReflectionImporter.ImportAssembly (" + e.GetType().Name + ": " + e.Message + ") — " + ImportDegradedWarning );
                 }
             }
         }
 
-        private const string ImportDegradedWarning =
-            "assembly import degraded to whole-assembly mode: any exception while importing one type " +
-            "now silently drops the remaining types of its assembly (only a ReflectionTypeLoadException " +
-            "from GetTypes() is handled), so scripts may fail with CS0246/CS0234 for types that exist";
+        private const string ImportDegradedWarning = "assembly import degraded to whole-assembly mode: any exception while importing one type " +
+                                                     "now silently drops the remaining types of its assembly (only a ReflectionTypeLoadException " +
+                                                     "from GetTypes() is handled), so scripts may fail with CS0246/CS0234 for types that exist";
 
-        private static bool ImportAssemblyPerType( ReflectionImporter __instance, Assembly assembly,
-            RootNamespace targetNamespace )
+        private static bool ImportAssemblyPerType( ReflectionImporter __instance, Assembly assembly, RootNamespace targetNamespace )
         {
-            var assemblyName = SafeAssemblyName( assembly );
+            string assemblyName = SafeAssemblyName( assembly );
 
             try
             {
@@ -1530,8 +1459,8 @@ namespace Unity_Inspector_Mod
                 types = GetTypesPerModule( assembly );
             }
 
-            var single = new Type[1];
-            foreach ( var type in types )
+            Type[] single = new Type[1];
+            foreach ( Type type in types )
             {
                 if ( type == null )
                 {
@@ -1578,8 +1507,8 @@ namespace Unity_Inspector_Mod
                 return new Type[0];
             }
 
-            var collected = new List<Type>();
-            foreach ( var module in modules )
+            List<Type> collected = new List<Type>();
+            foreach ( Module module in modules )
             {
                 Type[] moduleTypes;
                 try
@@ -1596,7 +1525,7 @@ namespace Unity_Inspector_Mod
                     continue;
                 }
 
-                foreach ( var type in moduleTypes )
+                foreach ( Type type in moduleTypes )
                 {
                     if ( type != null )
                     {
@@ -1653,52 +1582,42 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var createMethod = typeof( MetadataImporter ).GetMethod( "CreateConstantFromValue",
-                        BindingFlags.Instance | BindingFlags.NonPublic,
-                        null, new[] { typeof( TypeSpec ), typeof( FieldInfo ) }, null );
+                    MethodInfo createMethod = typeof( MetadataImporter ).GetMethod( "CreateConstantFromValue", BindingFlags.Instance | BindingFlags.NonPublic, null,
+                        new[] { typeof( TypeSpec ), typeof( FieldInfo ) }, null );
 
                     if ( createMethod == null )
                     {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue not found — " +
-                                  ConstantImportWarning );
+                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue not found — " + ConstantImportWarning );
                         return;
                     }
 
-                    var rawCalls = PatchProcessor.GetOriginalInstructions( createMethod )
-                        .Count( instruction => instruction.Calls( GetRawConstantValueMethod ) );
+                    int rawCalls = PatchProcessor.GetOriginalInstructions( createMethod ).Count( instruction => instruction.Calls( GetRawConstantValueMethod ) );
                     if ( rawCalls != 1 )
                     {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue calls " +
-                                  "FieldInfo.GetRawConstantValue " + rawCalls + " times, expected once — " +
+                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue calls " + "FieldInfo.GetRawConstantValue " + rawCalls + " times, expected once — " +
                                   ConstantImportWarning );
                         return;
                     }
 
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     harmony.Patch( createMethod,
-                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReadConstantValueTranspiler",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReadConstantValueTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateConstantFromValue (" +
-                              e.GetType().Name + ": " + e.Message + ") — " + ConstantImportWarning );
+                    Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateConstantFromValue (" + e.GetType().Name + ": " + e.Message + ") — " + ConstantImportWarning );
                 }
             }
         }
 
-        private const string ConstantImportWarning =
-            "naming a const field or enum declared by a script or by execute_code will crash the game";
+        private const string ConstantImportWarning = "naming a const field or enum declared by a script or by execute_code will crash the game";
 
-        private static readonly MethodInfo GetRawConstantValueMethod =
-            typeof( FieldInfo ).GetMethod( "GetRawConstantValue" );
+        private static readonly MethodInfo GetRawConstantValueMethod = typeof( FieldInfo ).GetMethod( "GetRawConstantValue" );
 
-        private static IEnumerable<CodeInstruction> ReadConstantValueTranspiler(
-            IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> ReadConstantValueTranspiler( IEnumerable<CodeInstruction> instructions )
         {
-            var readConstantValue = typeof( ScriptCompiler ).GetMethod( "ReadConstantValue",
-                BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( var instruction in instructions )
+            MethodInfo readConstantValue = typeof( ScriptCompiler ).GetMethod( "ReadConstantValue", BindingFlags.Static | BindingFlags.NonPublic );
+            foreach ( CodeInstruction instruction in instructions )
             {
                 if ( instruction.Calls( GetRawConstantValueMethod ) )
                 {
@@ -1717,7 +1636,7 @@ namespace Unity_Inspector_Mod
             {
                 return fi.GetRawConstantValue();
             }
-            var value = MemberPath.ReadField( fi, null );
+            object value = MemberPath.ReadField( fi, null );
             if ( value != null && value.GetType().IsEnum )
             {
                 value = Convert.ChangeType( value, System.Enum.GetUnderlyingType( value.GetType() ) );
@@ -1739,8 +1658,7 @@ namespace Unity_Inspector_Mod
                 try
                 {
                     // mcs reads an imported assembly's Location to word errors, and Assembly.Location throws for an AssemblyBuilder.
-                    var locationGetter = typeof( ImportedAssemblyDefinition ).GetProperty( "Location",
-                        BindingFlags.Instance | BindingFlags.Public )?.GetGetMethod();
+                    MethodInfo locationGetter = typeof( ImportedAssemblyDefinition ).GetProperty( "Location", BindingFlags.Instance | BindingFlags.Public )?.GetGetMethod();
 
                     if ( locationGetter == null )
                     {
@@ -1748,22 +1666,19 @@ namespace Unity_Inspector_Mod
                         return;
                     }
 
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     harmony.Patch( locationGetter,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DynamicAssemblyLocation",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DynamicAssemblyLocation", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch Mono.CSharp.ImportedAssemblyDefinition.Location (" +
-                              e.GetType().Name + ": " + e.Message + ") — " + AssemblyLocationWarning );
+                    Main.Log( "Failed to patch Mono.CSharp.ImportedAssemblyDefinition.Location (" + e.GetType().Name + ": " + e.Message + ") — " + AssemblyLocationWarning );
                 }
             }
         }
 
         private const string AssemblyLocationWarning =
-            "a compiler error naming a member of a type declared by a script or by execute_code " +
-            "will read as CS0584 (internal compiler error)";
+            "a compiler error naming a member of a type declared by a script or by execute_code " + "will read as CS0584 (internal compiler error)";
 
         private static bool DynamicAssemblyLocation( ImportedAssemblyDefinition __instance, ref string __result )
         {
@@ -1788,34 +1703,27 @@ namespace Unity_Inspector_Mod
 
             try
             {
-                var readerType = typeof( MetadataImporter ).GetNestedType( "AttributesTypeInfoReader",
-                    BindingFlags.Public | BindingFlags.NonPublic );
-                var createType = readerType == null
+                Type readerType = typeof( MetadataImporter ).GetNestedType( "AttributesTypeInfoReader", BindingFlags.Public | BindingFlags.NonPublic );
+                MethodInfo createType = readerType == null
                     ? null
                     : typeof( MetadataImporter ).GetMethod( "CreateType", BindingFlags.Instance | BindingFlags.NonPublic, null,
                         new[] { typeof( Type ), typeof( TypeSpec ), readerType, typeof( bool ) }, null );
                 if ( createType == null )
                 {
-                    Main.Log( "Mono.CSharp.MetadataImporter.CreateType(Type, TypeSpec, AttributesTypeInfoReader, bool) not found — " +
-                              GenericParameterImportWarning );
+                    Main.Log( "Mono.CSharp.MetadataImporter.CreateType(Type, TypeSpec, AttributesTypeInfoReader, bool) not found — " + GenericParameterImportWarning );
                     return;
                 }
 
-                var harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( createType,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ContainerType",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( createType, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ContainerType", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 harmony.Patch( typeof( ModuleContainer ).GetMethod( "Define" ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ModuleNotFullyDefined",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ModuleNotFullyDefined", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 harmony.Patch( typeof( InflatedTypeSpec ).GetMethod( "CreateMetaInfo", BindingFlags.Instance | BindingFlags.NonPublic ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "InitializeGenericStruct",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "InitializeGenericStruct", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateType (" + e.GetType().Name + ": " +
-                          e.Message + ") — " + GenericParameterImportWarning );
+                Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateType (" + e.GetType().Name + ": " + e.Message + ") — " + GenericParameterImportWarning );
             }
         }
 
@@ -1825,7 +1733,7 @@ namespace Unity_Inspector_Mod
         // Mono copies a TypeBuilder's generic parameters into its container, so its members name a T that GetGenericArguments never returns, and mcs imports that as a type parameter nothing inflates. GetGenericTypeDefinition of its instances answers the TypeBuilder, not the baked type.
         private static void ContainerType( ref Type type )
         {
-            var builder = type as TypeBuilder;
+            TypeBuilder builder = type as TypeBuilder;
             if ( builder != null )
             {
                 if ( builder.IsCreated() )
@@ -1840,7 +1748,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            var declaring = type.DeclaringType;
+            Type declaring = type.DeclaringType;
             if ( declaring != null && declaring.Assembly is AssemblyBuilder )
             {
                 type = declaring.GetGenericArguments()[type.GenericParameterPosition];
@@ -1861,7 +1769,7 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            var builder = __result.GetGenericTypeDefinition() as TypeBuilder;
+            TypeBuilder builder = __result.GetGenericTypeDefinition() as TypeBuilder;
             if ( builder != null && builder.IsCreated() )
             {
                 __result.GetFields();
@@ -1881,59 +1789,49 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var readerType = typeof( MetadataImporter ).GetNestedType( "AttributesTypeInfoReader",
-                        BindingFlags.Public | BindingFlags.NonPublic );
-                    var createType = readerType == null
+                    Type readerType = typeof( MetadataImporter ).GetNestedType( "AttributesTypeInfoReader", BindingFlags.Public | BindingFlags.NonPublic );
+                    MethodInfo createType = readerType == null
                         ? null
-                        : typeof( MetadataImporter ).GetMethod( "CreateType",
-                            BindingFlags.Instance | BindingFlags.NonPublic, null,
+                        : typeof( MetadataImporter ).GetMethod( "CreateType", BindingFlags.Instance | BindingFlags.NonPublic, null,
                             new[] { typeof( Type ), readerType, typeof( bool ) }, null );
 
                     if ( createType == null )
                     {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateType(Type, AttributesTypeInfoReader, bool) not found — " +
-                                  NestedTypeImportWarning );
+                        Main.Log( "Mono.CSharp.MetadataImporter.CreateType(Type, AttributesTypeInfoReader, bool) not found — " + NestedTypeImportWarning );
                         return;
                     }
 
-                    var reads = PatchProcessor.GetOriginalInstructions( createType ).Count( ReadsDeclaringType );
+                    int reads = PatchProcessor.GetOriginalInstructions( createType ).Count( ReadsDeclaringType );
                     if ( reads != 2 )
                     {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateType reads Type.DeclaringType " + reads +
-                                  " times, expected twice — " + NestedTypeImportWarning );
+                        Main.Log( "Mono.CSharp.MetadataImporter.CreateType reads Type.DeclaringType " + reads + " times, expected twice — " + NestedTypeImportWarning );
                         return;
                     }
 
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     harmony.Patch( createType,
-                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "OpenDeclaringTypeTranspiler",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "OpenDeclaringTypeTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateType (" + e.GetType().Name + ": " +
-                              e.Message + ") — " + NestedTypeImportWarning );
+                    Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateType (" + e.GetType().Name + ": " + e.Message + ") — " + NestedTypeImportWarning );
                 }
             }
         }
 
-        private const string NestedTypeImportWarning =
-            "foreach over Dictionary.Keys, Dictionary.Values or a SortedDictionary will fail with CS0584 " +
-            "(internal compiler error); copy the collection first, e.g. foreach (var v in new List<V>(d.Values))";
+        private const string NestedTypeImportWarning = "foreach over Dictionary.Keys, Dictionary.Values or a SortedDictionary will fail with CS0584 " +
+                                                       "(internal compiler error); copy the collection first, e.g. foreach (var v in new List<V>(d.Values))";
 
         private static bool ReadsDeclaringType( CodeInstruction instruction )
         {
-            var method = instruction.operand as MethodInfo;
-            return method != null && method.Name == "get_DeclaringType" &&
-                   method.DeclaringType != null && method.DeclaringType.IsAssignableFrom( typeof( Type ) );
+            MethodInfo method = instruction.operand as MethodInfo;
+            return method != null && method.Name == "get_DeclaringType" && method.DeclaringType != null && method.DeclaringType.IsAssignableFrom( typeof( Type ) );
         }
 
-        private static IEnumerable<CodeInstruction> OpenDeclaringTypeTranspiler(
-            IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> OpenDeclaringTypeTranspiler( IEnumerable<CodeInstruction> instructions )
         {
-            var openDeclaringType = typeof( ScriptCompiler ).GetMethod( "OpenDeclaringType",
-                BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( var instruction in instructions )
+            MethodInfo openDeclaringType = typeof( ScriptCompiler ).GetMethod( "OpenDeclaringType", BindingFlags.Static | BindingFlags.NonPublic );
+            foreach ( CodeInstruction instruction in instructions )
             {
                 if ( ReadsDeclaringType( instruction ) )
                 {
@@ -1948,7 +1846,7 @@ namespace Unity_Inspector_Mod
         private static Type OpenDeclaringType( Type type )
         {
             // Unity's Mono answers a nested generic instance's DeclaringType already inflated, and mcs inflates it again and throws.
-            var declaring = type.DeclaringType;
+            Type declaring = type.DeclaringType;
             if ( declaring == null || !declaring.IsGenericType || declaring.IsGenericTypeDefinition )
             {
                 return declaring;
@@ -1969,8 +1867,7 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var defineBuilders = typeof( PropertyBase ).GetMethod( "DefineBuilders",
-                        BindingFlags.Instance | BindingFlags.NonPublic, null,
+                    MethodInfo defineBuilders = typeof( PropertyBase ).GetMethod( "DefineBuilders", BindingFlags.Instance | BindingFlags.NonPublic, null,
                         new[] { typeof( MemberKind ), typeof( ParametersCompiled ) }, null );
                     if ( defineBuilders == null || PropertyBuilderField == null || CheckMissingAccessorMethod == null )
                     {
@@ -1978,52 +1875,41 @@ namespace Unity_Inspector_Mod
                         return;
                     }
 
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     // DefineBuilders calls a TypeBuilder.DefineProperty overload this mscorlib lacks, and Harmony cannot read a body that cannot JIT.
-                    foreach ( var caller in new[] { typeof( Property ), typeof( Indexer ) } )
+                    foreach ( Type caller in new[] { typeof( Property ), typeof( Indexer ) } )
                     {
-                        var define = caller.GetMethod( "Define", BindingFlags.Instance | BindingFlags.Public,
-                            null, Type.EmptyTypes, null );
-                        int calls = define == null
-                            ? 0
-                            : PatchProcessor.GetOriginalInstructions( define ).Count( i => i.Calls( defineBuilders ) );
+                        MethodInfo define = caller.GetMethod( "Define", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null );
+                        int calls = define == null ? 0 : PatchProcessor.GetOriginalInstructions( define ).Count( i => i.Calls( defineBuilders ) );
                         if ( calls != 1 )
                         {
-                            Main.Log( "Mono.CSharp." + caller.Name + ".Define calls DefineBuilders " + calls +
-                                      " times, expected once — " + PropertyDefineWarning );
+                            Main.Log( "Mono.CSharp." + caller.Name + ".Define calls DefineBuilders " + calls + " times, expected once — " + PropertyDefineWarning );
                             continue;
                         }
 
                         harmony.Patch( define,
-                            transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RedirectDefineBuilders",
-                                BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                            transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RedirectDefineBuilders", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                     }
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch Mono.CSharp property definition (" + e.GetType().Name + ": " +
-                              e.Message + ") — " + PropertyDefineWarning );
+                    Main.Log( "Failed to patch Mono.CSharp property definition (" + e.GetType().Name + ": " + e.Message + ") — " + PropertyDefineWarning );
                 }
             }
         }
 
-        private const string PropertyDefineWarning =
-            "properties, anonymous types and iterators will fail with MissingMethodException: TypeBuilder.DefineProperty";
+        private const string PropertyDefineWarning = "properties, anonymous types and iterators will fail with MissingMethodException: TypeBuilder.DefineProperty";
 
-        private static readonly FieldInfo PropertyBuilderField =
-            typeof( PropertyBase ).GetField( "PropertyBuilder", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo PropertyBuilderField = typeof( PropertyBase ).GetField( "PropertyBuilder", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly MethodInfo CheckMissingAccessorMethod =
-            typeof( PropertyBase ).GetMethod( "CheckMissingAccessor", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly MethodInfo CheckMissingAccessorMethod = typeof( PropertyBase ).GetMethod( "CheckMissingAccessor", BindingFlags.Instance | BindingFlags.NonPublic );
 
         private static IEnumerable<CodeInstruction> RedirectDefineBuilders( IEnumerable<CodeInstruction> instructions )
         {
-            var defineBuilders = typeof( PropertyBase ).GetMethod( "DefineBuilders",
-                BindingFlags.Instance | BindingFlags.NonPublic, null,
+            MethodInfo defineBuilders = typeof( PropertyBase ).GetMethod( "DefineBuilders", BindingFlags.Instance | BindingFlags.NonPublic, null,
                 new[] { typeof( MemberKind ), typeof( ParametersCompiled ) }, null );
-            var replacement = typeof( ScriptCompiler ).GetMethod( "DefinePropertyBuilders",
-                BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( var instruction in instructions )
+            MethodInfo replacement = typeof( ScriptCompiler ).GetMethod( "DefinePropertyBuilders", BindingFlags.Static | BindingFlags.NonPublic );
+            foreach ( CodeInstruction instruction in instructions )
             {
                 if ( instruction.Calls( defineBuilders ) )
                 {
@@ -2037,12 +1923,10 @@ namespace Unity_Inspector_Mod
 
         private static void DefinePropertyBuilders( PropertyBase property, MemberKind kind, ParametersCompiled parameters )
         {
-            var parent = property.Parent;
+            TypeDefinition parent = property.Parent;
             // Mono encodes no calling convention in a property signature, so this overload loses nothing.
-            var builder = parent.TypeBuilder.DefineProperty(
-                property.GetFullName( property.MemberName ), PropertyAttributes.None,
-                property.MemberType.GetMetaInfo(), null, null,
-                parameters.GetMetaInfo(), null, null );
+            PropertyBuilder builder = parent.TypeBuilder.DefineProperty( property.GetFullName( property.MemberName ), PropertyAttributes.None, property.MemberType.GetMetaInfo(),
+                null, null, parameters.GetMetaInfo(), null, null );
             PropertyBuilderField.SetValue( property, builder );
 
             PropertySpec spec = kind == MemberKind.Indexer
@@ -2085,8 +1969,8 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var fieldEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( FieldInfo ) } );
-                    var typeEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( Type ) } );
+                    MethodInfo fieldEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( FieldInfo ) } );
+                    MethodInfo typeEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( Type ) } );
                     if ( fieldEmit == null || typeEmit == null || ILGeneratorModule == null )
                     {
                         Main.Log( "System.Reflection.Emit.ILGenerator members not found — " + ForeignBuilderWarning );
@@ -2100,47 +1984,39 @@ namespace Unity_Inspector_Mod
                     }
 
                     // Mono's mono_image_create_token gives another module's FieldBuilder or TypeBuilder a token of the emitting module.
-                    var harmony = new Harmony( "scriptcompiler.internal" );
+                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
                     harmony.Patch( fieldEmit,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignFieldToken",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                    harmony.Patch( typeEmit,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignTypeToken",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignFieldToken", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    harmony.Patch( typeEmit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignTypeToken", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
                 catch ( Exception e )
                 {
-                    Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.Emit (" + e.GetType().Name + ": " +
-                              e.Message + ") — " + ForeignBuilderWarning );
+                    Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.Emit (" + e.GetType().Name + ": " + e.Message + ") — " + ForeignBuilderWarning );
                 }
             }
         }
 
-        private const string ForeignBuilderWarning =
-            "execute_code naming a static of a type an earlier execute_code declared may read or write the wrong field, " +
-            "and a DynamicMethod naming a field of a generic class a script or execute_code declared kills the game when it is created";
+        private const string ForeignBuilderWarning = "execute_code naming a static of a type an earlier execute_code declared may read or write the wrong field, " +
+                                                     "and a DynamicMethod naming a field of a generic class a script or execute_code declared kills the game when it is created";
 
-        private static readonly FieldInfo ILGeneratorModule =
-            typeof( ILGenerator ).GetField( "module", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorModule = typeof( ILGenerator ).GetField( "module", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo ILGeneratorTokenGen =
-            typeof( ILGenerator ).GetField( "token_gen", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ILGeneratorTokenGen = typeof( ILGenerator ).GetField( "token_gen", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly Type DynamicMethodTokenGeneratorType =
-            typeof( ILGenerator ).Assembly.GetType( "System.Reflection.Emit.DynamicMethodTokenGenerator" );
+        private static readonly Type DynamicMethodTokenGeneratorType = typeof( ILGenerator ).Assembly.GetType( "System.Reflection.Emit.DynamicMethodTokenGenerator" );
 
         private static string foreignGenericField;
 
         // An instance of a dynamic generic class made after the class was baked is not marked complete, and a token on its field aborts the game when the method JITs (mono_domain_try_type_resolve asserts).
         private static void RecordForeignGenericField( ILGenerator generator, FieldInfo field )
         {
-            var declaring = field.DeclaringType;
+            Type declaring = field.DeclaringType;
             if ( declaring == null || !declaring.IsGenericType || declaring.IsGenericTypeDefinition )
             {
                 return;
             }
 
-            var builder = declaring.GetGenericTypeDefinition() as TypeBuilder;
+            TypeBuilder builder = declaring.GetGenericTypeDefinition() as TypeBuilder;
             if ( builder == null || builder.Module == (Module)ILGeneratorModule.GetValue( generator ) )
             {
                 return;
@@ -2162,16 +2038,14 @@ namespace Unity_Inspector_Mod
             }
 
             return "This code names the field " + field + " of a generic class declared by an earlier script or execute_code call. " +
-                   "The compiled code would kill the game when it first ran, so nothing was run.\n" +
-                   "Workarounds:\n" +
-                   "  - Declare the member as a property, e.g. public T Value { get; set; }\n" +
-                   "  - Read and write the field through methods of the class\n" +
+                   "The compiled code would kill the game when it first ran, so nothing was run.\n" + "Workarounds:\n" +
+                   "  - Declare the member as a property, e.g. public T Value { get; set; }\n" + "  - Read and write the field through methods of the class\n" +
                    "  - Read it by reflection: typeof(Box<int>).GetField(\"Value\").GetValue(box)";
         }
 
         private static Type CreatedForeignType( ILGenerator generator, Type type )
         {
-            var builder = type as TypeBuilder;
+            TypeBuilder builder = type as TypeBuilder;
             if ( builder == null || !builder.IsCreated() || builder.IsGenericTypeDefinition )
             {
                 return null;
@@ -2197,13 +2071,11 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            throw new NotSupportedException(
-                "This code puts the field " + field.DeclaringType.Name.Split( '`' )[0] + "." + field.Name +
-                " of a generic class declared by a script or execute_code call into a DynamicMethod. " +
-                "Creating that method would kill the game, so the field was refused.\n" +
-                "Workarounds:\n" +
-                "  - Read and write the field by reflection: var f = typeof(Box<int>).GetField(\"Value\"); f.SetValue(box, 5); f.GetValue(box)\n" +
-                "  - Declare the member as a property, e.g. public T Value { get; set; }" );
+            throw new NotSupportedException( "This code puts the field " + field.DeclaringType.Name.Split( '`' )[0] + "." + field.Name +
+                                             " of a generic class declared by a script or execute_code call into a DynamicMethod. " +
+                                             "Creating that method would kill the game, so the field was refused.\n" + "Workarounds:\n" +
+                                             "  - Read and write the field by reflection: var f = typeof(Box<int>).GetField(\"Value\"); f.SetValue(box, 5); f.GetValue(box)\n" +
+                                             "  - Declare the member as a property, e.g. public T Value { get; set; }" );
         }
 
         private static void ForeignFieldToken( ILGenerator __instance, ref FieldInfo field )
@@ -2216,15 +2088,14 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            var created = CreatedForeignType( __instance, field.DeclaringType );
+            Type created = CreatedForeignType( __instance, field.DeclaringType );
             if ( created == null )
             {
                 return;
             }
 
-            var runtimeField = created.GetField( field.Name,
-                BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance |
-                BindingFlags.Public | BindingFlags.NonPublic );
+            FieldInfo runtimeField = created.GetField( field.Name,
+                BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic );
             if ( runtimeField != null )
             {
                 field = runtimeField;
@@ -2233,7 +2104,7 @@ namespace Unity_Inspector_Mod
 
         private static void ForeignTypeToken( ILGenerator __instance, ref Type cls )
         {
-            var created = CreatedForeignType( __instance, cls );
+            Type created = CreatedForeignType( __instance, cls );
             if ( created != null )
             {
                 cls = created;
@@ -2277,9 +2148,8 @@ namespace Unity_Inspector_Mod
                 return;
             }
 
-            Main.Log( "Script compiler could not import " + what + " from assembly '" + assemblyName +
-                      "': " + e.GetType().Name + ": " + e.Message +
-                      " (further " + e.GetType().Name + "s from this assembly will not be logged)" );
+            Main.Log( "Script compiler could not import " + what + " from assembly '" + assemblyName + "': " + e.GetType().Name + ": " + e.Message + " (further " +
+                      e.GetType().Name + "s from this assembly will not be logged)" );
         }
 
         private static bool NamesAbsentAssembly( Exception e )
@@ -2314,7 +2184,7 @@ namespace Unity_Inspector_Mod
         private static string DetectEnumUsageError( string name, string source )
         {
             bool ownEnum;
-            var referenced = FindEnumUsage( source, VisibleDynamicEnums( name ), out ownEnum );
+            string referenced = FindEnumUsage( source, VisibleDynamicEnums( name ), out ownEnum );
             if ( referenced == null )
             {
                 return null;
@@ -2328,33 +2198,27 @@ namespace Unity_Inspector_Mod
                    "Two shapes are measured to abort Unity 2017.4's Mono: as the type of a static field the " +
                    "enum kills the game during compilation (native crash, mono_reflection_get_token in the " +
                    "native stack), and as the type of a method local it compiles and kills the game when the " +
-                   "script runs. Every other in-script reference is blocked here as unmeasured.\n" +
-                   "Workarounds:\n" +
-                   "  - Define the enum in a mod DLL or non-script source\n" +
+                   "script runs. Every other in-script reference is blocked here as unmeasured.\n" + "Workarounds:\n" + "  - Define the enum in a mod DLL or non-script source\n" +
                    "  - Use 'int' instead of '" + referenced + "' for fields/locals/parameters, casting to '" + referenced + "' when needed\n" +
                    "  - Use string identifiers instead of an enum";
         }
 
         internal static string DynamicEnumUsageMessage( string enumName )
         {
-            return "Enum '" + enumName + "' is defined by a script or by execute_code, and cannot be named from " +
-                   "execute_code or from another script.\n" +
-                   "A local of its type kills the game while Mono compiles the method, and a script's enum named " +
-                   "from execute_code has its members typed int.\n" +
-                   "Workarounds:\n" +
-                   "  - Use the enum's underlying values instead of naming '" + enumName + "'\n" +
-                   "  - Define the enum in a mod DLL or non-script source";
+            return "Enum '" + enumName + "' is defined by a script or by execute_code, and cannot be named from " + "execute_code or from another script.\n" +
+                   "A local of its type kills the game while Mono compiles the method, and a script's enum named " + "from execute_code has its members typed int.\n" +
+                   "Workarounds:\n" + "  - Use the enum's underlying values instead of naming '" + enumName + "'\n" + "  - Define the enum in a mod DLL or non-script source";
         }
 
         internal static string FindEnumUsage( string source, IEnumerable<Type> dynamicEnums, out bool ownEnum )
         {
-            var clean = StripCommentsAndStrings( source );
+            string clean = StripCommentsAndStrings( source );
 
-            var enumDecls = new List<KeyValuePair<string, int[]>>();
+            List<KeyValuePair<string, int[]>> enumDecls = new List<KeyValuePair<string, int[]>>();
             foreach ( Match m in Regex.Matches( clean, @"\benum\s+(\w+)" ) )
             {
-                var enumName = m.Groups[1].Value;
-                var braceIdx = clean.IndexOf( '{', m.Index + m.Length );
+                string enumName = m.Groups[1].Value;
+                int braceIdx = clean.IndexOf( '{', m.Index + m.Length );
                 if ( braceIdx < 0 )
                 {
                     continue;
@@ -2381,8 +2245,8 @@ namespace Unity_Inspector_Mod
             }
 
             // Mask out declaration regions so the usage check only sees other references
-            var sb = new StringBuilder( clean );
-            foreach ( var decl in enumDecls )
+            StringBuilder sb = new StringBuilder( clean );
+            foreach ( KeyValuePair<string, int[]> decl in enumDecls )
             {
                 int start = decl.Value[0];
                 int end = decl.Value[1];
@@ -2394,20 +2258,20 @@ namespace Unity_Inspector_Mod
                     }
                 }
             }
-            var masked = sb.ToString();
+            string masked = sb.ToString();
 
-            var declaredTypes = new HashSet<string>();
+            HashSet<string> declaredTypes = new HashSet<string>();
             foreach ( Match m in DeclaredTypeName.Matches( clean ) )
             {
-                var declared = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
-                foreach ( var segment in declared.Split( '.' ) )
+                string declared = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                foreach ( string segment in declared.Split( '.' ) )
                 {
                     declaredTypes.Add( segment );
                 }
             }
 
             ownEnum = true;
-            foreach ( var decl in enumDecls )
+            foreach ( KeyValuePair<string, int[]> decl in enumDecls )
             {
                 if ( ReferencesEnum( masked, decl.Key, declaredTypes, true ) )
                 {
@@ -2416,14 +2280,14 @@ namespace Unity_Inspector_Mod
             }
 
             ownEnum = false;
-            foreach ( var type in dynamicEnums )
+            foreach ( Type type in dynamicEnums )
             {
                 if ( declaredTypes.Contains( type.Name ) )
                 {
                     continue;
                 }
 
-                var qualifiers = new HashSet<string>();
+                HashSet<string> qualifiers = new HashSet<string>();
                 if ( type.DeclaringType != null )
                 {
                     qualifiers.Add( type.DeclaringType.Name.Split( '`' )[0] );
@@ -2442,11 +2306,9 @@ namespace Unity_Inspector_Mod
             return null;
         }
 
-        private static readonly Regex DeclaredTypeName =
-            new Regex( @"\b(?:class|struct|interface|enum|namespace)\s+([\w.]+)|\bdelegate\s+[\w.<>\[\],\s]+?\s+(\w+)\s*[<(]" );
+        private static readonly Regex DeclaredTypeName = new Regex( @"\b(?:class|struct|interface|enum|namespace)\s+([\w.]+)|\bdelegate\s+[\w.<>\[\],\s]+?\s+(\w+)\s*[<(]" );
 
-        private static bool ReferencesEnum( string cleanSource, string enumName, ICollection<string> qualifiers,
-            bool unqualifiedCounts )
+        private static bool ReferencesEnum( string cleanSource, string enumName, ICollection<string> qualifiers, bool unqualifiedCounts )
         {
             foreach ( Match m in Regex.Matches( cleanSource, @"\b" + Regex.Escape( enumName ) + @"\b" ) )
             {
@@ -2486,9 +2348,9 @@ namespace Unity_Inspector_Mod
 
         internal static List<Type> VisibleDynamicEnums( string exceptName )
         {
-            var enums = new List<Type>();
-            var pending = new Stack<Type>( LatestEvalTypes() );
-            foreach ( var assembly in ScriptManager.LoadedScriptAssemblies( exceptName ) )
+            List<Type> enums = new List<Type>();
+            Stack<Type> pending = new Stack<Type>( LatestEvalTypes() );
+            foreach ( Assembly assembly in ScriptManager.LoadedScriptAssemblies( exceptName ) )
             {
                 Type[] types;
                 try
@@ -2508,7 +2370,7 @@ namespace Unity_Inspector_Mod
                 {
                     continue;
                 }
-                foreach ( var type in types )
+                foreach ( Type type in types )
                 {
                     if ( type != null && !type.IsNested )
                     {
@@ -2519,7 +2381,7 @@ namespace Unity_Inspector_Mod
 
             while ( pending.Count > 0 )
             {
-                var type = pending.Pop();
+                Type type = pending.Pop();
                 if ( type.IsEnum )
                 {
                     enums.Add( type );
@@ -2533,7 +2395,7 @@ namespace Unity_Inspector_Mod
                 {
                     continue;
                 }
-                foreach ( var inner in nested )
+                foreach ( Type inner in nested )
                 {
                     pending.Push( inner );
                 }
@@ -2544,7 +2406,7 @@ namespace Unity_Inspector_Mod
 
         private static string StripCommentsAndStrings( string source )
         {
-            var text = new StringBuilder( source );
+            StringBuilder text = new StringBuilder( source );
             BlankCommentsAndStrings( text, source, 0, source.Length );
             return text.ToString();
         }
@@ -2588,9 +2450,9 @@ namespace Unity_Inspector_Mod
 
                 if ( source[index] == '$' )
                 {
-                    var holes = new List<KeyValuePair<int, int>>();
+                    List<KeyValuePair<int, int>> holes = new List<KeyValuePair<int, int>>();
                     CodeExecutor.SkipInterpolated( source, index, holes );
-                    foreach ( var hole in holes )
+                    foreach ( KeyValuePair<int, int> hole in holes )
                     {
                         text.Remove( hole.Key + 1, hole.Value - hole.Key - 2 );
                         text.Insert( hole.Key + 1, source.Substring( hole.Key + 1, hole.Value - hole.Key - 2 ) );
@@ -2604,15 +2466,15 @@ namespace Unity_Inspector_Mod
 
         internal static string PreambleSource( string source )
         {
-            var preamble = new StringBuilder();
-            foreach ( var ns in PreambleNamespaces )
+            StringBuilder preamble = new StringBuilder();
+            foreach ( string ns in PreambleNamespaces )
             {
                 preamble.Append( "using " ).Append( ns ).Append( ";\n" );
             }
-            var clean = StripCommentsAndStrings( source );
-            foreach ( var alias in PreambleAliases )
+            string clean = StripCommentsAndStrings( source );
+            foreach ( string alias in PreambleAliases )
             {
-                var aliasName = alias.Substring( 0, alias.IndexOf( '=' ) ).Trim();
+                string aliasName = alias.Substring( 0, alias.IndexOf( '=' ) ).Trim();
                 if ( Regex.IsMatch( clean, @"\busing\s+" + Regex.Escape( aliasName ) + @"\s*=" ) )
                 {
                     continue;
@@ -2626,7 +2488,7 @@ namespace Unity_Inspector_Mod
 
         public static CompileResult Compile( string name, string source )
         {
-            var enumError = DetectEnumUsageError( name, source );
+            string enumError = DetectEnumUsageError( name, source );
             if ( enumError != null )
             {
                 return new CompileResult
@@ -2638,7 +2500,7 @@ namespace Unity_Inspector_Mod
 
             InstallPatches();
 
-            var bodyRefusal = ScriptMethodBodyRefusal( source );
+            string bodyRefusal = ScriptMethodBodyRefusal( source );
             if ( bodyRefusal != null )
             {
                 return new CompileResult
@@ -2648,14 +2510,14 @@ namespace Unity_Inspector_Mod
                 };
             }
 
-            var errorOutput = new StringBuilder();
-            var reporter = new StreamReportPrinter( new StringWriter( errorOutput ) );
+            StringBuilder errorOutput = new StringBuilder();
+            StreamReportPrinter reporter = new StreamReportPrinter( new StringWriter( errorOutput ) );
 
             Location.Reset();
 
-            var dllName = "script_" + name + "_" + DateTime.Now.Ticks;
+            string dllName = "script_" + name + "_" + DateTime.Now.Ticks;
 
-            var settings = new CompilerSettings
+            CompilerSettings settings = new CompilerSettings
             {
                 Version = LanguageVersion.Experimental,
                 GenerateDebugInfo = false,
@@ -2667,13 +2529,13 @@ namespace Unity_Inspector_Mod
                 BreakOnInternalError = true
             };
 
-            var ctx = new CompilerContext( settings, reporter );
+            CompilerContext ctx = new CompilerContext( settings, reporter );
             ctx.Settings.SourceFiles.Clear();
 
             source = PreambleSource( source ) + source;
 
-            var sourceBytes = Encoding.UTF8.GetBytes( source );
-            var fileName = name + ".cs";
+            byte[] sourceBytes = Encoding.UTF8.GetBytes( source );
+            string fileName = name + ".cs";
 
             SeekableStreamReader GetFile( SourceFile file )
             {
@@ -2682,30 +2544,30 @@ namespace Unity_Inspector_Mod
 
             ctx.Settings.SourceFiles.Add( new SourceFile( fileName, fileName, 0, GetFile ) );
 
-            var savedToplevel = RootContext.ToplevelTypes;
+            ModuleContainer savedToplevel = RootContext.ToplevelTypes;
             try
             {
-                var container = new ModuleContainer( ctx );
+                ModuleContainer container = new ModuleContainer( ctx );
                 RootContext.ToplevelTypes = container;
                 Location.Initialize( ctx.Settings.SourceFiles );
 
                 ParserSession session = new ParserSession { LocatedTokens = new LocatedToken[15000] };
                 container.EnableRedefinition();
 
-                foreach ( var sourceFile in ctx.Settings.SourceFiles )
+                foreach ( SourceFile sourceFile in ctx.Settings.SourceFiles )
                 {
-                    var stream = sourceFile.GetInputStream( sourceFile );
-                    var compilationSource = new CompilationSourceFile( container, sourceFile );
+                    SeekableStreamReader stream = sourceFile.GetInputStream( sourceFile );
+                    CompilationSourceFile compilationSource = new CompilationSourceFile( container, sourceFile );
                     compilationSource.EnableRedefinition();
                     container.AddTypeContainer( compilationSource );
-                    var parser = new CSharpParser( stream, compilationSource, session );
+                    CSharpParser parser = new CSharpParser( stream, compilationSource, session );
                     parser.parse();
                 }
 
-                var ass = new AssemblyDefinitionDynamic( container, dllName, dllName + ".dll" );
+                AssemblyDefinitionDynamic ass = new AssemblyDefinitionDynamic( container, dllName, dllName + ".dll" );
                 container.SetDeclaringAssembly( ass );
 
-                var importer = new ReflectionImporter( container, ctx.BuiltinTypes )
+                ReflectionImporter importer = new ReflectionImporter( container, ctx.BuiltinTypes )
                 {
                     IgnoreCompilerGeneratedField = true,
                     IgnorePrivateMembers = false
@@ -2713,14 +2575,13 @@ namespace Unity_Inspector_Mod
                 ass.Importer = importer;
 
                 // DynamicLoader is internal in this mcs.dll, so use reflection
-                var mcsAssembly = typeof( CSharpParser ).Assembly;
-                var dynamicLoaderType = mcsAssembly.GetType( "Mono.CSharp.DynamicLoader" );
-                var loader = Activator.CreateInstance( dynamicLoaderType,
-                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.CreateInstance,
+                Assembly mcsAssembly = typeof( CSharpParser ).Assembly;
+                Type dynamicLoaderType = mcsAssembly.GetType( "Mono.CSharp.DynamicLoader" );
+                object loader = Activator.CreateInstance( dynamicLoaderType, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.CreateInstance,
                     null, new object[] { importer, ctx }, null );
 
                 ImportAppDomainAssemblies( a => importer.ImportAssembly( a, container.GlobalRootNamespace ) );
-                foreach ( var script in ScriptManager.LoadedScriptAssemblies( name ) )
+                foreach ( Assembly script in ScriptManager.LoadedScriptAssemblies( name ) )
                 {
                     try
                     {
@@ -2740,13 +2601,10 @@ namespace Unity_Inspector_Mod
                     ReportImportFailure( "eval", "execute_code types", e );
                 }
 
-                dynamicLoaderType.GetMethod( "LoadReferences",
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic )
-                    .Invoke( loader, new object[] { container } );
+                dynamicLoaderType.GetMethod( "LoadReferences", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic ).Invoke( loader, new object[] { container } );
                 ass.Create( AppDomain.CurrentDomain, AssemblyBuilderAccess.RunAndSave );
                 container.CreateContainer();
-                dynamicLoaderType.GetMethod( "LoadModules",
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic )
+                dynamicLoaderType.GetMethod( "LoadModules", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic )
                     .Invoke( loader, new object[] { ass, container.GlobalRootNamespace } );
                 container.InitializePredefinedTypes();
                 container.Define();
@@ -2783,7 +2641,7 @@ namespace Unity_Inspector_Mod
                     };
                 }
 
-                var refusal = TakeForeignGenericFieldRefusal() ?? TakeGenericBindRefusal();
+                string refusal = TakeForeignGenericFieldRefusal() ?? TakeGenericBindRefusal();
                 if ( refusal != null )
                 {
                     return new CompileResult
@@ -2824,8 +2682,8 @@ namespace Unity_Inspector_Mod
 
         internal static List<Exception> ExceptionChain( Exception e )
         {
-            var chain = new List<Exception>();
-            for ( var current = e; current != null && chain.Count < ExceptionChainLimit; current = current.InnerException )
+            List<Exception> chain = new List<Exception>();
+            for ( Exception current = e; current != null && chain.Count < ExceptionChainLimit; current = current.InnerException )
             {
                 chain.Add( current );
             }
@@ -2836,10 +2694,10 @@ namespace Unity_Inspector_Mod
 
         internal static string DescribeInternalError( Exception e )
         {
-            var chain = ExceptionChain( e );
-            var cause = chain[chain.Count - 1];
+            List<Exception> chain = ExceptionChain( e );
+            Exception cause = chain[chain.Count - 1];
 
-            var sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
             sb.Append( "Internal compiler error: " ).Append( cause.GetType().FullName ).Append( ": " ).Append( cause.Message );
 
             for ( int i = 0; i < chain.Count - 1; i++ )
@@ -2849,7 +2707,7 @@ namespace Unity_Inspector_Mod
                     continue;
                 }
 
-                var where = chain[i].Message.Trim();
+                string where = chain[i].Message.Trim();
                 if ( where.EndsWith( ":" ) )
                 {
                     continue;
@@ -2867,9 +2725,9 @@ namespace Unity_Inspector_Mod
                 return "no exception";
             }
 
-            var chain = ExceptionChain( e );
-            var innermost = chain[chain.Count - 1];
-            var sb = new StringBuilder();
+            List<Exception> chain = ExceptionChain( e );
+            Exception innermost = chain[chain.Count - 1];
+            StringBuilder sb = new StringBuilder();
             sb.Append( "Cause: " ).Append( innermost.GetType().FullName ).Append( ": " ).Append( innermost.Message );
             if ( !string.IsNullOrEmpty( innermost.StackTrace ) )
             {
@@ -2883,8 +2741,7 @@ namespace Unity_Inspector_Mod
 
             for ( int i = chain.Count - 2; i >= 0; i-- )
             {
-                sb.Append( "\nWrapped by: " ).Append( chain[i].GetType().FullName )
-                    .Append( ": " ).Append( chain[i].Message );
+                sb.Append( "\nWrapped by: " ).Append( chain[i].GetType().FullName ).Append( ": " ).Append( chain[i].Message );
                 if ( !string.IsNullOrEmpty( chain[i].StackTrace ) )
                 {
                     sb.Append( "\n" ).Append( chain[i].StackTrace );
@@ -2908,12 +2765,8 @@ namespace Unity_Inspector_Mod
 
         private static void ImportAppDomainAssemblies( Action<Assembly> import )
         {
-            var dedupedAssemblies = AppDomain.CurrentDomain.GetAssemblies()
-                .Where( a => !( a is AssemblyBuilder ) )
-                .Select( a => new { ass = a, name = ParseName( a.FullName ) } )
-                .Where( a => a.name != null )
-                .GroupBy( a => a.name.Name )
-                .Select( g => g.OrderByDescending( a => a.name.Version ).First() );
+            var dedupedAssemblies = AppDomain.CurrentDomain.GetAssemblies().Where( a => !( a is AssemblyBuilder ) ).Select( a => new { ass = a, name = ParseName( a.FullName ) } )
+                .Where( a => a.name != null ).GroupBy( a => a.name.Name ).Select( g => g.OrderByDescending( a => a.name.Version ).First() );
 
             foreach ( var ass in dedupedAssemblies )
             {

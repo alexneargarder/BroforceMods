@@ -17,7 +17,7 @@ namespace Furibrosa
     public class WarRig : Mook
     {
         // General Variables
-        string directoryPath;
+        private string directoryPath;
         public Unit pilotUnit = null;
         public bool pilotted = false;
         public Furibrosa summoner = null;
@@ -40,7 +40,7 @@ namespace Furibrosa
         protected float deathCountdownCounter = 0f;
         protected float deathCountdown = 0f;
         protected int deathCountdownExplodeThreshold = 20;
-        readonly List<MonoBehaviour> recentlyHitBy = new List<MonoBehaviour>();
+        private readonly List<MonoBehaviour> recentlyHitBy = new List<MonoBehaviour>();
         protected float hitCooldown = 0f;
         protected bool gibbed = false;
 
@@ -113,13 +113,13 @@ namespace Furibrosa
             InVehicle = 0,
             GoingOut = 1,
             HangingOut = 2,
-            GoingIn = 3,
+            GoingIn = 3
         }
 
-        FuriosaState currentFuriosaState = FuriosaState.InVehicle;
+        private FuriosaState currentFuriosaState = FuriosaState.InVehicle;
         protected float hangingOutTimer = 0f;
-        PrimaryState currentPrimaryState = PrimaryState.Crossbow;
-        PrimaryState nextPrimaryState;
+        private PrimaryState currentPrimaryState = PrimaryState.Crossbow;
+        private PrimaryState nextPrimaryState;
         protected bool releasedFire = false;
         protected float chargeTime = 0f;
         protected bool charged = false;
@@ -217,7 +217,8 @@ namespace Furibrosa
             // Create Harpoon prefab if not yet created
             if ( harpoonPrefab == null )
             {
-                harpoonPrefab = new GameObject( "Harpoon", new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Harpoon ) } ).GetComponent<Harpoon>();
+                harpoonPrefab = new GameObject( "Harpoon",
+                    new Type[] { typeof( MeshFilter ), typeof( MeshRenderer ), typeof( SpriteSM ), typeof( BoxCollider ), typeof( Harpoon ) } ).GetComponent<Harpoon>();
                 harpoonPrefab.gameObject.SetActive( false );
                 harpoonPrefab.soundHolder = ( HeroController.GetHeroPrefab( HeroType.Predabro ) as Predabro ).projectile.soundHolder;
                 harpoonPrefab.Setup();
@@ -409,7 +410,8 @@ namespace Furibrosa
 
         protected void CreateGib( string name, Vector2 lowerLeftPixel, Vector2 pixelDimensions, float width, float height, Vector3 localPositionOffset )
         {
-            BroMakerUtilities.CreateGibPrefab( name, lowerLeftPixel, pixelDimensions, width, height, new Vector3( 0f, 0f, 0f ), localPositionOffset, false, DoodadGibsType.Metal, 6, false, BloodColor.None, 1, true, 8, false, false, 3, 1, 1, 7f ).transform.parent = gibs.transform;
+            BroMakerUtilities.CreateGibPrefab( name, lowerLeftPixel, pixelDimensions, width, height, new Vector3( 0f, 0f, 0f ), localPositionOffset, false, DoodadGibsType.Metal, 6,
+                false, BloodColor.None, 1, true, 8, false, false, 3, 1, 1, 7f ).transform.parent = gibs.transform;
         }
 
         protected void InitializeGibs()
@@ -641,7 +643,8 @@ namespace Furibrosa
             if ( startupTimer < 0.8 && !playedRevStart )
             {
                 // Play inbetween vehicle and player
-                Sound.GetInstance().PlaySoundEffectAt( vehicleRev, 0.7f, summoner != null ? ( transform.position + summoner.transform.position ) / 2f : transform.position, 1f, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( vehicleRev, 0.7f, summoner != null ? ( transform.position + summoner.transform.position ) / 2f : transform.position, 1f,
+                    true, false, false, 0f );
                 playedRevStart = true;
             }
 
@@ -848,7 +851,7 @@ namespace Furibrosa
             float currentSpeed = Mathf.Abs( xI );
             if ( currentSpeed > 1f )
             {
-                wheelsCounter += ( currentSpeed * t / 66f ) * 0.175f * 1.25f;
+                wheelsCounter += currentSpeed * t / 66f * 0.175f * 1.25f;
                 if ( wheelsCounter > 0.03f )
                 {
                     wheelsCounter -= 0.03f;
@@ -1032,7 +1035,7 @@ namespace Furibrosa
 
             if ( deathCount > 2 )
             {
-                deathCountdownCounter += t * ( 1f + Mathf.Clamp( deathCountdown / ( float )deathCountdownExplodeThreshold * 4f, 0f, 4f ) );
+                deathCountdownCounter += t * ( 1f + Mathf.Clamp( deathCountdown / (float)deathCountdownExplodeThreshold * 4f, 0f, 4f ) );
                 if ( deathCountdownCounter >= 0.4667f )
                 {
                     deathCountdownCounter -= 0.2667f;
@@ -1041,7 +1044,7 @@ namespace Furibrosa
                     if ( deathCountdown % 2f == 1f )
                     {
                         SetHurtMaterial();
-                        float num = deathCountdown / ( float )deathCountdownExplodeThreshold * 1f;
+                        float num = deathCountdown / (float)deathCountdownExplodeThreshold * 1f;
                         PlaySpecial3Sound( 0.2f + 0.2f * num, 0.8f + 2f * num );
                     }
                     else
@@ -1049,7 +1052,7 @@ namespace Furibrosa
                         SetUnhurtMaterial();
                     }
 
-                    if ( deathCountdown >= ( float )deathCountdownExplodeThreshold )
+                    if ( deathCountdown >= (float)deathCountdownExplodeThreshold )
                     {
                         SetUnhurtMaterial();
                         Gib( DamageType.OutOfBounds, xI, yI + 150f );
@@ -1117,7 +1120,8 @@ namespace Furibrosa
                 Transform child = gibs.transform.GetChild( i );
                 if ( child != null )
                 {
-                    EffectsController.CreateGib( child.GetComponent<Gib>(), GetComponent<Renderer>().sharedMaterial, X, Y, xForce * ( 0.8f + Random.value * 0.4f ), yForce * ( 0.8f + Random.value * 0.4f ), xI, yI, ( int )transform.localScale.x );
+                    EffectsController.CreateGib( child.GetComponent<Gib>(), GetComponent<Renderer>().sharedMaterial, X, Y, xForce * ( 0.8f + Random.value * 0.4f ),
+                        yForce * ( 0.8f + Random.value * 0.4f ), xI, yI, (int)transform.localScale.x );
                 }
             }
         }
@@ -1207,12 +1211,12 @@ namespace Furibrosa
 
             if ( X >= screenMaxX - 8f && ( xI > 0f || xIBlast > 0f ) )
             {
-                xI = ( xIBlast = 0f );
+                xI = xIBlast = 0f;
             }
 
             if ( X <= screenMinX + 8f && ( xI < 0f || xIBlast < 0f ) )
             {
-                xI = ( xIBlast = 0f );
+                xI = xIBlast = 0f;
             }
 
             if ( X < screenMinX - 30f && TriggerManager.DestroyOffscreenPlayers && IsMine )
@@ -1265,7 +1269,7 @@ namespace Furibrosa
                         }
 
                         yI = 240f;
-                        xI = ( float )( num * 70 );
+                        xI = (float)( num * 70 );
                         ShowStartBubble();
                         if ( !GameModeController.IsDeathMatchMode && GameModeController.GameMode != GameMode.BroDown )
                         {
@@ -1291,12 +1295,14 @@ namespace Furibrosa
                 ceilingHeight = raycastHit.point.y;
             }
 
-            if ( Physics.Raycast( new Vector3( X + halfWidth, Y + 1f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight + 400f, groundLayer ) && raycastHit.point.y < ceilingHeight )
+            if ( Physics.Raycast( new Vector3( X + halfWidth, Y + 1f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight + 400f, groundLayer ) &&
+                 raycastHit.point.y < ceilingHeight )
             {
                 ceilingHeight = raycastHit.point.y;
             }
 
-            if ( Physics.Raycast( new Vector3( X - halfWidth, Y + 1f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight + 400f, groundLayer ) && raycastHit.point.y < ceilingHeight )
+            if ( Physics.Raycast( new Vector3( X - halfWidth, Y + 1f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight + 400f, groundLayer ) &&
+                 raycastHit.point.y < ceilingHeight )
             {
                 ceilingHeight = raycastHit.point.y;
             }
@@ -1329,7 +1335,8 @@ namespace Furibrosa
                     Vector3 topLeft = new Vector3( X - distanceToBack, Y + collisionHeadHeight, 0f );
                     Vector3 topRight = new Vector3( X + distanceToFront, Y + collisionHeadHeight, 0f );
                     //RocketLib.Utils.DrawDebug.DrawLine("ceiling", topLeft, topRight, Color.red);
-                    if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + collisionHeadHeight + yIT )
+                    if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                         raycastHit.point.y < Y + collisionHeadHeight + yIT )
                     {
                         result = true;
                         HitCeiling( raycastHit );
@@ -1339,7 +1346,8 @@ namespace Furibrosa
                     {
                         // Check top middle of vehicle right to left
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling", topLeft, topRight, Color.red);
-                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + collisionHeadHeight + yIT )
+                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + collisionHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit );
@@ -1353,7 +1361,8 @@ namespace Furibrosa
                         topRight = new Vector3( X + halfWidth - 1f, Y + frontHeadHeight, 0f );
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling3", topLeft, topRight, Color.red);
 
-                        if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + frontHeadHeight + yIT )
+                        if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + frontHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit, frontHeadHeight );
@@ -1365,7 +1374,8 @@ namespace Furibrosa
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling3", topLeft, topRight, Color.red);
 
-                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + frontHeadHeight + yIT )
+                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + frontHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit, frontHeadHeight );
@@ -1378,7 +1388,8 @@ namespace Furibrosa
                     Vector3 topLeft = new Vector3( X - distanceToFront, Y + collisionHeadHeight, 0f );
                     Vector3 topRight = new Vector3( X + distanceToBack, Y + collisionHeadHeight, 0f );
                     //RocketLib.Utils.DrawDebug.DrawLine("ceiling", topLeft, topRight, Color.red);
-                    if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + collisionHeadHeight + yIT )
+                    if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                         raycastHit.point.y < Y + collisionHeadHeight + yIT )
                     {
                         result = true;
                         HitCeiling( raycastHit );
@@ -1388,7 +1399,8 @@ namespace Furibrosa
                     {
                         // Check top middle of vehicle right to left
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling", topLeft, topRight, Color.red);
-                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + collisionHeadHeight + yIT )
+                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + collisionHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit );
@@ -1402,7 +1414,8 @@ namespace Furibrosa
                         topRight = new Vector3( X - distanceToFront, Y + frontHeadHeight, 0f );
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling3", topLeft, topRight, Color.red);
 
-                        if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + frontHeadHeight + yIT )
+                        if ( Physics.Raycast( topLeft, Vector3.right, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + frontHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit, frontHeadHeight );
@@ -1414,7 +1427,8 @@ namespace Furibrosa
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("ceiling3", topLeft, topRight, Color.red);
 
-                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) && raycastHit.point.y < Y + frontHeadHeight + yIT )
+                        if ( Physics.Raycast( topRight, Vector3.left, out raycastHit, Mathf.Abs( topRight.x - topLeft.x ), groundLayer ) &&
+                             raycastHit.point.y < Y + frontHeadHeight + yIT )
                         {
                             result = true;
                             HitCeiling( raycastHit, frontHeadHeight );
@@ -1483,8 +1497,8 @@ namespace Furibrosa
             constrainedRight = false;
             //this.ConstrainToFragileBarriers(ref xIT, this.halfWidth);
             //this.ConstrainToMookBarriers(ref xIT, this.halfWidth);
-            row = ( int )( ( Y + 16f ) / 16f );
-            collumn = ( int )( ( X + 8f ) / 16f );
+            row = (int)( ( Y + 16f ) / 16f );
+            collumn = (int)( ( X + 8f ) / 16f );
             wasLedgeGrapple = ledgeGrapple;
             ledgeGrapple = false;
 
@@ -1494,9 +1508,11 @@ namespace Furibrosa
                 Vector3 bottomRight = new Vector3( X + halfWidth, Y, 0 );
                 Vector3 topRight = new Vector3( X + halfWidth, Y + frontHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x < X + halfWidth + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x < X + halfWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + halfWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + halfWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1505,9 +1521,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) && raycastHitWalls.point.x < X + halfWidth + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) &&
+                     raycastHitWalls.point.x < X + halfWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + halfWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + halfWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1520,9 +1538,11 @@ namespace Furibrosa
                 bottomRight = new Vector3( X + distanceToFront, Y + frontHeadHeight, 0 );
                 topRight = new Vector3( X + distanceToFront, Y + collisionHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall2", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x < X + distanceToFront + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x < X + distanceToFront + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + distanceToFront + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + distanceToFront + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1531,9 +1551,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x < X + distanceToFront + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x < X + distanceToFront + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + distanceToFront + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + distanceToFront + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1548,9 +1570,11 @@ namespace Furibrosa
                 Vector3 bottomRight = new Vector3( X - halfWidth, Y, 0 );
                 Vector3 topRight = new Vector3( X - halfWidth, Y + frontHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x > X - halfWidth + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x > X - halfWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - halfWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - halfWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1559,9 +1583,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) && raycastHitWalls.point.x > X - halfWidth + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) &&
+                     raycastHitWalls.point.x > X - halfWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - halfWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - halfWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1574,9 +1600,11 @@ namespace Furibrosa
                 bottomRight = new Vector3( X - distanceToFront, Y + frontHeadHeight, 0 );
                 topRight = new Vector3( X - distanceToFront, Y + collisionHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall2", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x > X - distanceToFront + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x > X - distanceToFront + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - distanceToFront + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - distanceToFront + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1585,9 +1613,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x > X - distanceToFront + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x > X - distanceToFront + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - distanceToFront + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - distanceToFront + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1605,9 +1635,11 @@ namespace Furibrosa
                 Vector3 bottomRight = new Vector3( X + backWidth, Y, 0 );
                 Vector3 topRight = new Vector3( X + backWidth, Y + collisionHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x < X + backWidth + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x < X + backWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + backWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + backWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1616,9 +1648,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) && raycastHitWalls.point.x < X + backWidth + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) &&
+                     raycastHitWalls.point.x < X + backWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x < X + backWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x - 2f, raycastHitWalls.point.y, 0f ), Vector3.right, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x < X + backWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1634,9 +1668,11 @@ namespace Furibrosa
                 Vector3 bottomRight = new Vector3( X - backWidth, Y, 0 );
                 Vector3 topRight = new Vector3( X - backWidth, Y + collisionHeadHeight, 0 );
                 //RocketLib.Utils.DrawDebug.DrawLine("wall", bottomRight, topRight, Color.red);
-                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) && raycastHitWalls.point.x > X - backWidth + xIT )
+                if ( Physics.Raycast( bottomRight, Vector3.up, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ), groundLayer ) &&
+                     raycastHitWalls.point.x > X - backWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - backWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - backWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1645,9 +1681,11 @@ namespace Furibrosa
                     }
                 }
 
-                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) && raycastHitWalls.point.x > X - backWidth + xIT )
+                if ( Physics.Raycast( topRight, Vector3.down, out raycastHitWalls, Mathf.Abs( topRight.y - bottomRight.y ) - 0.5f, groundLayer ) &&
+                     raycastHitWalls.point.x > X - backWidth + xIT )
                 {
-                    if ( ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) && raycastHitWalls.point.x > X - backWidth + xIT ) )
+                    if ( Physics.Raycast( new Vector3( bottomRight.x + 2f, raycastHitWalls.point.y, 0f ), Vector3.left, out raycastHitWalls, 10f, groundLayer ) &&
+                         raycastHitWalls.point.x > X - backWidth + xIT )
                     {
                         //RocketLib.Utils.DrawDebug.DrawLine("wallhit", raycastHitWalls.point, raycastHitWalls.point + new Vector3(3f, 0f, 0f), Color.blue);
                         xI = 0f;
@@ -1664,7 +1702,10 @@ namespace Furibrosa
         // Overridden to use new CanTouchGround
         protected override bool CanJumpOffGround()
         {
-            return ( groundTransform != null && actionState != ActionState.Jumping ) || ( CanTouchGround( ( float )( ( !right || canTouchLeftWalls || Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.left, out raycastHitWalls, 13.5f, groundLayer ) ) ? 0 : -13 ) + ( float )( ( !left || canTouchRightWalls || Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.right, out raycastHitWalls, 13.5f, groundLayer ) ) ? 0 : 13 ) * ( ( !isInQuicksand ) ? 1f : 0.4f ) ) );
+            return ( groundTransform != null && actionState != ActionState.Jumping ) || CanTouchGround(
+                (float)( !right || canTouchLeftWalls || Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.left, out raycastHitWalls, 13.5f, groundLayer ) ? 0 : -13 ) +
+                (float)( !left || canTouchRightWalls || Physics.Raycast( new Vector3( X, Y + 5f, 0f ), Vector3.right, out raycastHitWalls, 13.5f, groundLayer ) ? 0 : 13 ) *
+                ( !isInQuicksand ? 1f : 0.4f ) );
         }
 
         // Overridden to use feetWidth rather than a hard-coded value
@@ -1715,7 +1756,8 @@ namespace Furibrosa
                     return true;
                 }
 
-                if ( xOffset != 0f && !Map.IsBlockLadder( X + xOffset, Y ) && !down && Physics.Raycast( new Vector3( X + xOffset, Y + 12f, 0f ), Vector3.down, out raycastHit, 15f, ladderLayer ) )
+                if ( xOffset != 0f && !Map.IsBlockLadder( X + xOffset, Y ) && !down &&
+                     Physics.Raycast( new Vector3( X + xOffset, Y + 12f, 0f ), Vector3.down, out raycastHit, 15f, ladderLayer ) )
                 {
                     SetCurrentFootstepSound( raycastHit.collider );
                     return true;
@@ -1797,7 +1839,7 @@ namespace Furibrosa
             lastLandTime = Time.realtimeSinceStartup;
             if ( yI < 0f && health > 0 && groundHeight > Y - 2f + yIT && yI < -70f )
             {
-                EffectsController.CreateLandPoofEffect( X, groundHeight, ( Mathf.Abs( xI ) >= 30f ) ? ( -( int )transform.localScale.x ) : 0, GetFootPoofColor() );
+                EffectsController.CreateLandPoofEffect( X, groundHeight, Mathf.Abs( xI ) >= 30f ? -(int)transform.localScale.x : 0, GetFootPoofColor() );
             }
 
             if ( health > 0 )
@@ -1896,7 +1938,8 @@ namespace Furibrosa
 
         public void SetToGround()
         {
-            LayerMask layer = ( 1 << LayerMask.NameToLayer( "Ground" ) ) | ( 1 << LayerMask.NameToLayer( "LargeObjects" ) ) | ( 1 << LayerMask.NameToLayer( "IndestructibleGround" ) );
+            LayerMask layer = ( 1 << LayerMask.NameToLayer( "Ground" ) ) | ( 1 << LayerMask.NameToLayer( "LargeObjects" ) ) |
+                              ( 1 << LayerMask.NameToLayer( "IndestructibleGround" ) );
             if ( Physics.Raycast( new Vector3( transform.position.x, transform.position.y + 14f, 0f ), Vector3.down, out raycastHit, 500f, layer ) )
             {
                 SetPosition( raycastHit.point );
@@ -1964,12 +2007,12 @@ namespace Furibrosa
             else if ( crushDamageCooldown <= 0f )
             {
                 float currentSpeed = Mathf.Abs( dashing ? xI : crushMomentum );
-                bool crushSpeedReached = ( dashing && currentSpeed > 100f );
-                int currentGroundDamage = ( int )Mathf.Max( Mathf.Round( ( currentSpeed / 200f ) * ( crushDamage + ( crushSpeedReached ? 10f : 0f ) ) ), 1f );
+                bool crushSpeedReached = dashing && currentSpeed > 100f;
+                int currentGroundDamage = (int)Mathf.Max( Mathf.Round( currentSpeed / 200f * ( crushDamage + ( crushSpeedReached ? 10f : 0f ) ) ), 1f );
 
                 if ( CrushGroundWhileMoving( currentGroundDamage, crushXRange, crushYRange, crushXOffset, crushYOffset ) )
                 {
-                    crushMomentum -= ( ( crushMomentum > 150 ? 6.5f : 5.5f ) * Mathf.Sign( crushMomentum ) );
+                    crushMomentum -= ( crushMomentum > 150 ? 6.5f : 5.5f ) * Mathf.Sign( crushMomentum );
                     if ( !crushSpeedReached )
                     {
                         crushDamageCooldown = 0.04f;
@@ -2000,8 +2043,8 @@ namespace Furibrosa
             if ( Mathf.Abs( xI ) > 20 || dashing )
             {
                 float currentSpeed = Mathf.Abs( xI );
-                bool crushSpeedReached = ( dashing && currentSpeed > 100f );
-                int currentUnitDamage = crushSpeedReached ? 30 : ( int )Mathf.Max( Mathf.Round( currentSpeed / speed * 20 ), 1 );
+                bool crushSpeedReached = dashing && currentSpeed > 100f;
+                int currentUnitDamage = crushSpeedReached ? 30 : (int)Mathf.Max( Mathf.Round( currentSpeed / speed * 20 ), 1 );
                 if ( CrushUnitsWhileMoving( currentUnitDamage, unitXRange, unitYRange, crushXOffset, crushYOffset, out bool hitHeavy ) )
                 {
                     if ( !hitHeavy )
@@ -2024,7 +2067,8 @@ namespace Furibrosa
                 // Hit Ground
                 // Range extended by 12 when facing left because otherwise we won't hit cages
                 hitGround = DamageGround( this, damageGroundAmount, DamageType.Crush, xRange + 12f, yRange, X - xOffset, Y + yOffset );
-                if ( Physics.Raycast( new Vector3( X - xOffset, Y + yOffset, 0f ), Vector3.left, out raycastHit, xRange, fragileLayer ) && raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
+                if ( Physics.Raycast( new Vector3( X - xOffset, Y + yOffset, 0f ), Vector3.left, out raycastHit, xRange, fragileLayer ) &&
+                     raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
                 {
                     raycastHit.collider.gameObject.SendMessage( "Damage", new DamageObject( 2, DamageType.Crush, xI, yI, raycastHit.point.x, raycastHit.point.y, this ) );
                     hitGround = true;
@@ -2037,7 +2081,8 @@ namespace Furibrosa
             {
                 // Hit Ground
                 hitGround = DamageGround( this, damageGroundAmount, DamageType.Crush, xRange, yRange, X + xOffset, Y + yOffset );
-                if ( Physics.Raycast( new Vector3( X + xOffset, Y + yOffset, 0f ), Vector3.right, out raycastHit, xRange, fragileLayer ) && raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
+                if ( Physics.Raycast( new Vector3( X + xOffset, Y + yOffset, 0f ), Vector3.right, out raycastHit, xRange, fragileLayer ) &&
+                     raycastHit.collider.gameObject.GetComponent<Parachute>() == null )
                 {
                     raycastHit.collider.gameObject.SendMessage( "Damage", new DamageObject( 2, DamageType.Crush, xI, yI, raycastHit.point.x, raycastHit.point.y, this ) );
                     hitGround = true;
@@ -2063,8 +2108,8 @@ namespace Furibrosa
                 foreach ( Collider t1 in array )
                 {
                     Vector3 position = t1.transform.position;
-                    if ( position.x >= x - width / 2f && position.x <= x + width / 2f && position.y >= y - height / 2f && position.y <= y + height / 2f
-                         && !( t1.gameObject.HasComponent<BossBlockWeapon>() || t1.gameObject.HasComponent<BossBlockPiece>() ) )
+                    if ( position.x >= x - width / 2f && position.x <= x + width / 2f && position.y >= y - height / 2f && position.y <= y + height / 2f &&
+                         !( t1.gameObject.HasComponent<BossBlockWeapon>() || t1.gameObject.HasComponent<BossBlockPiece>() ) )
                     {
                         // Don't damage relays that damage bosses
                         if ( t1.gameObject.HasComponent<DamageRelay>() )
@@ -2115,7 +2160,8 @@ namespace Furibrosa
             hitHeavy = false;
             if ( xI < 0 || left )
             {
-                if ( HitUnits( this, hitUnitsAsThis, hitUnitsAsThis.playerNum, damageUnitsAmount, DamageType.GibIfDead, unitsXRange, unitsYRange, X - xOffset, Y + yOffset, -2 * knockback, 4 * knockback, true, true, true, out hitHeavy ) )
+                if ( HitUnits( this, hitUnitsAsThis, hitUnitsAsThis.playerNum, damageUnitsAmount, DamageType.GibIfDead, unitsXRange, unitsYRange, X - xOffset, Y + yOffset,
+                        -2 * knockback, 4 * knockback, true, true, true, out hitHeavy ) )
                 {
                     PlayRunOverUnitSound();
                     crushUnitCooldown = 0.5f;
@@ -2124,7 +2170,8 @@ namespace Furibrosa
             }
             else if ( xI > 0 || right )
             {
-                if ( HitUnits( this, hitUnitsAsThis, hitUnitsAsThis.playerNum, damageUnitsAmount, DamageType.GibIfDead, unitsXRange, unitsYRange, X + xOffset, Y + yOffset, 2 * knockback, 4 * knockback, true, true, true, out hitHeavy ) )
+                if ( HitUnits( this, hitUnitsAsThis, hitUnitsAsThis.playerNum, damageUnitsAmount, DamageType.GibIfDead, unitsXRange, unitsYRange, X + xOffset, Y + yOffset,
+                        2 * knockback, 4 * knockback, true, true, true, out hitHeavy ) )
                 {
                     PlayRunOverUnitSound();
                     crushUnitCooldown = 0.5f;
@@ -2135,7 +2182,8 @@ namespace Furibrosa
             return false;
         }
 
-        public bool HitUnits( MonoBehaviour damageSender, MonoBehaviour avoidID, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI, bool penetrates, bool knock, bool canGib, out bool hitHeavy )
+        public bool HitUnits( MonoBehaviour damageSender, MonoBehaviour avoidID, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y,
+            float xI, float yI, bool penetrates, bool knock, bool canGib, out bool hitHeavy )
         {
             hitHeavy = false;
             if ( Map.units == null )
@@ -2149,8 +2197,8 @@ namespace Furibrosa
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit = Map.units[i];
-                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) && !unit.invulnerable && unit.health <= num
-                     && !recentlyHitUnits.Contains( unit ) && !BroMakerUtilities.IsBoss( unit ) && !( unit is Tank ) )
+                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) &&
+                     !unit.invulnerable && unit.health <= num && !recentlyHitUnits.Contains( unit ) && !BroMakerUtilities.IsBoss( unit ) && !( unit is Tank ) )
                 {
                     float num2 = unit.X - x;
                     if ( Mathf.Abs( num2 ) - xRange < unit.width )
@@ -2167,7 +2215,7 @@ namespace Furibrosa
 
                             if ( !canGib && unit.health <= 0 )
                             {
-                                Map.KnockAndDamageUnit( damageSender, unit, 0, damageType, xI, yI, ( int )Mathf.Sign( xI ), knock, x, y, false );
+                                Map.KnockAndDamageUnit( damageSender, unit, 0, damageType, xI, yI, (int)Mathf.Sign( xI ), knock, x, y, false );
                                 if ( unit != null )
                                 {
                                     float multiplier = unit.IsHeavy() ? 2.5f : 1f;
@@ -2176,7 +2224,8 @@ namespace Furibrosa
                             }
                             else
                             {
-                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, ( int )Mathf.Sign( xI ), knock, x, y, false );
+                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ),
+                                    knock, x, y, false );
                                 if ( unit != null )
                                 {
                                     float multiplier = unit.IsHeavy() ? 2.5f : 1f;
@@ -2229,7 +2278,8 @@ namespace Furibrosa
             if ( CanBeAffectedByWind() && WindController.PositionHasWind( collumn, row ) )
             {
                 WindController.AddWindSpeedSafe( collumn, row, ref xIBlast, ref yI );
-                if ( IsAlive() && Sandstorm.Instance.IsRaging && SortOfFollow.IsItSortOfVisible( X, Y, 32f, 32f ) && !hasBeenCoverInAcid && Sandstorm.Instance.IsInDeadlySandstorm( X ) )
+                if ( IsAlive() && Sandstorm.Instance.IsRaging && SortOfFollow.IsItSortOfVisible( X, Y, 32f, 32f ) && !hasBeenCoverInAcid &&
+                     Sandstorm.Instance.IsInDeadlySandstorm( X ) )
                 {
                     CoverInAcid();
                 }
@@ -2387,7 +2437,7 @@ namespace Furibrosa
                     {
                         Jump( true );
                     }
-                    else if ( ( !ducking ) && Time.time - lastJumpTime > 0.08f && CanJumpOffGround() && !isInQuicksand )
+                    else if ( !ducking && Time.time - lastJumpTime > 0.08f && CanJumpOffGround() && !isInQuicksand )
                     {
                         if ( yI < 0f )
                         {
@@ -2415,11 +2465,13 @@ namespace Furibrosa
                     {
                         Jump( true );
                     }
-                    else if ( !ducking && actionState == ActionState.Jumping && left && Time.time - lastJumpTime > 0.3f && Physics.Raycast( new Vector3( X - 8f, Y + 10f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight, groundLayer ) )
+                    else if ( !ducking && actionState == ActionState.Jumping && left && Time.time - lastJumpTime > 0.3f &&
+                              Physics.Raycast( new Vector3( X - 8f, Y + 10f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight, groundLayer ) )
                     {
                         Jump( true );
                     }
-                    else if ( !ducking && actionState == ActionState.Jumping && right && Time.time - lastJumpTime > 0.3f && Physics.Raycast( new Vector3( X + 8f, Y + 10f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight, groundLayer ) )
+                    else if ( !ducking && actionState == ActionState.Jumping && right && Time.time - lastJumpTime > 0.3f &&
+                              Physics.Raycast( new Vector3( X + 8f, Y + 10f, 0f ), Vector3.up, out raycastHit, collisionHeadHeight, groundLayer ) )
                     {
                         Jump( true );
                     }
@@ -2739,7 +2791,7 @@ namespace Furibrosa
                     dashing = true;
                     dashSpeedM = 1.5f;
                     delayedDashing = false;
-                    EffectsController.CreateDashPoofEffect_Local( X, Y, ( Mathf.Abs( xI ) >= 1f ) ? ( ( int )transform.localScale.x ) : 0 );
+                    EffectsController.CreateDashPoofEffect_Local( X, Y, Mathf.Abs( xI ) >= 1f ? (int)transform.localScale.x : 0 );
                 }
                 else
                 {
@@ -2790,13 +2842,13 @@ namespace Furibrosa
                 xI -= speed * ( dashing ? 1f : 0.75f ) * t;
             }
 
-            if ( xI < -( ( !dashing || ducking ) ? GetSpeed : ( GetSpeed * dashSpeedM ) ) )
+            if ( xI < -( !dashing || ducking ? GetSpeed : GetSpeed * dashSpeedM ) )
             {
-                xI = -( ( !dashing || ducking ) ? GetSpeed : ( GetSpeed * dashSpeedM ) );
+                xI = -( !dashing || ducking ? GetSpeed : GetSpeed * dashSpeedM );
             }
             else if ( xI > -50f && holdStillTime <= 0f )
             {
-                xI -= speed * 2.6f * t * ( ( !IsParachuteActive ) ? 1f : 0.5f );
+                xI -= speed * 2.6f * t * ( !IsParachuteActive ? 1f : 0.5f );
             }
         }
 
@@ -2816,13 +2868,13 @@ namespace Furibrosa
                 xI += speed * ( dashing ? 1f : 0.75f ) * t;
             }
 
-            if ( xI > ( ( !dashing || ducking ) ? GetSpeed : ( GetSpeed * dashSpeedM ) ) )
+            if ( xI > ( !dashing || ducking ? GetSpeed : GetSpeed * dashSpeedM ) )
             {
-                xI = ( ( !dashing || ducking ) ? GetSpeed : ( GetSpeed * dashSpeedM ) );
+                xI = !dashing || ducking ? GetSpeed : GetSpeed * dashSpeedM;
             }
             else if ( xI < 50f && holdStillTime <= 0f )
             {
-                xI += speed * 2.6f * t * ( ( !IsParachuteActive ) ? 1f : 0.5f );
+                xI += speed * 2.6f * t * ( !IsParachuteActive ? 1f : 0.5f );
             }
         }
 
@@ -2844,7 +2896,8 @@ namespace Furibrosa
                 blockCurrentlyStandingOn.BounceOn();
             }
 
-            if ( Physics.Raycast( new Vector3( X, Y + 2f, 0f ), Vector3.down, out this.raycastHit, 4f, Map.groundLayer ) && this.raycastHit.collider.GetComponent<BossBlockPiece>() != null )
+            if ( Physics.Raycast( new Vector3( X, Y + 2f, 0f ), Vector3.down, out this.raycastHit, 4f, Map.groundLayer ) &&
+                 this.raycastHit.collider.GetComponent<BossBlockPiece>() != null )
             {
                 BossBlockPiece component = raycastHit.collider.GetComponent<BossBlockPiece>();
                 if ( component.isBouncy )
@@ -2911,7 +2964,7 @@ namespace Furibrosa
 
             if ( !wallJump && groundHeight - Y > -2f )
             {
-                EffectsController.CreateJumpPoofEffect( X, Y, ( Mathf.Abs( xI ) >= 30f ) ? ( -( int )transform.localScale.x ) : 0, GetFootPoofColor() );
+                EffectsController.CreateJumpPoofEffect( X, Y, Mathf.Abs( xI ) >= 30f ? -(int)transform.localScale.x : 0, GetFootPoofColor() );
             }
 
             airDashJumpGrace = 0f;
@@ -2977,8 +3030,8 @@ namespace Furibrosa
             if ( damageSender is Helicopter helicopter )
             {
                 helicopter.Damage( new DamageObject( helicopter.health, DamageType.Explosion, 0f, 0f, X, Y, this ) );
-                xIBlast += xI * 0.1f + ( float )damage * 0.03f;
-                this.yI += yI * 0.1f + ( float )damage * 0.03f;
+                xIBlast += xI * 0.1f + (float)damage * 0.03f;
+                this.yI += yI * 0.1f + (float)damage * 0.03f;
             }
             // Ignore blades of helicopter
             else if ( damageSender is Mookopter && damageType == DamageType.Melee )
@@ -2988,13 +3041,13 @@ namespace Furibrosa
             else if ( damageSender is SawBlade sawBlade )
             {
                 sawBlade.Damage( new DamageObject( sawBlade.health, DamageType.Explosion, 0f, 0f, X, Y, this ) );
-                xIBlast += xI * 0.1f + ( float )damage * 0.03f;
-                this.yI += yI * 0.1f + ( float )damage * 0.03f;
+                xIBlast += xI * 0.1f + (float)damage * 0.03f;
+                this.yI += yI * 0.1f + (float)damage * 0.03f;
             }
             else if ( damageSender is MookDog mookDog )
             {
-                mookDog.Damage( 0, DamageType.Knock, 0, 0, ( int )( -1f * mookDog.transform.localScale.x ), this, mookDog.X, mookDog.Y );
-                mookDog.Panic( ( int )Mathf.Sign( xI ) * -1, 2f, true );
+                mookDog.Damage( 0, DamageType.Knock, 0, 0, (int)( -1f * mookDog.transform.localScale.x ), this, mookDog.X, mookDog.Y );
+                mookDog.Panic( (int)Mathf.Sign( xI ) * -1, 2f, true );
             }
             // Blow up falling explosive barrels
             else if ( damageSender is BarrelBlock barrel )
@@ -3081,7 +3134,8 @@ namespace Furibrosa
         {
             if ( damageType == DamageType.Bullet )
             {
-                Sound.GetInstance().PlaySoundEffectAt( soundHolder.defendSounds, 0.7f + Random.value * 0.4f, transform.position, 0.8f + 0.34f * Random.value, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( soundHolder.defendSounds, 0.7f + Random.value * 0.4f, transform.position, 0.8f + 0.34f * Random.value, true, false, false,
+                    0f );
             }
             // Add other damage sound
             else
@@ -3327,7 +3381,9 @@ namespace Furibrosa
                     Traverse.Create( bro.player.hud ).Method( "FlashSpecialIconsNormal" ).GetValue();
 
                     pilotUnit.GetComponent<Renderer>().enabled = true;
-                    pilotUnit.DischargePilotingUnit( X, Mathf.Clamp( Y + 32f, -6f, 100000f ), xI + ( ( !stunPilot ) ? 0f : ( ( float )( Random.Range( 0, 2 ) * 2 - 1 ) * disChargeYI * 0.3f ) ), disChargeYI + 100f + ( ( pilotUnit.playerNum >= 0 ) ? 0f : ( disChargeYI * 0.5f ) ), stunPilot );
+                    pilotUnit.DischargePilotingUnit( X, Mathf.Clamp( Y + 32f, -6f, 100000f ),
+                        xI + ( !stunPilot ? 0f : (float)( Random.Range( 0, 2 ) * 2 - 1 ) * disChargeYI * 0.3f ),
+                        disChargeYI + 100f + ( pilotUnit.playerNum >= 0 ? 0f : disChargeYI * 0.5f ), stunPilot );
                 }
 
                 StopPlayerBubbles();
@@ -3468,7 +3524,7 @@ namespace Furibrosa
 
             if ( Connect.IsOffline )
             {
-                syncedDirection = ( int )transform.localScale.x;
+                syncedDirection = (int)transform.localScale.x;
             }
 
             FireWeapon( 0f, 0f, 0f, 0 );
@@ -3485,7 +3541,7 @@ namespace Furibrosa
                 {
                     x = X + transform.localScale.x * 7f;
                     y = Y + 35f;
-                    xSpeed = transform.localScale.x * 500 + ( xI / 2 );
+                    xSpeed = transform.localScale.x * 500 + xI / 2;
                     ySpeed = -50f;
                     gunFrame = 1;
                     SetGunSprite( gunFrame, 0 );
@@ -3498,7 +3554,7 @@ namespace Furibrosa
                 {
                     x = X + transform.localScale.x * 7f;
                     y = Y + 35f;
-                    xSpeed = transform.localScale.x * 400 + ( xI / 2 );
+                    xSpeed = transform.localScale.x * 400 + xI / 2;
                     ySpeed = -50f;
                     gunFrame = 1;
                     SetGunSprite( gunFrame, 0 );
@@ -3840,7 +3896,7 @@ namespace Furibrosa
         {
             float x = X + transform.localScale.x * 54f;
             float y = Y + 10f;
-            float xSpeed = transform.localScale.x * 500 + ( xI / 2 );
+            float xSpeed = transform.localScale.x * 500 + xI / 2;
             float ySpeed = 0;
             CreateMuzzleFlashBigEffect( X + transform.localScale.x * 46f, y, -25f, xSpeed * 0.15f, ySpeed, transform );
             ProjectileController.SpawnProjectileLocally( harpoonPrefab, this, x, y, xSpeed, ySpeed, playerNum );

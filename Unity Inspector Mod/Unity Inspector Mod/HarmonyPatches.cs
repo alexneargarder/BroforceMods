@@ -6,8 +6,7 @@ namespace Unity_Inspector_Mod
     [HarmonyPatch( typeof( InputReader ), "GetMenuInputCombined" )]
     internal static class InputReader_GetMenuInputCombined_Patch
     {
-        private static void Postfix( ref bool up, ref bool down, ref bool left,
-            ref bool right, ref bool accept, ref bool decline, int ignoreFlags, ref bool __result )
+        private static void Postfix( ref bool up, ref bool down, ref bool left, ref bool right, ref bool accept, ref bool decline, int ignoreFlags, ref bool __result )
         {
             if ( !InputSimulator.Active || InputReader.IsBlocked )
             {
@@ -26,29 +25,26 @@ namespace Unity_Inspector_Mod
 
     [HarmonyPatch( typeof( InputReader ), "GetInput" )]
     [HarmonyPatch( new Type[]
-        {
-            typeof( int ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ),
-            typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ),
-            typeof( bool ), typeof( bool )
-        },
-        new ArgumentType[]
-        {
-            ArgumentType.Normal, ArgumentType.Ref, ArgumentType.Ref,
-            ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref,
-            ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Normal, ArgumentType.Normal
-        } )]
+    {
+        typeof( int ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ),
+        typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ), typeof( bool ),
+        typeof( bool ), typeof( bool )
+    }, new ArgumentType[]
+    {
+        ArgumentType.Normal, ArgumentType.Ref, ArgumentType.Ref,
+        ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref,
+        ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Ref, ArgumentType.Normal, ArgumentType.Normal
+    } )]
     internal static class InputReader_GetInput_Patch
     {
-        private static void Postfix( int controllerNum, ref bool up, ref bool down, ref bool left,
-            ref bool right, ref bool fire, ref bool buttonJump, ref bool special, ref bool highFive,
-            ref bool buttonGesture, ref bool sprint, bool isInChat, bool allowInCutscene )
+        private static void Postfix( int controllerNum, ref bool up, ref bool down, ref bool left, ref bool right, ref bool fire, ref bool buttonJump, ref bool special,
+            ref bool highFive, ref bool buttonGesture, ref bool sprint, bool isInChat, bool allowInCutscene )
         {
             if ( !InputSimulator.Active )
             {
                 return;
             }
-            if ( !CutsceneController.PlayersCanMove() || InputReader.IsBlocked
-                                                      || ( CutsceneController.InCutscene && !allowInCutscene ) || PauseController.DelayInput )
+            if ( !CutsceneController.PlayersCanMove() || InputReader.IsBlocked || ( CutsceneController.InCutscene && !allowInCutscene ) || PauseController.DelayInput )
             {
                 return;
             }
@@ -69,8 +65,7 @@ namespace Unity_Inspector_Mod
     [HarmonyPatch( typeof( InputReader ), "GetMenuInput" )]
     internal static class InputReader_GetMenuInput_Patch
     {
-        private static void Postfix( int Controller, ref bool up, ref bool down, ref bool left,
-            ref bool right, ref bool accept, ref bool decline, ref bool __result )
+        private static void Postfix( int Controller, ref bool up, ref bool down, ref bool left, ref bool right, ref bool accept, ref bool decline, ref bool __result )
         {
             if ( !InputSimulator.Active || InputReader.IsBlocked )
             {

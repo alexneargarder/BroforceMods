@@ -80,13 +80,13 @@ namespace Unity_Inspector_Mod
             }
             finally
             {
-                System.Threading.Monitor.Exit( captureLock );
+                Monitor.Exit( captureLock );
             }
         }
 
         private static ScreenshotResult TakeScreenshotLocked( JToken highlight )
         {
-            var result = new ScreenshotResult();
+            ScreenshotResult result = new ScreenshotResult();
 
             bool wanted = highlight != null && highlight.Type != JTokenType.Null;
             // Minted before the draw is dispatched because the finally enqueues the removal whatever
@@ -140,12 +140,8 @@ namespace Unity_Inspector_Mod
                     }
 
                     float lineWidth = Mathf.Clamp( Mathf.Min( bounds.size.x, bounds.size.y ) * 0.05f, 0.3f, 2f );
-                    DrawDebug.DrawRectangle(
-                        id,
-                        new Vector3( bounds.min.x, bounds.min.y, bounds.center.z ),
-                        new Vector3( bounds.max.x, bounds.max.y, bounds.center.z ),
-                        Color.green,
-                        lineWidth );
+                    DrawDebug.DrawRectangle( id, new Vector3( bounds.min.x, bounds.min.y, bounds.center.z ), new Vector3( bounds.max.x, bounds.max.y, bounds.center.z ),
+                        Color.green, lineWidth );
 
                     result.Highlighted = new
                     {
@@ -200,7 +196,7 @@ namespace Unity_Inspector_Mod
                 return HighlightObject( path, null, out bounds, out subject );
             }
 
-            var rectangle = highlight as JObject;
+            JObject rectangle = highlight as JObject;
             if ( rectangle == null )
             {
                 return "highlight must be a GameObject path, an object with an instanceId, or a rectangle with x, y, width and height";
@@ -220,15 +216,14 @@ namespace Unity_Inspector_Mod
                 return HighlightObject( null, instanceId, out bounds, out subject );
             }
 
-            foreach ( var key in new[] { "x", "y", "width", "height" } )
+            foreach ( string key in new[] { "x", "y", "width", "height" } )
             {
-                var part = rectangle[key];
+                JToken part = rectangle[key];
                 if ( part == null || part.Type == JTokenType.Null )
                 {
                     return $"highlight rectangle has no '{key}' - it needs x, y, width and height in world units";
                 }
-                if ( ( part.Type != JTokenType.Integer && part.Type != JTokenType.Float )
-                     || float.IsNaN( part.Value<float>() ) || float.IsInfinity( part.Value<float>() ) )
+                if ( ( part.Type != JTokenType.Integer && part.Type != JTokenType.Float ) || float.IsNaN( part.Value<float>() ) || float.IsInfinity( part.Value<float>() ) )
                 {
                     return $"highlight rectangle '{key}' must be a finite number in world units, got {part.ToString( Newtonsoft.Json.Formatting.None )}";
                 }
@@ -239,9 +234,7 @@ namespace Unity_Inspector_Mod
             float rw = rectangle["width"].Value<float>();
             float rh = rectangle["height"].Value<float>();
 
-            bounds = new Bounds(
-                new Vector3( rx + rw / 2f, ry + rh / 2f, 0f ),
-                new Vector3( Mathf.Abs( rw ), Mathf.Abs( rh ), 0f ) );
+            bounds = new Bounds( new Vector3( rx + rw / 2f, ry + rh / 2f, 0f ), new Vector3( Mathf.Abs( rw ), Mathf.Abs( rh ), 0f ) );
             return OnScreenError( bounds, "the highlight rectangle" );
         }
 
@@ -309,10 +302,7 @@ namespace Unity_Inspector_Mod
             Vector3 min = camera.WorldToViewportPoint( bounds.min );
             Vector3 max = camera.WorldToViewportPoint( bounds.max );
 
-            return Mathf.Max( min.x, max.x ) >= 0f
-                   && Mathf.Min( min.x, max.x ) <= 1f
-                   && Mathf.Max( min.y, max.y ) >= 0f
-                   && Mathf.Min( min.y, max.y ) <= 1f;
+            return Mathf.Max( min.x, max.x ) >= 0f && Mathf.Min( min.x, max.x ) <= 1f && Mathf.Max( min.y, max.y ) >= 0f && Mathf.Min( min.y, max.y ) <= 1f;
         }
 
         private static string BoundsOf( GameObject go, out Bounds bounds )
@@ -379,9 +369,9 @@ namespace Unity_Inspector_Mod
             {
                 Directory.CreateDirectory( screenshotDirectory );
 
-                var timestamp = DateTime.Now.ToString( "yyyyMMdd_HHmmss" );
-                var randomId = Guid.NewGuid().ToString( "N" ).Substring( 0, 8 );
-                var path = Path.Combine( screenshotDirectory, $"screenshot_{timestamp}_{randomId}.png" );
+                string timestamp = DateTime.Now.ToString( "yyyyMMdd_HHmmss" );
+                string randomId = Guid.NewGuid().ToString( "N" ).Substring( 0, 8 );
+                string path = Path.Combine( screenshotDirectory, $"screenshot_{timestamp}_{randomId}.png" );
 
                 FrameCapture frame = new FrameCapture();
                 MainThreadDispatcher.EnqueueAndWait( () =>
@@ -471,12 +461,11 @@ namespace Unity_Inspector_Mod
         {
             try
             {
-                var old = new DirectoryInfo( screenshotDirectory ).GetFiles( "screenshot_*.png" )
-                    .Where( file => !string.Equals( file.FullName, Path.GetFullPath( keep ), StringComparison.Ordinal ) )
-                    .OrderByDescending( file => file.LastWriteTimeUtc )
+                IEnumerable<FileInfo> old = new DirectoryInfo( screenshotDirectory ).GetFiles( "screenshot_*.png" )
+                    .Where( file => !string.Equals( file.FullName, Path.GetFullPath( keep ), StringComparison.Ordinal ) ).OrderByDescending( file => file.LastWriteTimeUtc )
                     .Skip( KeptScreenshots - 1 );
 
-                foreach ( var file in old )
+                foreach ( FileInfo file in old )
                 {
                     file.Delete();
                 }

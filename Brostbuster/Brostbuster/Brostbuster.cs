@@ -13,10 +13,10 @@ namespace Brostbuster
     public class Brostbuster : CustomHero
     {
         // Proton beam
-        LineRenderer protonLine1;
-        LineRenderer protonLine1Cap;
-        LineRenderer protonLine2;
-        Material[] protonLine2Mats;
+        private LineRenderer protonLine1;
+        private LineRenderer protonLine1Cap;
+        private LineRenderer protonLine2;
+        private Material[] protonLine2Mats;
         protected Vector3 protonLineHitpoint;
         protected const float protonLineRange = 500;
         protected const float offsetSpeed = 4f;
@@ -46,34 +46,38 @@ namespace Brostbuster
         protected float currentGunPosition = 0f;
 
         // Ghost Trap
-        GhostTrap trapPrefab, currentTrap;
+        private GhostTrap trapPrefab, currentTrap;
 
         // Melee
         protected int SlimerTraps = 0;
         protected bool usingSlimerMelee = false;
         protected bool playedSlimerAudio = false;
         protected bool alreadySpawnedSlimer = false;
-        Slimer slimerPrefab, currentSlimer;
+        private Slimer slimerPrefab, currentSlimer;
         public static Color SlimerColor = new Color( 0.058824f, 1f, 0f );
         protected bool throwingMook = false;
         public AudioClip slimerTrapOpen;
         public AudioSource slimerPortalSource;
 
         // Variants
-        [SaveableSetting]
-        public static bool filterVariants = false;
-        [SaveableSetting]
-        public static List<int> enabledVariants = new List<int>() { 0, 1, 2, 3 };
+        [SaveableSetting] public static bool filterVariants = false;
+        [SaveableSetting] public static List<int> enabledVariants = new List<int> { 0, 1, 2, 3 };
 
         private static readonly List<Brostbuster> allBrostbusters = new List<Brostbuster>();
 
         #region General
         public override void PreloadAssets()
         {
-            CustomHero.PreloadSprites( DirectoryPath, new List<string> { "protonLine1.png", "protonLine1End.png", "protonLine21.png", "protonLine22.png", "protonLine23.png", "protonLine24.png" } );
-            CustomHero.PreloadSprites( ProjectilePath, new List<string> { "GhostTrap.png", "Slimer.png" } );
+            PreloadSprites( DirectoryPath,
+                new List<string> { "protonLine1.png", "protonLine1End.png", "protonLine21.png", "protonLine22.png", "protonLine23.png", "protonLine24.png" } );
+            PreloadSprites( ProjectilePath, new List<string> { "GhostTrap.png", "Slimer.png" } );
 
-            CustomHero.PreloadSounds( SoundPath, new List<string> { "protonStartup.wav", "protonStartup2.wav", "protonLoop.wav", "protonEnd.wav", "slimerTrapOpen.wav", "freeze1.wav", "freeze2.wav", "freeze3.wav", "freeze4.wav", "freeze5.wav", "freeze6.wav", "freeze7.wav", "freeze8.wav", "slimer1.wav", "slimer2.wav", "slimer3.wav", "slimer4.wav", "trapOpen.wav", "trapMain.wav", "trapClosing.wav", "trapClosed.wav" } );
+            PreloadSounds( SoundPath, new List<string>
+            {
+                "protonStartup.wav", "protonStartup2.wav", "protonLoop.wav", "protonEnd.wav", "slimerTrapOpen.wav", "freeze1.wav", "freeze2.wav", "freeze3.wav", "freeze4.wav",
+                "freeze5.wav", "freeze6.wav", "freeze7.wav", "freeze8.wav", "slimer1.wav", "slimer2.wav", "slimer3.wav", "slimer4.wav", "trapOpen.wav", "trapMain.wav",
+                "trapClosing.wav", "trapClosed.wav"
+            } );
         }
 
         public override void HarmonyPatches( Harmony harmony )
@@ -162,7 +166,7 @@ namespace Brostbuster
 
         public override void BeforePrefabSetup()
         {
-            this.SoundHolderVoiceType = SoundHolderVoiceTypes.MaleLight;
+            SoundHolderVoiceType = SoundHolderVoiceTypes.MaleLight;
         }
 
         public override void AfterPrefabSetup()
@@ -173,34 +177,34 @@ namespace Brostbuster
             protonEnd = ResourcesController.GetAudioClip( SoundPath, "protonEnd.wav" );
             slimerTrapOpen = ResourcesController.GetAudioClip( SoundPath, "slimerTrapOpen.wav" );
 
-            this.protonAudio = base.gameObject.AddComponent<AudioSource>();
-            this.protonAudio.rolloffMode = AudioRolloffMode.Linear;
-            this.protonAudio.minDistance = 200f;
-            this.protonAudio.dopplerLevel = 0.1f;
-            this.protonAudio.maxDistance = 500f;
-            this.protonAudio.spatialBlend = 1f;
-            this.protonAudio.volume = 0.33f;
+            protonAudio = gameObject.AddComponent<AudioSource>();
+            protonAudio.rolloffMode = AudioRolloffMode.Linear;
+            protonAudio.minDistance = 200f;
+            protonAudio.dopplerLevel = 0.1f;
+            protonAudio.maxDistance = 500f;
+            protonAudio.spatialBlend = 1f;
+            protonAudio.volume = 0.33f;
         }
 
         protected override void Awake()
         {
-            this.deduplicateVariants = true;
-            this.useCustomMelee = true;
+            deduplicateVariants = true;
+            useCustomMelee = true;
             base.Awake();
             allBrostbusters.Add( this );
 
             protonLine1 = new GameObject( "ProtonLine1", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
-            protonLine1.transform.parent = this.transform;
+            protonLine1.transform.parent = transform;
             protonLine1.material = ResourcesController.GetMaterial( DirectoryPath, "protonLine1.png" );
             protonLine1.material.mainTexture.wrapMode = TextureWrapMode.Repeat;
 
             protonLine1Cap = new GameObject( "ProtonLine1End", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
-            protonLine1Cap.transform.parent = this.transform;
+            protonLine1Cap.transform.parent = transform;
             protonLine1Cap.material = ResourcesController.GetMaterial( DirectoryPath, "protonLine1End.png" );
             protonLine1Cap.material.mainTexture.wrapMode = TextureWrapMode.Repeat;
 
             protonLine2 = new GameObject( "ProtonLine2", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
-            protonLine2.transform.parent = this.transform;
+            protonLine2.transform.parent = transform;
             protonLine2Mats = new Material[4];
             for ( int i = 0; i < 4; ++i )
             {
@@ -209,11 +213,11 @@ namespace Brostbuster
             }
             protonLine2.material = protonLine2Mats[0];
 
-            this.fragileGroundLayer = this.fragileLayer | this.groundLayer;
+            fragileGroundLayer = fragileLayer | groundLayer;
 
-            this.trapPrefab = CustomGrenade.CreatePrefab<GhostTrap>();
+            trapPrefab = CustomGrenade.CreatePrefab<GhostTrap>();
 
-            this.slimerPrefab = CustomProjectile.CreatePrefab<Slimer>();
+            slimerPrefab = CustomProjectile.CreatePrefab<Slimer>();
         }
 
         protected override void OnDestroy()
@@ -225,86 +229,89 @@ namespace Brostbuster
         protected override void Update()
         {
             base.Update();
-            if ( this.acceptedDeath ) return;
+            if ( acceptedDeath )
+            {
+                return;
+            }
 
             // Stop proton gun when getting on helicopter
-            if ( this.isOnHelicopter )
+            if ( isOnHelicopter )
             {
-                this.StopProtonGun();
-                this.protonAudio.enabled = false;
+                StopProtonGun();
+                protonAudio.enabled = false;
             }
         }
 
         protected override void OnDeath()
         {
             base.OnDeath();
-            this.StopProtonGun();
-            this.protonAudio.enabled = false;
+            StopProtonGun();
+            protonAudio.enabled = false;
         }
-
         #endregion
 
         // Proton Gun methods
+
         #region ProtonGun
         protected override void StartFiring()
         {
             base.StartFiring();
-            this.fireKnockbackCooldown = 0f;
-            this.protonAudio.enabled = true;
-            this.protonAudio.clip = protonStartup;
-            this.protonAudio.loop = false;
-            this.protonAudio.volume = 0.33f;
-            this.protonAudio.Play();
+            fireKnockbackCooldown = 0f;
+            protonAudio.enabled = true;
+            protonAudio.clip = protonStartup;
+            protonAudio.loop = false;
+            protonAudio.volume = 0.33f;
+            protonAudio.Play();
             // Shorten beam startup if shutdown hasn't fully finished and beam was previously active
-            if ( this.shutdownTime - 0.2f > 0f && this.playedBeamStartup )
+            if ( shutdownTime - 0.2f > 0f && playedBeamStartup )
             {
-                this.startupTime = this.shutdownTime / 2f;
-                this.protonAudio.time = this.startupTime / 2f;
+                startupTime = shutdownTime / 2f;
+                protonAudio.time = startupTime / 2f;
             }
             else
             {
-                this.startupTime = 0f;
-                this.protonAudio.time = 0f;
+                startupTime = 0f;
+                protonAudio.time = 0f;
             }
-            this.playedBeamStartup = false;
+            playedBeamStartup = false;
         }
 
         protected override void RunFiring()
         {
-            this.protonDamageCooldown -= this.t;
-            this.effectCooldown -= this.t;
-            this.flameCooldown -= this.t;
-            this.fireKnockbackCooldown -= this.t;
-            if ( this.fire )
+            protonDamageCooldown -= t;
+            effectCooldown -= t;
+            flameCooldown -= t;
+            fireKnockbackCooldown -= t;
+            if ( fire )
             {
-                if ( !this.playedBeamStartup )
+                if ( !playedBeamStartup )
                 {
-                    this.startupTime += this.t;
+                    startupTime += t;
                     // Play beam startup, start beam
-                    if ( this.startupTime > 1.1f || !this.protonAudio.isPlaying )
+                    if ( startupTime > 1.1f || !protonAudio.isPlaying )
                     {
-                        this.protonAudio.clip = protonBeamStartup;
-                        this.protonAudio.time = 0f;
-                        this.protonAudio.Play();
-                        this.StartProtonGun();
-                        this.playedBeamStartup = true;
+                        protonAudio.clip = protonBeamStartup;
+                        protonAudio.time = 0f;
+                        protonAudio.Play();
+                        StartProtonGun();
+                        playedBeamStartup = true;
                     }
                 }
                 else
                 {
                     // Start proton loop
-                    if ( !this.protonAudio.isPlaying )
+                    if ( !protonAudio.isPlaying )
                     {
-                        this.protonAudio.clip = protonLoop;
-                        this.protonAudio.loop = true;
-                        this.protonAudio.Play();
+                        protonAudio.clip = protonLoop;
+                        protonAudio.loop = true;
+                        protonAudio.Play();
                     }
-                    this.currentOffset += this.t * offsetSpeed;
-                    this.currentOffset2 += this.t * offsetSpeed * 1.9f;
+                    currentOffset += t * offsetSpeed;
+                    currentOffset2 += t * offsetSpeed * 1.9f;
                     UpdateProtonGun();
-                    this.StopRolling();
-                    this.FireFlashAvatar();
-                    if ( this.currentGesture != GestureElement.Gestures.None )
+                    StopRolling();
+                    FireFlashAvatar();
+                    if ( currentGesture != GestureElement.Gestures.None )
                     {
                         SetGestureAnimation( GestureElement.Gestures.None );
                     }
@@ -312,13 +319,13 @@ namespace Brostbuster
             }
             else
             {
-                if ( this.shutdownTime > 0f )
+                if ( shutdownTime > 0f )
                 {
-                    this.shutdownTime -= this.t;
-                    if ( this.shutdownTime <= 0f )
+                    shutdownTime -= t;
+                    if ( shutdownTime <= 0f )
                     {
-                        this.protonAudio.enabled = false;
-                        this.playedBeamStartup = false;
+                        protonAudio.enabled = false;
+                        playedBeamStartup = false;
                     }
                 }
             }
@@ -326,59 +333,59 @@ namespace Brostbuster
 
         protected override void AddSpeedLeft()
         {
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
                 return;
             }
             base.AddSpeedLeft();
-            if ( this.xIBlast > this.speed * 1.6f )
+            if ( xIBlast > speed * 1.6f )
             {
-                this.xIBlast = this.speed * 1.6f;
+                xIBlast = speed * 1.6f;
             }
         }
 
         protected override void AddSpeedRight()
         {
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
                 return;
             }
             base.AddSpeedRight();
-            if ( this.xIBlast < this.speed * -1.6f )
+            if ( xIBlast < speed * -1.6f )
             {
-                this.xIBlast = this.speed * -1.6f;
+                xIBlast = speed * -1.6f;
             }
         }
 
         protected override void RunGun()
         {
-            if ( !this.wallDrag && this.fire && this.playedBeamStartup )
+            if ( !wallDrag && fire && playedBeamStartup )
             {
-                this.gunCounter += this.t;
-                if ( this.gunCounter > 0.07f )
+                gunCounter += t;
+                if ( gunCounter > 0.07f )
                 {
-                    this.gunCounter -= 0.07f;
-                    this.gunFrame--;
-                    if ( this.gunFrame < 1 )
+                    gunCounter -= 0.07f;
+                    gunFrame--;
+                    if ( gunFrame < 1 )
                     {
-                        this.gunFrame = 3;
+                        gunFrame = 3;
                     }
-                    this.SetGunSprite( this.gunFrame, 0 );
+                    SetGunSprite( gunFrame, 0 );
                 }
             }
-            else if ( this.gunFrame > 0 )
+            else if ( gunFrame > 0 )
             {
-                this.gunCounter += this.t;
-                if ( this.gunCounter > 0.0334f )
+                gunCounter += t;
+                if ( gunCounter > 0.0334f )
                 {
-                    this.gunCounter -= 0.0334f;
-                    this.gunFrame--;
-                    this.SetGunSprite( this.gunFrame, 0 );
+                    gunCounter -= 0.0334f;
+                    gunFrame--;
+                    SetGunSprite( gunFrame, 0 );
                 }
             }
             else
             {
-                this.SetGunSprite( this.gunFrame, 0 );
+                SetGunSprite( gunFrame, 0 );
             }
         }
 
@@ -391,38 +398,38 @@ namespace Brostbuster
         protected override void StopFiring()
         {
             base.StopFiring();
-            this.StopProtonGun();
-            this.protonAudio.clip = protonEnd;
-            this.protonAudio.loop = false;
-            this.protonAudio.volume = 0.08f;
-            this.protonAudio.Play();
-            this.shutdownTime = protonEnd.length + 0.2f;
+            StopProtonGun();
+            protonAudio.clip = protonEnd;
+            protonAudio.loop = false;
+            protonAudio.volume = 0.08f;
+            protonAudio.Play();
+            shutdownTime = protonEnd.length + 0.2f;
         }
 
         protected void StartProtonGun()
         {
-            this.currentOffset = 0;
-            this.currentOffset2 = 0;
-            this.protonLine2Frame = 0;
-            this.protonLine2FrameCounter = 0f;
-            this.protonDamageCooldown = 0f;
-            this.effectCooldown = 0f;
+            currentOffset = 0;
+            currentOffset2 = 0;
+            protonLine2Frame = 0;
+            protonLine2FrameCounter = 0f;
+            protonDamageCooldown = 0f;
+            effectCooldown = 0f;
 
-            this.protonLine1.enabled = true;
-            this.protonLine1.startWidth = 8f;
-            this.protonLine1.endWidth = 13f;
-            this.protonLine1.textureMode = LineTextureMode.RepeatPerSegment;
+            protonLine1.enabled = true;
+            protonLine1.startWidth = 8f;
+            protonLine1.endWidth = 13f;
+            protonLine1.textureMode = LineTextureMode.RepeatPerSegment;
 
-            this.protonLine1Cap.enabled = true;
-            this.protonLine1Cap.startWidth = 3f;
-            this.protonLine1Cap.textureMode = LineTextureMode.RepeatPerSegment;
-            this.protonLine1Cap.numCornerVertices = 10;
-            this.protonLine1Cap.positionCount = 3;
+            protonLine1Cap.enabled = true;
+            protonLine1Cap.startWidth = 3f;
+            protonLine1Cap.textureMode = LineTextureMode.RepeatPerSegment;
+            protonLine1Cap.numCornerVertices = 10;
+            protonLine1Cap.positionCount = 3;
 
-            this.protonLine2.enabled = true;
-            this.protonLine2.startWidth = 13f;
-            this.protonLine2.endWidth = 18f;
-            this.protonLine2.textureMode = LineTextureMode.RepeatPerSegment;
+            protonLine2.enabled = true;
+            protonLine2.startWidth = 13f;
+            protonLine2.endWidth = 18f;
+            protonLine2.textureMode = LineTextureMode.RepeatPerSegment;
 
             DrawProtonLine();
         }
@@ -434,22 +441,23 @@ namespace Brostbuster
 
         protected void StopProtonGun()
         {
-            this.protonLine1.enabled = false;
-            this.protonLine1Cap.enabled = false;
-            this.protonLine2.enabled = false;
+            protonLine1.enabled = false;
+            protonLine1Cap.enabled = false;
+            protonLine2.enabled = false;
         }
 
         protected void DrawProtonLine()
         {
-            Vector3 startPoint = new Vector3( base.X + base.transform.localScale.x * 10f, base.Y + 7f + currentGunPosition, 0 );
+            Vector3 startPoint = new Vector3( X + transform.localScale.x * 10f, Y + 7f + currentGunPosition, 0 );
             Vector3 endPoint = Vector3.zero;
             Vector3 startPointCap = startPoint;
-            startPoint.x += base.transform.localScale.x * 10f;
+            startPoint.x += transform.localScale.x * 10f;
             Vector3 startPointCapEnd = startPoint;
-            startPointCapEnd.x += base.transform.localScale.x * 0.5f;
-            float capOffset = base.transform.localScale.x * ( 1.9f * Math.Sin( Math.PI2 * currentOffset ) );
+            startPointCapEnd.x += transform.localScale.x * 0.5f;
+            float capOffset = transform.localScale.x * ( 1.9f * Math.Sin( Math.PI2 * currentOffset ) );
             startPointCapEnd.y += capOffset;
-            Vector3 startPointCapMid = new Vector3( base.transform.localScale.x * Mathf.Abs( startPointCap.x - startPointCapEnd.x ) / 2 + startPointCap.x, startPointCap.y + 0.75f * capOffset );
+            Vector3 startPointCapMid = new Vector3( transform.localScale.x * Mathf.Abs( startPointCap.x - startPointCapEnd.x ) / 2 + startPointCap.x,
+                startPointCap.y + 0.75f * capOffset );
 
             // Create sparks at tip of gun
             if ( sparkCooldown <= 0 )
@@ -457,29 +465,30 @@ namespace Brostbuster
                 int particleCount = rnd.Next( 3, 5 );
                 for ( int i = 0; i < particleCount; ++i )
                 {
-                    EffectsController.CreateSparkParticles( EffectsController.instance.sparkParticleShower, startPointCap.x, startPoint.y, 1, 0, 30f + UnityEngine.Random.value * 20f, UnityEngine.Random.value * 50f, UnityEngine.Random.value * 50f, 0.5f, 0.2f + UnityEngine.Random.value * 0.2f );
+                    EffectsController.CreateSparkParticles( EffectsController.instance.sparkParticleShower, startPointCap.x, startPoint.y, 1, 0,
+                        30f + UnityEngine.Random.value * 20f, UnityEngine.Random.value * 50f, UnityEngine.Random.value * 50f, 0.5f, 0.2f + UnityEngine.Random.value * 0.2f );
                 }
                 sparkCooldown = UnityEngine.Random.Range( 0.25f, 0.5f );
             }
-            sparkCooldown -= this.t;
+            sparkCooldown -= t;
 
             // Run hit detection
-            Vector3 hitDetectionStart = new Vector3( base.X, base.Y + 7f, 0 );
+            Vector3 hitDetectionStart = new Vector3( X, Y + 7f, 0 );
             ProtonLineHitDetection( hitDetectionStart, ref endPoint );
 
             // Check if hit point is too close to have both segments of proton line 1
             float DistanceToEnd = Vector3.Distance( hitDetectionStart, endPoint );
 
             // Update proton line 2 material
-            this.protonLine2.material = this.protonLine2Mats[protonLine2Frame];
-            this.protonLine2FrameCounter += this.t;
-            if ( this.protonLine2FrameCounter >= 0.1f )
+            protonLine2.material = protonLine2Mats[protonLine2Frame];
+            protonLine2FrameCounter += t;
+            if ( protonLine2FrameCounter >= 0.1f )
             {
-                this.protonLine2FrameCounter -= 0.1f;
-                ++this.protonLine2Frame;
-                if ( this.protonLine2Frame > 3 )
+                protonLine2FrameCounter -= 0.1f;
+                ++protonLine2Frame;
+                if ( protonLine2Frame > 3 )
                 {
-                    this.protonLine2Frame = 0;
+                    protonLine2Frame = 0;
                 }
             }
 
@@ -487,53 +496,54 @@ namespace Brostbuster
 
             if ( DistanceToEnd > 30f )
             {
-                this.protonLine1.SetPosition( 0, startPoint );
-                this.protonLine1.SetPosition( 1, endPoint );
-                this.protonLine1.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
-                this.protonLine1.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset, 0 ) );
+                protonLine1.SetPosition( 0, startPoint );
+                protonLine1.SetPosition( 1, endPoint );
+                protonLine1.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
+                protonLine1.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset, 0 ) );
 
-                this.protonLine1Cap.SetPosition( 0, startPointCap );
-                this.protonLine1Cap.SetPosition( 1, startPointCapMid );
-                this.protonLine1Cap.SetPosition( 2, startPointCapEnd );
+                protonLine1Cap.SetPosition( 0, startPointCap );
+                protonLine1Cap.SetPosition( 1, startPointCapMid );
+                protonLine1Cap.SetPosition( 2, startPointCapEnd );
 
                 startPointCap.z = -10f;
                 endPoint.z = -10f;
-                this.protonLine2.SetPosition( 0, startPointCap );
-                this.protonLine2.SetPosition( 1, endPoint );
-                this.protonLine2.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
-                this.protonLine2.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset2, 0f ) );
+                protonLine2.SetPosition( 0, startPointCap );
+                protonLine2.SetPosition( 1, endPoint );
+                protonLine2.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
+                protonLine2.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset2, 0f ) );
             }
             else if ( DistanceToEnd > 15f )
             {
-                this.protonLine1.SetPosition( 0, startPoint );
-                this.protonLine1.SetPosition( 1, startPoint );
+                protonLine1.SetPosition( 0, startPoint );
+                protonLine1.SetPosition( 1, startPoint );
 
-                this.protonLine1Cap.SetPosition( 0, startPointCap );
-                this.protonLine1Cap.SetPosition( 1, startPointCapMid );
-                this.protonLine1Cap.SetPosition( 2, endPoint );
+                protonLine1Cap.SetPosition( 0, startPointCap );
+                protonLine1Cap.SetPosition( 1, startPointCapMid );
+                protonLine1Cap.SetPosition( 2, endPoint );
 
                 startPointCap.z = -10f;
                 endPoint.z = -10f;
-                this.protonLine2.SetPosition( 0, startPointCap );
-                this.protonLine2.SetPosition( 1, endPoint );
-                this.protonLine2.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
-                this.protonLine2.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset2, 0f ) );
+                protonLine2.SetPosition( 0, startPointCap );
+                protonLine2.SetPosition( 1, endPoint );
+                protonLine2.material.SetTextureScale( "_MainTex", new Vector2( magnitude * 0.035f, 1f ) );
+                protonLine2.material.SetTextureOffset( "_MainTex", new Vector2( -currentOffset2, 0f ) );
             }
             else
             {
-                this.protonLine1.SetPosition( 0, startPoint );
-                this.protonLine1.SetPosition( 1, startPoint );
+                protonLine1.SetPosition( 0, startPoint );
+                protonLine1.SetPosition( 1, startPoint );
 
-                this.protonLine1Cap.SetPosition( 0, startPoint );
-                this.protonLine1Cap.SetPosition( 1, startPoint );
-                this.protonLine1Cap.SetPosition( 2, startPoint );
+                protonLine1Cap.SetPosition( 0, startPoint );
+                protonLine1Cap.SetPosition( 1, startPoint );
+                protonLine1Cap.SetPosition( 2, startPoint );
 
-                this.protonLine2.SetPosition( 0, startPoint );
-                this.protonLine2.SetPosition( 1, startPoint );
+                protonLine2.SetPosition( 0, startPoint );
+                protonLine2.SetPosition( 1, startPoint );
             }
         }
 
-        public Unit HitClosestUnit( MonoBehaviour damageSender, int playerNum, float xRange, float yRange, float x, float y, int direction, Vector3 startPoint, bool haveHitGround, Vector3 groundVector )
+        public Unit HitClosestUnit( MonoBehaviour damageSender, int playerNum, float xRange, float yRange, float x, float y, int direction, Vector3 startPoint, bool haveHitGround,
+            Vector3 groundVector )
         {
             if ( Map.units == null )
             {
@@ -600,17 +610,17 @@ namespace Brostbuster
 
         protected void ProtonLineHitDetection( Vector3 startPoint, ref Vector3 endPoint )
         {
-            RaycastHit groundHit = this.raycastHit;
+            RaycastHit groundHit = raycastHit;
             bool haveHitGround = false;
             bool haveCrossedStreams = false;
             float currentRange = protonLineRange;
 
             // Hit ground
-            if ( Physics.Raycast( startPoint, ( base.transform.localScale.x > 0 ? Vector3.right : Vector3.left ), out raycastHit, currentRange, this.fragileGroundLayer ) )
+            if ( Physics.Raycast( startPoint, transform.localScale.x > 0 ? Vector3.right : Vector3.left, out raycastHit, currentRange, fragileGroundLayer ) )
             {
-                groundHit = this.raycastHit;
+                groundHit = raycastHit;
                 // Shorten the range we check for raycast hits, we don't care about hitting anything past the current terrain.
-                currentRange = this.raycastHit.distance;
+                currentRange = raycastHit.distance;
                 haveHitGround = true;
             }
 
@@ -621,14 +631,18 @@ namespace Brostbuster
                 {
                     foreach ( Brostbuster bro in allBrostbusters )
                     {
-                        if ( !bro.gameObject.activeInHierarchy ) continue;
+                        if ( !bro.gameObject.activeInHierarchy )
+                        {
+                            continue;
+                        }
 
                         // Check both are firing and are around the same y level
-                        if ( bro.fire && bro.playedBeamStartup && Tools.FastAbsWithinRange( base.Y - bro.Y, 10 ) )
+                        if ( bro.fire && bro.playedBeamStartup && Tools.FastAbsWithinRange( Y - bro.Y, 10 ) )
                         {
-                            float distance = base.X - bro.X;
+                            float distance = X - bro.X;
                             // Check they are firing towards each other
-                            if ( Tools.FastAbsWithinRange( distance, currentRange ) && -1 * Mathf.Sign( distance ) == base.transform.localScale.x && Mathf.Sign( distance ) == bro.transform.localScale.x )
+                            if ( Tools.FastAbsWithinRange( distance, currentRange ) && -1 * Mathf.Sign( distance ) == transform.localScale.x &&
+                                 Mathf.Sign( distance ) == bro.transform.localScale.x )
                             {
                                 currentRange = Mathf.Abs( distance / 2.0f );
                                 haveCrossedStreams = true;
@@ -641,7 +655,8 @@ namespace Brostbuster
             }
 
             Unit unit;
-            if ( ( unit = HitClosestUnit( this, this.playerNum, currentRange, 6, startPoint.x, startPoint.y, (int)base.transform.localScale.x, startPoint, haveHitGround, groundHit.point ) ) != null )
+            if ( ( unit = HitClosestUnit( this, playerNum, currentRange, 6, startPoint.x, startPoint.y, (int)transform.localScale.x, startPoint, haveHitGround,
+                    groundHit.point ) ) != null )
             {
                 endPoint = new Vector3( unit.X, startPoint.y, 0 );
             }
@@ -654,22 +669,23 @@ namespace Brostbuster
             // Crossed streams with another Brostbuster
             else if ( haveCrossedStreams )
             {
-                endPoint = new Vector3( startPoint.x + base.transform.localScale.x * currentRange, startPoint.y, 0 );
+                endPoint = new Vector3( startPoint.x + transform.localScale.x * currentRange, startPoint.y, 0 );
                 // Create explosion
-                this.CreateExplosion( endPoint );
+                CreateExplosion( endPoint );
             }
             // Nothing hit
             else
             {
-                endPoint = new Vector3( startPoint.x + base.transform.localScale.x * protonLineRange, startPoint.y, 0 );
+                endPoint = new Vector3( startPoint.x + transform.localScale.x * protonLineRange, startPoint.y, 0 );
             }
 
-            HitProjectiles( this.playerNum, protonUnitDamage, DamageType.Fire, Mathf.Abs( endPoint.x - startPoint.x ), 6f, startPoint.x, startPoint.y, base.transform.localScale.x * 30, 20, (int)base.transform.localScale.x );
+            HitProjectiles( playerNum, protonUnitDamage, DamageType.Fire, Mathf.Abs( endPoint.x - startPoint.x ), 6f, startPoint.x, startPoint.y, transform.localScale.x * 30, 20,
+                (int)transform.localScale.x );
         }
 
         protected void DamageUnit( Unit unit, Vector3 startPoint )
         {
-            if ( this.protonDamageCooldown > 0 )
+            if ( protonDamageCooldown > 0 )
             {
                 return;
             }
@@ -677,8 +693,8 @@ namespace Brostbuster
             // Only damage visible objects
             if ( unit != null && SortOfFollow.IsItSortOfVisible( unit.transform.position, 24, 24f ) )
             {
-                unit.Damage( protonUnitDamage, DamageType.Fire, base.transform.localScale.x, 0, (int)base.transform.localScale.x, this, unit.X, unit.Y );
-                unit.Knock( DamageType.Fire, base.transform.localScale.x * 30, 20, false );
+                unit.Damage( protonUnitDamage, DamageType.Fire, transform.localScale.x, 0, (int)transform.localScale.x, this, unit.X, unit.Y );
+                unit.Knock( DamageType.Fire, transform.localScale.x * 30, 20, false );
 
                 // Deal extra damage to bosses and vehicles
                 if ( BroMakerUtilities.IsBoss( unit ) || unit is Tank )
@@ -691,12 +707,12 @@ namespace Brostbuster
                 }
             }
 
-            MakeHitEffect( new Vector3( unit.X + base.transform.localScale.x * 4, startPoint.y ) );
+            MakeHitEffect( new Vector3( unit.X + transform.localScale.x * 4, startPoint.y ) );
         }
 
         protected void DamageCollider( RaycastHit hit )
         {
-            if ( this.protonDamageCooldown > 0 )
+            if ( protonDamageCooldown > 0 )
             {
                 return;
             }
@@ -709,8 +725,9 @@ namespace Brostbuster
                 if ( unit != null )
                 {
                     // Add damage if we're hitting a boss
-                    unit.Damage( protonUnitDamage + ( unit.health > 30 ? 1 : 0 ), DamageType.Fire, base.transform.localScale.x, 0, (int)base.transform.localScale.x, this, hit.point.x, hit.point.y );
-                    unit.Knock( DamageType.Fire, base.transform.localScale.x * 30, 20, false );
+                    unit.Damage( protonUnitDamage + ( unit.health > 30 ? 1 : 0 ), DamageType.Fire, transform.localScale.x, 0, (int)transform.localScale.x, this, hit.point.x,
+                        hit.point.y );
+                    unit.Knock( DamageType.Fire, transform.localScale.x * 30, 20, false );
                 }
                 // Damage other
                 else
@@ -721,345 +738,352 @@ namespace Brostbuster
                 protonDamageCooldown = 0.05f;
             }
 
-            MakeHitEffect( new Vector3( hit.point.x + base.transform.localScale.x * 4, hit.point.y ) );
+            MakeHitEffect( new Vector3( hit.point.x + transform.localScale.x * 4, hit.point.y ) );
         }
 
         protected void MakeHitEffect( Vector3 hitPoint )
         {
-            if ( this.effectCooldown <= 0 )
+            if ( effectCooldown <= 0 )
             {
-                EffectsController.CreateEffect( EffectsController.instance.whiteFlashPopSmallPrefab, hitPoint.x, hitPoint.y + UnityEngine.Random.Range( -3, 3 ), 0f, 0f, Vector3.zero, null );
+                EffectsController.CreateEffect( EffectsController.instance.whiteFlashPopSmallPrefab, hitPoint.x, hitPoint.y + UnityEngine.Random.Range( -3, 3 ), 0f, 0f,
+                    Vector3.zero, null );
 
-                this.effectCooldown = 0.15f;
+                effectCooldown = 0.15f;
             }
 
-            if ( this.flameCooldown <= 0 )
+            if ( flameCooldown <= 0 )
             {
-                EffectsController.CreateFire( hitPoint.x, hitPoint.y + UnityEngine.Random.Range( -1f, 1f ) - 2f, 0f, 0f, new Vector3( base.transform.localScale.x * UnityEngine.Random.Range( 0, 20 ), UnityEngine.Random.Range( 0, 20 ), 0f ) );
+                EffectsController.CreateFire( hitPoint.x, hitPoint.y + UnityEngine.Random.Range( -1f, 1f ) - 2f, 0f, 0f,
+                    new Vector3( transform.localScale.x * UnityEngine.Random.Range( 0, 20 ), UnityEngine.Random.Range( 0, 20 ), 0f ) );
 
-                this.flameCooldown = 0.1f;
+                flameCooldown = 0.1f;
             }
         }
 
         protected void CreateExplosion( Vector3 position )
         {
-            if ( this.effectCooldown > 0 )
+            if ( effectCooldown > 0 )
             {
                 return;
             }
             EffectsController.CreatePlumes( position.x, position.y, 5, 10f, 360f, 0f, 0f );
-            if ( base.IsMine )
+            if ( IsMine )
             {
                 float explodeRange = 90f;
                 int explodeDamage = 30;
                 MapController.DamageGround( this, explodeDamage, DamageType.Explosion, explodeRange, position.x, position.y, null, false );
-                Map.ExplodeUnits( this, explodeDamage, DamageType.Explosion, explodeRange, explodeRange * 0.8f, position.x, position.y - 32f, 200f, 200f, base.playerNum, true, true, true );
-                MapController.BurnUnitsAround_NotNetworked( this, base.playerNum, 5, explodeRange * 1f, position.x, position.y, true, true );
-                Map.HitProjectiles( base.playerNum, explodeDamage, DamageType.Explosion, explodeRange, position.x, position.y, 0f, 0f, 0.25f );
+                Map.ExplodeUnits( this, explodeDamage, DamageType.Explosion, explodeRange, explodeRange * 0.8f, position.x, position.y - 32f, 200f, 200f, playerNum, true, true,
+                    true );
+                MapController.BurnUnitsAround_NotNetworked( this, playerNum, 5, explodeRange * 1f, position.x, position.y, true, true );
+                Map.HitProjectiles( playerNum, explodeDamage, DamageType.Explosion, explodeRange, position.x, position.y, 0f, 0f, 0.25f );
                 Map.ShakeTrees( position.x, position.y, 320f, 64f, 160f );
             }
             SortOfFollow.Shake( 1f );
             EffectsController.CreateHugeExplosion( position.x, position.y, 20f, 20f, 80f, 1f, 32f, 0.7f, 0.9f, 8, 20, 110f, 160f, 0f, 0.9f );
-            this.effectCooldown = 0.3f;
+            effectCooldown = 0.3f;
         }
-
         #endregion
 
         // Special Methods
+
         #region Special
         protected override void UseSpecial()
         {
-            if ( this.currentTrap != null && this.currentTrap.state != GhostTrap.TrapState.Closed )
+            if ( currentTrap != null && currentTrap.state != GhostTrap.TrapState.Closed )
             {
                 // Close Trap
-                this.currentTrap.StartClosingTrap();
+                currentTrap.StartClosingTrap();
             }
-            else if ( this.SpecialAmmo > 0 )
+            else if ( SpecialAmmo > 0 )
             {
-                this.PlayThrowLightSound( 0.4f );
-                this.SpecialAmmo--;
-                if ( base.IsMine )
+                PlayThrowLightSound( 0.4f );
+                SpecialAmmo--;
+                if ( IsMine )
                 {
                     Grenade grenade;
-                    if ( this.down && this.IsOnGround() && this.ducking )
+                    if ( down && IsOnGround() && ducking )
                     {
-                        grenade = ProjectileController.SpawnGrenadeLocally( this.trapPrefab, this, base.X + Mathf.Sign( base.transform.localScale.x ) * 6f, base.Y + 3f, 0.001f, 0.011f, Mathf.Sign( base.transform.localScale.x ) * 30f, 70f, base.playerNum, 0 );
+                        grenade = ProjectileController.SpawnGrenadeLocally( trapPrefab, this, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 3f, 0.001f, 0.011f,
+                            Mathf.Sign( transform.localScale.x ) * 30f, 70f, playerNum, 0 );
                     }
                     else
                     {
-                        grenade = ProjectileController.SpawnGrenadeLocally( this.trapPrefab, this, base.X + Mathf.Sign( base.transform.localScale.x ) * 8f, base.Y + 8f, 0.001f, 0.011f, Mathf.Sign( base.transform.localScale.x ) * 200f, 150f, base.playerNum, 0 );
+                        grenade = ProjectileController.SpawnGrenadeLocally( trapPrefab, this, X + Mathf.Sign( transform.localScale.x ) * 8f, Y + 8f, 0.001f, 0.011f,
+                            Mathf.Sign( transform.localScale.x ) * 200f, 150f, playerNum, 0 );
                     }
-                    this.currentTrap = grenade.GetComponent<GhostTrap>();
-                    this.currentTrap.thrownBy = this.playerNum;
-                    this.currentTrap.enabled = true;
+                    currentTrap = grenade.GetComponent<GhostTrap>();
+                    currentTrap.thrownBy = playerNum;
+                    currentTrap.enabled = true;
                 }
             }
             else
             {
-                HeroController.FlashSpecialAmmo( base.playerNum );
-                this.ActivateGun();
+                HeroController.FlashSpecialAmmo( playerNum );
+                ActivateGun();
             }
-            this.pressSpecialFacingDirection = 0;
+            pressSpecialFacingDirection = 0;
         }
 
         public void ReturnTrap()
         {
-            ++this.SlimerTraps;
+            ++SlimerTraps;
         }
         #endregion
 
         // Melee methods
+
         #region Melee
         // Performs melee attack
         protected void MeleeAttack( bool shouldTryHitTerrain, bool playMissSound )
         {
             bool flag;
-            Map.DamageDoodads( 3, DamageType.Knock, base.X + (float)( base.Direction * 4 ), base.Y, 0f, 0f, 6f, base.playerNum, out flag, null );
-            this.KickDoors( 24f );
-            if ( Map.HitClosestUnit( this, base.playerNum, 4, DamageType.Knock, 14f, 24f, base.X + base.transform.localScale.x * 8f, base.Y + 8f, base.transform.localScale.x * 200f, 500f, true, false, base.IsMine, false, true ) )
+            Map.DamageDoodads( 3, DamageType.Knock, X + (float)( Direction * 4 ), Y, 0f, 0f, 6f, playerNum, out flag, null );
+            KickDoors( 24f );
+            if ( Map.HitClosestUnit( this, playerNum, 4, DamageType.Knock, 14f, 24f, X + transform.localScale.x * 8f, Y + 8f, transform.localScale.x * 200f, 500f, true, false,
+                    IsMine, false, true ) )
             {
-                this.sound.PlaySoundEffectAt( this.soundHolder.alternateMeleeHitSound, 1f, base.transform.position, 1f, true, false, false, 0f );
-                this.meleeHasHit = true;
+                sound.PlaySoundEffectAt( soundHolder.alternateMeleeHitSound, 1f, transform.position, 1f, true, false, false, 0f );
+                meleeHasHit = true;
             }
             else if ( playMissSound )
             {
-                this.sound.PlaySoundEffectAt( this.soundHolder.missSounds, 0.3f, base.transform.position, 1f, true, false, false, 0f );
+                sound.PlaySoundEffectAt( soundHolder.missSounds, 0.3f, transform.position, 1f, true, false, false, 0f );
             }
-            this.meleeChosenUnit = null;
-            if ( shouldTryHitTerrain && this.TryMeleeTerrain( 0, 2 ) )
+            meleeChosenUnit = null;
+            if ( shouldTryHitTerrain && TryMeleeTerrain( 0, 2 ) )
             {
-                this.meleeHasHit = true;
+                meleeHasHit = true;
             }
-            this.TriggerBroMeleeEvent();
+            TriggerBroMeleeEvent();
         }
 
         protected void SpawnSlimer()
         {
-            currentSlimer = slimerPrefab.SpawnProjectileLocally( this, base.X, base.Y + 6f, base.transform.localScale.x * 175f, 0f, base.playerNum ) as Slimer;
-            --this.SlimerTraps;
-            this.alreadySpawnedSlimer = true;
+            currentSlimer = slimerPrefab.SpawnProjectileLocally( this, X, Y + 6f, transform.localScale.x * 175f, 0f, playerNum ) as Slimer;
+            --SlimerTraps;
+            alreadySpawnedSlimer = true;
         }
 
         // Sets up melee attack
         protected override void StartCustomMelee()
         {
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
                 return;
             }
-            if ( this.CanStartNewMelee() )
+            if ( CanStartNewMelee() )
             {
-                this.alreadySpawnedSlimer = false;
-                this.playedSlimerAudio = false;
-                base.frame = 1;
-                base.counter = -0.05f;
-                this.throwingMook = ( this.nearbyMook != null && this.nearbyMook.CanBeThrown() );
-                this.usingSlimerMelee = ( this.SlimerTraps > 0 ) && !this.throwingMook;
-                this.AnimateMelee();
+                alreadySpawnedSlimer = false;
+                playedSlimerAudio = false;
+                frame = 1;
+                counter = -0.05f;
+                throwingMook = nearbyMook != null && nearbyMook.CanBeThrown();
+                usingSlimerMelee = SlimerTraps > 0 && !throwingMook;
+                AnimateMelee();
             }
-            else if ( this.CanStartMeleeFollowUp() )
+            else if ( CanStartMeleeFollowUp() )
             {
-                this.meleeFollowUp = true;
-                this.alreadySpawnedSlimer = false;
-                this.playedSlimerAudio = false;
-                this.usingSlimerMelee = ( this.SlimerTraps > 0 );
+                meleeFollowUp = true;
+                alreadySpawnedSlimer = false;
+                playedSlimerAudio = false;
+                usingSlimerMelee = SlimerTraps > 0;
             }
-            if ( !this.jumpingMelee )
+            if ( !jumpingMelee )
             {
-                this.dashingMelee = true;
-                if ( !this.usingSlimerMelee )
+                dashingMelee = true;
+                if ( !usingSlimerMelee )
                 {
-                    this.xI = (float)base.Direction * this.speed;
+                    xI = (float)Direction * speed;
                 }
             }
-            this.StartMeleeCommon();
+            StartMeleeCommon();
         }
 
         // Calls MeleeAttack
         protected override void AnimateCustomMelee()
         {
-            this.AnimateMeleeCommon();
+            AnimateMeleeCommon();
             // Release Slimer
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
-                base.frameRate = 0.06f;
-                int num = 11 + base.frame;
-                this.sprite.SetLowerLeftPixel( (float)( num * this.spritePixelWidth ), (float)( 9 * this.spritePixelHeight ) );
-                if ( base.frame == 0 && !this.playedSlimerAudio )
+                frameRate = 0.06f;
+                int num = 11 + frame;
+                sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( 9 * spritePixelHeight ) );
+                if ( frame == 0 && !playedSlimerAudio )
                 {
-                    this.slimerPortalSource = this.sound.PlaySoundEffectAt( this.slimerTrapOpen, 0.4f, base.transform.position, 1f, true, false, true, 0f );
-                    this.playedSlimerAudio = true;
+                    slimerPortalSource = sound.PlaySoundEffectAt( slimerTrapOpen, 0.4f, transform.position, 1f, true, false, true, 0f );
+                    playedSlimerAudio = true;
                 }
-                else if ( base.frame == 8 && !this.alreadySpawnedSlimer )
+                else if ( frame == 8 && !alreadySpawnedSlimer )
                 {
-                    base.counter -= 0.066f;
+                    counter -= 0.066f;
                     SpawnSlimer();
                 }
-                else if ( base.frame >= 9 )
+                else if ( frame >= 9 )
                 {
-                    base.frame = 0;
-                    this.CancelMelee();
+                    frame = 0;
+                    CancelMelee();
                 }
             }
             // Proton Bash
             else
             {
-                if ( !this.throwingMook )
+                if ( !throwingMook )
                 {
-                    base.frameRate = 0.04f;
+                    frameRate = 0.04f;
                 }
-                int num = 25 + Mathf.Clamp( base.frame, 0, 6 );
+                int num = 25 + Mathf.Clamp( frame, 0, 6 );
                 int num2 = 1;
-                if ( !this.standingMelee )
+                if ( !standingMelee )
                 {
-                    if ( this.jumpingMelee )
+                    if ( jumpingMelee )
                     {
-                        num = 17 + Mathf.Clamp( base.frame, 0, 6 );
+                        num = 17 + Mathf.Clamp( frame, 0, 6 );
                         num2 = 6;
                     }
-                    else if ( this.dashingMelee )
+                    else if ( dashingMelee )
                     {
-                        num = 17 + Mathf.Clamp( base.frame, 0, 6 );
+                        num = 17 + Mathf.Clamp( frame, 0, 6 );
                         num2 = 6;
-                        if ( base.frame == 4 )
+                        if ( frame == 4 )
                         {
-                            base.counter -= 0.0334f;
+                            counter -= 0.0334f;
                         }
-                        else if ( base.frame == 5 )
+                        else if ( frame == 5 )
                         {
-                            base.counter -= 0.0334f;
+                            counter -= 0.0334f;
                         }
                     }
                 }
-                this.sprite.SetLowerLeftPixel( (float)( num * this.spritePixelWidth ), (float)( num2 * this.spritePixelHeight ) );
-                if ( base.frame == 3 )
+                sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( num2 * spritePixelHeight ) );
+                if ( frame == 3 )
                 {
-                    base.counter -= 0.066f;
-                    this.MeleeAttack( true, true );
+                    counter -= 0.066f;
+                    MeleeAttack( true, true );
                 }
-                else if ( base.frame > 3 && !this.meleeHasHit )
+                else if ( frame > 3 && !meleeHasHit )
                 {
-                    this.MeleeAttack( false, false );
+                    MeleeAttack( false, false );
                 }
-                if ( base.frame >= 6 )
+                if ( frame >= 6 )
                 {
-                    base.frame = 0;
-                    this.CancelMelee();
+                    frame = 0;
+                    CancelMelee();
                 }
             }
         }
 
         protected override void RunCustomMeleeMovement()
         {
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
-                if ( !this.jumpingMelee )
+                if ( !jumpingMelee )
                 {
-                    if ( this.frame < 9 )
+                    if ( frame < 9 )
                     {
-                        this.xI = Mathf.Lerp( this.xI, 0, this.t * 5 );
+                        xI = Mathf.Lerp( xI, 0, t * 5 );
                     }
                 }
 
-                if ( base.actionState == ActionState.Jumping )
+                if ( actionState == ActionState.Jumping )
                 {
-                    if ( this.isInQuicksand )
+                    if ( isInQuicksand )
                     {
-                        this.xI *= 1f - this.t * 20f;
-                        this.xI = Mathf.Clamp( this.xI, -16f, 16f );
-                        this.xIBlast *= 1f - this.t * 20f;
+                        xI *= 1f - t * 20f;
+                        xI = Mathf.Clamp( xI, -16f, 16f );
+                        xIBlast *= 1f - t * 20f;
                     }
-                    if ( this.jumpTime > 0f )
+                    if ( jumpTime > 0f )
                     {
-                        this.jumpTime -= this.t;
-                        if ( !this.buttonJump )
+                        jumpTime -= t;
+                        if ( !buttonJump )
                         {
-                            this.jumpTime = 0f;
+                            jumpTime = 0f;
                         }
                     }
-                    if ( !( this.impaledByTransform != null ) )
+                    if ( !( impaledByTransform != null ) )
                     {
-                        if ( this.wallClimbing )
+                        if ( wallClimbing )
                         {
-                            this.ApplyWallClimbingGravity();
+                            ApplyWallClimbingGravity();
                         }
-                        else if ( this.yI > 40f )
+                        else if ( yI > 40f )
                         {
-                            this.ApplyFallingGravity();
+                            ApplyFallingGravity();
                         }
                         else
                         {
-                            this.ApplyFallingGravity();
+                            ApplyFallingGravity();
                         }
                     }
-                    if ( this.yI < this.maxFallSpeed )
+                    if ( yI < maxFallSpeed )
                     {
-                        this.yI = this.maxFallSpeed;
+                        yI = maxFallSpeed;
                     }
-                    if ( this.yI < -50f )
+                    if ( yI < -50f )
                     {
-                        this.RunFalling();
+                        RunFalling();
                     }
-                    if ( this.canCeilingHang && this.hangGrace > 0f )
+                    if ( canCeilingHang && hangGrace > 0f )
                     {
-                        this.RunCheckHanging();
+                        RunCheckHanging();
                     }
                 }
 
                 // Have to cancel slimer melee if interacting with walls because the animation gets glitched out with how long it takes
-                if ( this.chimneyFlip || this.wallClimbing || this.wallDragTime > 0f )
+                if ( chimneyFlip || wallClimbing || wallDragTime > 0f )
                 {
-                    this.CancelMelee();
+                    CancelMelee();
                 }
             }
             else
             {
-                if ( this.jumpingMelee )
+                if ( jumpingMelee )
                 {
-                    this.ApplyFallingGravity();
-                    if ( this.yI < this.maxFallSpeed )
+                    ApplyFallingGravity();
+                    if ( yI < maxFallSpeed )
                     {
-                        this.yI = this.maxFallSpeed;
+                        yI = maxFallSpeed;
                     }
                 }
-                else if ( this.dashingMelee )
+                else if ( dashingMelee )
                 {
-                    if ( base.frame <= 1 )
+                    if ( frame <= 1 )
                     {
-                        this.xI = 0f;
-                        this.yI = 0f;
+                        xI = 0f;
+                        yI = 0f;
                     }
-                    else if ( base.frame <= 3 )
+                    else if ( frame <= 3 )
                     {
-                        if ( this.meleeChosenUnit == null )
+                        if ( meleeChosenUnit == null )
                         {
-                            if ( !this.isInQuicksand )
+                            if ( !isInQuicksand )
                             {
-                                this.xI = this.speed * 1f * base.transform.localScale.x;
+                                xI = speed * 1f * transform.localScale.x;
                             }
-                            this.yI = 0f;
+                            yI = 0f;
                         }
-                        else if ( !this.isInQuicksand )
+                        else if ( !isInQuicksand )
                         {
-                            this.xI = this.speed * 0.5f * base.transform.localScale.x + ( this.meleeChosenUnit.X - base.X ) * 6f;
+                            xI = speed * 0.5f * transform.localScale.x + ( meleeChosenUnit.X - X ) * 6f;
                         }
                     }
-                    else if ( base.frame <= 5 )
+                    else if ( frame <= 5 )
                     {
-                        if ( !this.isInQuicksand )
+                        if ( !isInQuicksand )
                         {
-                            this.xI = this.speed * 0.3f * base.transform.localScale.x;
+                            xI = speed * 0.3f * transform.localScale.x;
                         }
-                        this.ApplyFallingGravity();
+                        ApplyFallingGravity();
                     }
                     else
                     {
-                        this.ApplyFallingGravity();
+                        ApplyFallingGravity();
                     }
                 }
-                else if ( base.Y > this.groundHeight + 1f )
+                else if ( Y > groundHeight + 1f )
                 {
-                    this.CancelMelee();
+                    CancelMelee();
                 }
             }
         }
@@ -1067,20 +1091,20 @@ namespace Brostbuster
         protected override void CancelMelee()
         {
             // Stop portal sound if melee was canceled before slimer spawned
-            if ( this.slimerPortalSource != null && !this.alreadySpawnedSlimer && this.usingSlimerMelee )
+            if ( slimerPortalSource != null && !alreadySpawnedSlimer && usingSlimerMelee )
             {
-                this.slimerPortalSource.Stop();
+                slimerPortalSource.Stop();
             }
             base.CancelMelee();
-            this.usingSlimerMelee = false;
+            usingSlimerMelee = false;
         }
 
         protected override void AnimateWallAnticipation()
         {
             // Have to cancel slimer melee if interacting with walls because the animation gets glitched out with how long it takes
-            if ( this.usingSlimerMelee )
+            if ( usingSlimerMelee )
             {
-                this.CancelMelee();
+                CancelMelee();
             }
             base.AnimateWallAnticipation();
         }

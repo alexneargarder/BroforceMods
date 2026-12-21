@@ -38,7 +38,8 @@ namespace Drunken_Broster.MeleeItems
 
         protected override void HitUnits()
         {
-            if ( Mathf.Abs( xI ) > 80f && Map.HitUnits( this, playerNum, damage, damage, damageType, size + 1f, size + 4f, X, Y, xI * hitUnitForce, yI * hitUnitForce, true, true, false, alreadyHitUnits, false, false ) )
+            if ( Mathf.Abs( xI ) > 80f && Map.HitUnits( this, playerNum, damage, damage, damageType, size + 1f, size + 4f, X, Y, xI * hitUnitForce, yI * hitUnitForce, true, true,
+                    false, alreadyHitUnits, false, false ) )
             {
                 EffectsController.CreateProjectilePopWhiteEffect( X, Y - size * 0.5f );
                 PlayHitSound();

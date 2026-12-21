@@ -2,8 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
+using HarmonyLib;
 using Mono.CSharp;
 using UnityEngine;
+using Delegate = Mono.CSharp.Delegate;
+using Object = UnityEngine.Object;
 
 namespace Unity_Inspector_Mod
 {
@@ -309,7 +313,7 @@ namespace Unity_Inspector_Mod
                     PatchEvaluator();
 
                     // AppDomain.GetAssemblies() misses game assemblies until a type in them is touched
-                    var typesToPreload = new[]
+                    Type[] typesToPreload = new[]
                     {
                         typeof( GameObject ),
                         typeof( LevelSelectionController ),
@@ -317,7 +321,7 @@ namespace Unity_Inspector_Mod
                         typeof( GameState ),
                         typeof( GameModeController )
                     };
-                    foreach ( var type in typesToPreload )
+                    foreach ( Type type in typesToPreload )
                     {
                         _ = type.AssemblyQualifiedName;
                     }
@@ -522,8 +526,7 @@ namespace Unity_Inspector_Mod
                 string failedLabel;
                 bool invokeStarted;
                 string compilerOutput;
-                var executionResult = ExecuteOnce( code, out executionException, out failedLabel, out invokeStarted,
-                    out compilerOutput );
+                object executionResult = ExecuteOnce( code, out executionException, out failedLabel, out invokeStarted, out compilerOutput );
 
                 if ( executionException == null )
                 {
@@ -531,17 +534,14 @@ namespace Unity_Inspector_Mod
                 }
 
                 if ( retriesRemaining > 0 && !invokeStarted &&
-                     ( IsAnonymousTypeReuse( executionException ) ||
-                       ( !IsCompilerFailure( executionException ) && executionException is TypeLoadException ) ) )
+                     ( IsAnonymousTypeReuse( executionException ) || ( !IsCompilerFailure( executionException ) && executionException is TypeLoadException ) ) )
                 {
                     continue;
                 }
 
                 Main.Log( $"Code execution failed: {executionException.Message}" );
 
-                var errorMessage = failedLabel != null
-                    ? "[" + failedLabel + "] " + DescribeException( executionException )
-                    : DescribeException( executionException );
+                string errorMessage = failedLabel != null ? "[" + failedLabel + "] " + DescribeException( executionException ) : DescribeException( executionException );
 
                 if ( !string.IsNullOrEmpty( compilerOutput ) )
                 {
@@ -560,8 +560,7 @@ namespace Unity_Inspector_Mod
             }
         }
 
-        private static object ExecuteOnce( string code, out Exception executionException, out string failedLabel,
-            out bool invokeStarted, out string compilerOutput )
+        private static object ExecuteOnce( string code, out Exception executionException, out string failedLabel, out bool invokeStarted, out string compilerOutput )
         {
             executionException = null;
             failedLabel = null;
@@ -581,9 +580,9 @@ namespace Unity_Inspector_Mod
                 {
                     Initialize();
                 }
-                var activeEvaluator = evaluator;
+                Evaluator activeEvaluator = evaluator;
 
-                var bodyRefusal = ScriptCompiler.ScriptMethodBodyRefusal( code );
+                string bodyRefusal = ScriptCompiler.ScriptMethodBodyRefusal( code );
                 if ( bodyRefusal != null )
                 {
                     return Failure( bodyRefusal );
@@ -591,8 +590,7 @@ namespace Unity_Inspector_Mod
 
                 // A local of an enum from a runtime-generated assembly kills the game while Mono compiles the method.
                 bool ownEnum;
-                var dynamicEnum = ScriptCompiler.FindEnumUsage( code, ScriptCompiler.VisibleDynamicEnums( null ),
-                    out ownEnum );
+                string dynamicEnum = ScriptCompiler.FindEnumUsage( code, ScriptCompiler.VisibleDynamicEnums( null ), out ownEnum );
                 if ( dynamicEnum != null )
                 {
                     return Failure( ScriptCompiler.DynamicEnumUsageMessage( dynamicEnum ) );
@@ -608,9 +606,8 @@ namespace Unity_Inspector_Mod
                 int statementsStart = LeadingDeclarationsEnd( input );
                 if ( statementsStart > 0 )
                 {
-                    var declarations = DeclarationsAttempt( input.Substring( 0, statementsStart ), MaxRowOf( input ) );
-                    var declarationFailure = CompileAttempt( activeEvaluator, declarations, 0,
-                        out compiled, out messages, out thrown );
+                    Attempt declarations = DeclarationsAttempt( input.Substring( 0, statementsStart ), MaxRowOf( input ) );
+                    AttemptOutcome declarationFailure = CompileAttempt( activeEvaluator, declarations, 0, out compiled, out messages, out thrown );
                     if ( thrown != null )
                     {
                         executionException = thrown;
@@ -635,14 +632,14 @@ namespace Unity_Inspector_Mod
                     input = BlankThrough( input, statementsStart );
                 }
 
-                var failures = new List<AttemptOutcome>();
-                var attempts = BuildAttempts( input );
+                List<AttemptOutcome> failures = new List<AttemptOutcome>();
+                List<Attempt> attempts = BuildAttempts( input );
 
                 for ( int i = 0; i < attempts.Count; i++ )
                 {
-                    var attempt = attempts[i];
+                    Attempt attempt = attempts[i];
 
-                    var failure = CompileAttempt( activeEvaluator, attempt, i, out compiled, out messages, out thrown );
+                    AttemptOutcome failure = CompileAttempt( activeEvaluator, attempt, i, out compiled, out messages, out thrown );
 
                     if ( thrown != null )
                     {
@@ -686,7 +683,7 @@ namespace Unity_Inspector_Mod
                         invokeStarted = true;
                         lastStatement = -1;
                         object retval = null;
-                        var method = compiled;
+                        CompiledMethod method = compiled;
                         finished = MainThreadDispatcher.RunStoppable( () => method.Invoke( ref retval ) );
                     }
                     catch ( Exception ex )
@@ -708,9 +705,8 @@ namespace Unity_Inspector_Mod
 
                     try
                     {
-                        var value = runValue;
-                        finished = !hasResult ||
-                                   MainThreadDispatcher.RunStoppable( () => serialized = SerializeResult( value ) );
+                        object value = runValue;
+                        finished = !hasResult || MainThreadDispatcher.RunStoppable( () => serialized = SerializeResult( value ) );
                     }
                     catch ( Exception ex )
                     {
@@ -764,8 +760,7 @@ namespace Unity_Inspector_Mod
                            ", so it was ended at its next loop iteration or method call. What it changed before that stays changed.";
 
             StatementInfo info = null;
-            if ( attempt != null && attempt.Statements != null &&
-                 lastStatement >= 0 && lastStatement < attempt.Statements.Count )
+            if ( attempt != null && attempt.Statements != null && lastStatement >= 0 && lastStatement < attempt.Statements.Count )
             {
                 info = attempt.Statements[lastStatement];
             }
@@ -802,7 +797,7 @@ namespace Unity_Inspector_Mod
 
         private static bool IsCompilerFailure( Exception ex )
         {
-            for ( var current = ex; current != null; current = current.InnerException )
+            for ( Exception current = ex; current != null; current = current.InnerException )
             {
                 if ( current is InternalErrorException )
                 {
@@ -815,8 +810,8 @@ namespace Unity_Inspector_Mod
         // mcs reuses a baked anonymous type for the same member names, and its instance with other member types throws this while emitting.
         private static bool IsAnonymousTypeReuse( Exception ex )
         {
-            var chain = ScriptCompiler.ExceptionChain( ex );
-            var cause = chain[chain.Count - 1] as NotSupportedException;
+            List<Exception> chain = ScriptCompiler.ExceptionChain( ex );
+            NotSupportedException cause = chain[chain.Count - 1] as NotSupportedException;
             return cause != null && IsCompilerFailure( ex ) && cause.Message.Contains( "not supported in a dynamic module" );
         }
 
@@ -828,76 +823,64 @@ namespace Unity_Inspector_Mod
             }
             evaluatorPatched = true;
 
-            var harmony = new HarmonyLib.Harmony( "scriptcompiler.internal" );
+            Harmony harmony = new Harmony( "scriptcompiler.internal" );
 
             // mcs reaches CompileBlock only for an input that parsed.
             try
             {
-                var compileBlock = typeof( Evaluator ).GetMethod( "CompileBlock",
-                    BindingFlags.Instance | BindingFlags.NonPublic );
+                MethodInfo compileBlock = typeof( Evaluator ).GetMethod( "CompileBlock", BindingFlags.Instance | BindingFlags.NonPublic );
                 if ( compileBlock == null )
                 {
-                    Main.Log( "Mono.CSharp.Evaluator.CompileBlock not found — execute_code compile errors will be " +
-                              "reported from the attempt whose first error sits deepest" );
+                    Main.Log( "Mono.CSharp.Evaluator.CompileBlock not found — execute_code compile errors will be " + "reported from the attempt whose first error sits deepest" );
                 }
                 else
                 {
                     harmony.Patch( compileBlock,
-                        prefix: new HarmonyLib.HarmonyMethod( typeof( CodeExecutor ).GetMethod( "MarkCompileBlockReached",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "MarkCompileBlockReached", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                     compileBlockPatched = true;
                 }
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.Evaluator.CompileBlock (" + e.GetType().Name + ": " +
-                          e.Message + ") — execute_code compile errors will be reported from the attempt whose " +
-                          "first error sits deepest" );
+                Main.Log( "Failed to patch Mono.CSharp.Evaluator.CompileBlock (" + e.GetType().Name + ": " + e.Message +
+                          ") — execute_code compile errors will be reported from the attempt whose " + "first error sits deepest" );
             }
 
             // Undo.AddTypeContainer drops a redeclared type's defined predecessor but not an imported one, on which NamespaceContainer.AddTypeContainer throws.
             try
             {
-                var addTypeContainer = typeof( Undo ).GetMethod( "AddTypeContainer",
-                    new[] { typeof( TypeContainer ), typeof( TypeDefinition ) } );
-                if ( addTypeContainer == null || NamespaceTypes == null || NamespaceCachedTypes == null ||
-                     UndoActions == null )
+                MethodInfo addTypeContainer = typeof( Undo ).GetMethod( "AddTypeContainer", new[] { typeof( TypeContainer ), typeof( TypeDefinition ) } );
+                if ( addTypeContainer == null || NamespaceTypes == null || NamespaceCachedTypes == null || UndoActions == null )
                 {
                     Main.Log( "Mono.CSharp.Undo or Namespace members not found — " + RedeclareWarning );
                 }
                 else
                 {
                     harmony.Patch( addTypeContainer,
-                        prefix: new HarmonyLib.HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropImportedPredecessor",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ),
-                        postfix: new HarmonyLib.HarmonyMethod( typeof( CodeExecutor ).GetMethod( "RestoreImportedOnUndo",
-                            BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropImportedPredecessor", BindingFlags.Static | BindingFlags.NonPublic ) ),
+                        postfix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "RestoreImportedOnUndo", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 }
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.Undo.AddTypeContainer (" + e.GetType().Name + ": " +
-                          e.Message + ") — " + RedeclareWarning );
+                Main.Log( "Failed to patch Mono.CSharp.Undo.AddTypeContainer (" + e.GetType().Name + ": " + e.Message + ") — " + RedeclareWarning );
             }
 
             try
             {
                 harmony.Patch( typeof( NamespaceContainer ).GetMethod( "AddTypeContainer", new[] { typeof( TypeContainer ) } ),
-                    prefix: new HarmonyLib.HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropDelegatePredecessor",
-                        BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropDelegatePredecessor", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.NamespaceContainer.AddTypeContainer (" + e.GetType().Name + ": " +
-                          e.Message + ") — execute_code cannot declare again a delegate an earlier call declared" );
+                Main.Log( "Failed to patch Mono.CSharp.NamespaceContainer.AddTypeContainer (" + e.GetType().Name + ": " + e.Message +
+                          ") — execute_code cannot declare again a delegate an earlier call declared" );
             }
 
             try
             {
-                var record = new HarmonyLib.HarmonyMethod( typeof( CodeExecutor ).GetMethod( "RecordInternalError",
-                    BindingFlags.Static | BindingFlags.NonPublic ) );
-                foreach ( var constructor in typeof( InternalErrorException ).GetConstructors(
-                             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic ) )
+                HarmonyMethod record = new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "RecordInternalError", BindingFlags.Static | BindingFlags.NonPublic ) );
+                foreach ( ConstructorInfo constructor in typeof( InternalErrorException ).GetConstructors( BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic ) )
                 {
                     harmony.Patch( constructor, postfix: record );
                 }
@@ -911,20 +894,15 @@ namespace Unity_Inspector_Mod
 
         private static bool evaluatorPatched;
 
-        private const string RedeclareWarning =
-            "after an Evaluator rebuild, execute_code cannot declare again a type an earlier call declared";
+        private const string RedeclareWarning = "after an Evaluator rebuild, execute_code cannot declare again a type an earlier call declared";
 
-        private static readonly FieldInfo NamespaceTypes =
-            typeof( Namespace ).GetField( "types", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo NamespaceTypes = typeof( Namespace ).GetField( "types", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo NamespaceCachedTypes =
-            typeof( Namespace ).GetField( "cached_types", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo NamespaceCachedTypes = typeof( Namespace ).GetField( "cached_types", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo UndoActions =
-            typeof( Undo ).GetField( "undo_actions", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo UndoActions = typeof( Undo ).GetField( "undo_actions", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static void DropImportedPredecessor( TypeContainer current_container, TypeDefinition tc,
-            out List<TypeSpec> __state )
+        private static void DropImportedPredecessor( TypeContainer current_container, TypeDefinition tc, out List<TypeSpec> __state )
         {
             __state = null;
 
@@ -940,25 +918,24 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            var container = current_container as NamespaceContainer;
+            NamespaceContainer container = current_container as NamespaceContainer;
             if ( container == null || importedEvalTypes.Count == 0 )
             {
                 return;
             }
 
-            var ns = container.NS;
-            var types = NamespaceTypes.GetValue( ns ) as Dictionary<string, IList<TypeSpec>>;
+            Namespace ns = container.NS;
+            Dictionary<string, IList<TypeSpec>> types = NamespaceTypes.GetValue( ns ) as Dictionary<string, IList<TypeSpec>>;
             IList<TypeSpec> found;
             if ( types == null || !types.TryGetValue( tc.MemberName.Name, out found ) )
             {
                 return;
             }
 
-            var kept = new List<TypeSpec>();
-            foreach ( var spec in found )
+            List<TypeSpec> kept = new List<TypeSpec>();
+            foreach ( TypeSpec spec in found )
             {
-                if ( spec.Arity == tc.MemberName.Arity && spec.MemberDefinition.IsImported &&
-                     importedEvalTypes.Contains( spec.GetMetaInfo() ) )
+                if ( spec.Arity == tc.MemberName.Arity && spec.MemberDefinition.IsImported && importedEvalTypes.Contains( spec.GetMetaInfo() ) )
                 {
                     if ( __state == null )
                     {
@@ -987,31 +964,30 @@ namespace Unity_Inspector_Mod
                 types[tc.MemberName.Name] = kept;
             }
 
-            var cached = NamespaceCachedTypes.GetValue( ns ) as Dictionary<string, TypeSpec>;
+            Dictionary<string, TypeSpec> cached = NamespaceCachedTypes.GetValue( ns ) as Dictionary<string, TypeSpec>;
             if ( cached != null )
             {
                 cached.Remove( tc.MemberName.Basename );
             }
         }
 
-        private static void RestoreImportedOnUndo( Undo __instance, TypeContainer current_container,
-            List<TypeSpec> __state )
+        private static void RestoreImportedOnUndo( Undo __instance, TypeContainer current_container, List<TypeSpec> __state )
         {
             if ( __state == null )
             {
                 return;
             }
 
-            var container = (NamespaceContainer)current_container;
-            var actions = UndoActions.GetValue( __instance ) as List<Action>;
+            NamespaceContainer container = (NamespaceContainer)current_container;
+            List<Action> actions = UndoActions.GetValue( __instance ) as List<Action>;
             if ( actions == null )
             {
                 return;
             }
 
-            foreach ( var spec in __state )
+            foreach ( TypeSpec spec in __state )
             {
-                var restored = spec;
+                TypeSpec restored = spec;
                 actions.Add( () => container.NS.AddType( container.Module, restored ) );
             }
         }
@@ -1019,7 +995,7 @@ namespace Unity_Inspector_Mod
         // The parser registers every other type declaration with Undo, which is what drops a predecessor, and a delegate never.
         private static void DropDelegatePredecessor( NamespaceContainer __instance, TypeContainer tc )
         {
-            var declared = tc as Mono.CSharp.Delegate;
+            Delegate declared = tc as Delegate;
             if ( declared == null || tc.Module.Evaluator == null )
             {
                 return;
@@ -1039,14 +1015,14 @@ namespace Unity_Inspector_Mod
 
         internal static string InternalErrorCause( string reported )
         {
-            var last = lastInternalError;
+            InternalErrorException last = lastInternalError;
             if ( last == null || reported == null || !reported.EndsWith( last.Message ) )
             {
                 return string.Empty;
             }
 
-            var cause = new StringBuilder();
-            for ( var inner = last.InnerException; inner != null; inner = inner.InnerException )
+            StringBuilder cause = new StringBuilder();
+            for ( Exception inner = last.InnerException; inner != null; inner = inner.InnerException )
             {
                 cause.Append( "\n  Cause: " ).Append( inner.GetType().FullName ).Append( ": " ).Append( inner.Message );
             }
@@ -1058,8 +1034,8 @@ namespace Unity_Inspector_Mod
             compileBlockReached = true;
         }
 
-        private static AttemptOutcome CompileAttempt( Evaluator activeEvaluator, Attempt attempt, int order,
-            out CompiledMethod compiled, out string messages, out Exception thrown )
+        private static AttemptOutcome CompileAttempt( Evaluator activeEvaluator, Attempt attempt, int order, out CompiledMethod compiled, out string messages,
+            out Exception thrown )
         {
             reportPrinter.BeginAttempt( attempt.RowOffset, attempt.Splices, attempt.MaxRow );
             compileBlockReached = false;
@@ -1094,7 +1070,7 @@ namespace Unity_Inspector_Mod
 
             if ( partialInput == null && reportPrinter.ErrorsCount == 0 )
             {
-                var declared = attempt.Usings != null ? ScriptCompiler.NewestEvalAssembly() : null;
+                Assembly declared = attempt.Usings != null ? ScriptCompiler.NewestEvalAssembly() : null;
 
                 string refusal = ScriptCompiler.TakeForeignGenericFieldRefusal() ?? ScriptCompiler.TakeGenericBindRefusal();
                 if ( refusal != null )
@@ -1153,7 +1129,7 @@ namespace Unity_Inspector_Mod
                 types = e.Types;
             }
 
-            foreach ( var type in types )
+            foreach ( Type type in types )
             {
                 if ( type == null )
                 {
@@ -1163,8 +1139,8 @@ namespace Unity_Inspector_Mod
                 {
                     return true;
                 }
-                foreach ( var method in type.GetMethods( BindingFlags.DeclaredOnly | BindingFlags.Static |
-                                                         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic ) )
+                foreach ( MethodInfo method in type.GetMethods( BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
+                                                                BindingFlags.NonPublic ) )
                 {
                     if ( method.IsGenericMethodDefinition && !method.Name.StartsWith( "<" ) )
                     {
@@ -1213,7 +1189,7 @@ namespace Unity_Inspector_Mod
 
             lock ( initLock )
             {
-                foreach ( var directive in usings )
+                foreach ( string directive in usings )
                 {
                     leftOutUsings.Remove( directive );
                     if ( !recordedUsings.Contains( directive ) )
@@ -1226,8 +1202,8 @@ namespace Unity_Inspector_Mod
 
         private static List<Attempt> BuildAttempts( string code )
         {
-            var attempts = new List<Attempt>();
-            var splits = FindStatementSplits( code );
+            List<Attempt> attempts = new List<Attempt>();
+            List<int> splits = FindStatementSplits( code );
             int maxRow = MaxRowOf( code );
 
             attempts.Add( WholeExpression( "as expression", code ) );
@@ -1239,7 +1215,7 @@ namespace Unity_Inspector_Mod
                 attempts.Add( DeclarationsAttempt( code, maxRow ) );
             }
 
-            foreach ( var attempt in attempts )
+            foreach ( Attempt attempt in attempts )
             {
                 attempt.MaxRow = maxRow;
             }
@@ -1262,12 +1238,12 @@ namespace Unity_Inspector_Mod
 
         private static Attempt DeclarationsAttempt( string code, int maxRow )
         {
-            var spans = new List<KeyValuePair<int, int>>();
+            List<KeyValuePair<int, int>> spans = new List<KeyValuePair<int, int>>();
             int consumed;
             ScanLeadingDeclarations( code, spans, out consumed );
 
-            var usings = new List<string>();
-            foreach ( var span in spans )
+            List<string> usings = new List<string>();
+            foreach ( KeyValuePair<int, int> span in spans )
             {
                 usings.Add( code.Substring( span.Key, span.Value - span.Key ).Trim() );
             }
@@ -1300,7 +1276,7 @@ namespace Unity_Inspector_Mod
 
         private static Attempt Statements( string label, string code, List<int> splits )
         {
-            var splices = new List<Splice>();
+            List<Splice> splices = new List<Splice>();
             int endRow;
             int endColumn;
             string body = Rewrite( code, code.Length, splits, splices, out endRow, out endColumn );
@@ -1338,7 +1314,7 @@ namespace Unity_Inspector_Mod
 
             int split = splits.Count > 0 ? splits[splits.Count - 1] : -1;
 
-            var tail = new StringBuilder( code.Substring( split + 1 ) );
+            StringBuilder tail = new StringBuilder( code.Substring( split + 1 ) );
 
             int first = SkipTrivia( tail.ToString(), 0 );
             if ( first < tail.Length && StartsWithReturnKeyword( tail, first ) )
@@ -1371,7 +1347,7 @@ namespace Unity_Inspector_Mod
                 };
             }
 
-            var splices = new List<Splice>();
+            List<Splice> splices = new List<Splice>();
             int endRow;
             int endColumn;
             string head = Rewrite( code, split + 1, splits, splices, out endRow, out endColumn );
@@ -1393,17 +1369,16 @@ namespace Unity_Inspector_Mod
             };
         }
 
-        private static string Rewrite( string code, int limit, List<int> splits,
-            List<Splice> splices, out int endRow, out int endColumn )
+        private static string Rewrite( string code, int limit, List<int> splits, List<Splice> splices, out int endRow, out int endColumn )
         {
-            var insertions = new List<Insertion>();
+            List<Insertion> insertions = new List<Insertion>();
             for ( int k = 0; k < splits.Count && splits[k] < limit; k++ )
             {
                 insertions.Add( new Insertion { At = splits[k] + 1, Order = 1, Text = Marker( k + 1 ) } );
             }
 
-            var blanked = new HashSet<int>();
-            foreach ( var valueReturn in FindValueReturns( code, limit ) )
+            HashSet<int> blanked = new HashSet<int>();
+            foreach ( int[] valueReturn in FindValueReturns( code, limit ) )
             {
                 int keyword = valueReturn[0];
                 int terminator = valueReturn[1];
@@ -1427,7 +1402,7 @@ namespace Unity_Inspector_Mod
 
             insertions.Sort( ( a, b ) => a.At != b.At ? a.At.CompareTo( b.At ) : a.Order.CompareTo( b.Order ) );
 
-            var text = new StringBuilder( code.Length + 64 * ( insertions.Count + 1 ) );
+            StringBuilder text = new StringBuilder( code.Length + 64 * ( insertions.Count + 1 ) );
 
             int row = 1;
             int rowStart = 0;
@@ -1438,7 +1413,7 @@ namespace Unity_Inspector_Mod
             {
                 while ( next < insertions.Count && insertions[next].At == i )
                 {
-                    var insertion = insertions[next++];
+                    Insertion insertion = insertions[next++];
                     splices.Add( new Splice
                     {
                         Row = row,
@@ -1472,10 +1447,10 @@ namespace Unity_Inspector_Mod
 
         private static List<int[]> FindValueReturns( string code, int limit )
         {
-            var found = new List<int[]>();
-            var braceIsLambda = new List<bool>();
+            List<int[]> found = new List<int[]>();
+            List<bool> braceIsLambda = new List<bool>();
             int lambdaDepth = 0;
-            var openParens = new Stack<int>();
+            Stack<int> openParens = new Stack<int>();
             int lastClosedParen = -1;
 
             int index = 0;
@@ -1523,8 +1498,7 @@ namespace Unity_Inspector_Mod
                         braceIsLambda.RemoveAt( braceIsLambda.Count - 1 );
                     }
                 }
-                else if ( lambdaDepth == 0 && IsKeywordAt( code, index, "return" ) &&
-                          !IsKeywordAt( code, PreviousWordStart( code, index ), "yield" ) )
+                else if ( lambdaDepth == 0 && IsKeywordAt( code, index, "return" ) && !IsKeywordAt( code, PreviousWordStart( code, index ), "yield" ) )
                 {
                     int value = SkipTrivia( code, index + "return".Length );
                     if ( value < limit && code[value] != ';' )
@@ -1801,12 +1775,12 @@ namespace Unity_Inspector_Mod
         // mcs answers a repeated alias with CS1537, and an alias lasts as long as the game.
         private static string BlankRepeatedAliases( string code )
         {
-            var usings = new List<KeyValuePair<int, int>>();
+            List<KeyValuePair<int, int>> usings = new List<KeyValuePair<int, int>>();
             int consumed;
             ScanLeadingDeclarations( code, usings, out consumed );
 
-            var text = new StringBuilder( code );
-            foreach ( var span in usings )
+            StringBuilder text = new StringBuilder( code );
+            foreach ( KeyValuePair<int, int> span in usings )
             {
                 if ( !AliasInForce( code.Substring( span.Key, span.Value - span.Key ) ) )
                 {
@@ -1834,14 +1808,14 @@ namespace Unity_Inspector_Mod
 
             lock ( initLock )
             {
-                foreach ( var preamble in ScriptCompiler.PreambleAliases )
+                foreach ( string preamble in ScriptCompiler.PreambleAliases )
                 {
                     if ( AliasKey( "using " + preamble + ";" ) == alias )
                     {
                         return true;
                     }
                 }
-                foreach ( var recorded in recordedUsings )
+                foreach ( string recorded in recordedUsings )
                 {
                     if ( AliasKey( recorded ) == alias )
                     {
@@ -1854,22 +1828,20 @@ namespace Unity_Inspector_Mod
 
         private static string AliasKey( string directive )
         {
-            var match = UsingAlias.Match( directive.Trim() );
+            Match match = UsingAlias.Match( directive.Trim() );
             if ( !match.Success )
             {
                 return null;
             }
 
-            return match.Groups[1].Value + "=" +
-                   System.Text.RegularExpressions.Regex.Replace( match.Groups[2].Value, @"\s+", string.Empty );
+            return match.Groups[1].Value + "=" + Regex.Replace( match.Groups[2].Value, @"\s+", string.Empty );
         }
 
-        private static readonly System.Text.RegularExpressions.Regex UsingAlias =
-            new System.Text.RegularExpressions.Regex( @"^using\s+(\w+)\s*=\s*([^;]+?)\s*;$" );
+        private static readonly Regex UsingAlias = new Regex( @"^using\s+(\w+)\s*=\s*([^;]+?)\s*;$" );
 
         private static string BlankThrough( string code, int end )
         {
-            var text = new StringBuilder( code );
+            StringBuilder text = new StringBuilder( code );
             for ( int i = 0; i < end; i++ )
             {
                 if ( text[i] != '\n' )
@@ -1882,7 +1854,7 @@ namespace Unity_Inspector_Mod
 
         private static List<StatementInfo> BuildStatementTable( string code, List<int> splits )
         {
-            var statements = new List<StatementInfo>();
+            List<StatementInfo> statements = new List<StatementInfo>();
 
             int start = IndexOfNonWhitespace( code, 0 );
             if ( start < 0 )
@@ -1946,7 +1918,7 @@ namespace Unity_Inspector_Mod
 
             for ( int i = 0; i < splices.Count; i++ )
             {
-                var splice = splices[i];
+                Splice splice = splices[i];
                 if ( splice.Row == row && splice.ColumnFrom <= column )
                 {
                     mapped -= System.Math.Min( splice.Delta, column - splice.ColumnFrom );
@@ -2054,7 +2026,7 @@ namespace Unity_Inspector_Mod
         private static string DescribeFailure( List<AttemptOutcome> failures, string code )
         {
             AttemptOutcome chosen = null;
-            foreach ( var failure in failures )
+            foreach ( AttemptOutcome failure in failures )
             {
                 if ( chosen == null )
                 {
@@ -2073,8 +2045,7 @@ namespace Unity_Inspector_Mod
 
                 bool better = failure.Parsed
                     ? failure.ErrorCount < chosen.ErrorCount
-                    : failure.FirstRow > chosen.FirstRow ||
-                      ( failure.FirstRow == chosen.FirstRow && failure.FirstColumn > chosen.FirstColumn );
+                    : failure.FirstRow > chosen.FirstRow || ( failure.FirstRow == chosen.FirstRow && failure.FirstColumn > chosen.FirstColumn );
                 if ( better )
                 {
                     chosen = failure;
@@ -2083,7 +2054,7 @@ namespace Unity_Inspector_Mod
 
             string text = chosen != null ? chosen.Text : "compilation failed with no diagnostics";
 
-            var aliasClash = failures.Find( failure => failure.Text.Contains( " CS1537:" ) );
+            AttemptOutcome aliasClash = failures.Find( failure => failure.Text.Contains( " CS1537:" ) );
             if ( aliasClash != null )
             {
                 text = aliasClash.Text + "\n  An alias lasts as long as the game and cannot change its target; pick another name.";
@@ -2091,8 +2062,7 @@ namespace Unity_Inspector_Mod
 
             if ( DeclaresLocalFunction( code ) )
             {
-                text += "\n  Local functions are not supported by this compiler; declare a delegate local instead, " +
-                        "e.g. Func<int, int> twice = v => v * 2;";
+                text += "\n  Local functions are not supported by this compiler; declare a delegate local instead, " + "e.g. Func<int, int> twice = v => v * 2;";
             }
 
             return text;
@@ -2100,7 +2070,7 @@ namespace Unity_Inspector_Mod
 
         private static bool DeclaresLocalFunction( string code )
         {
-            foreach ( System.Text.RegularExpressions.Match match in LocalFunction.Matches( code ) )
+            foreach ( Match match in LocalFunction.Matches( code ) )
             {
                 int brace = EnclosingBrace( code, match.Index );
                 if ( brace < 0 || !OpensTypeBody( code, brace ) )
@@ -2113,7 +2083,7 @@ namespace Unity_Inspector_Mod
 
         private static int EnclosingBrace( string code, int position )
         {
-            var open = new Stack<int>();
+            Stack<int> open = new Stack<int>();
             int index = 0;
             while ( index < position && index < code.Length )
             {
@@ -2154,18 +2124,15 @@ namespace Unity_Inspector_Mod
             return TypeHeader.IsMatch( code.Substring( start + 1, brace - start - 1 ) );
         }
 
-        private static readonly System.Text.RegularExpressions.Regex TypeHeader =
-            new System.Text.RegularExpressions.Regex( @"\b(?:class|struct|interface|namespace|enum)\b" );
+        private static readonly Regex TypeHeader = new Regex( @"\b(?:class|struct|interface|namespace|enum)\b" );
 
-        private static readonly System.Text.RegularExpressions.Regex LocalFunction =
-            new System.Text.RegularExpressions.Regex(
-                @"(?<=^|[;{}])\s*(?:(?:public|private|protected|internal|static|unsafe|extern|async)\s+)*" +
-                @"(?!(?:return|new|throw|await|else|case|yield|using|lock|fixed|foreach|while|if|for|switch|catch|var)\b)" +
-                @"[A-Za-z_][\w.]*(?:<[^;{}()]*>)?(?:\[\])*\??\s+[A-Za-z_]\w*\s*(?:<[^;{}()]*>)?\s*\([^;{}]*\)\s*(?:\{|=>)" );
+        private static readonly Regex LocalFunction = new Regex( @"(?<=^|[;{}])\s*(?:(?:public|private|protected|internal|static|unsafe|extern|async)\s+)*" +
+                                                                 @"(?!(?:return|new|throw|await|else|case|yield|using|lock|fixed|foreach|while|if|for|switch|catch|var)\b)" +
+                                                                 @"[A-Za-z_][\w.]*(?:<[^;{}()]*>)?(?:\[\])*\??\s+[A-Za-z_]\w*\s*(?:<[^;{}()]*>)?\s*\([^;{}]*\)\s*(?:\{|=>)" );
 
         private static List<int> FindStatementSplits( string code )
         {
-            var splits = new List<int>();
+            List<int> splits = new List<int>();
 
             int lastMeaningful = LastIndexOfNonWhitespace( code );
 
@@ -2199,14 +2166,12 @@ namespace Unity_Inspector_Mod
                 else if ( c == '}' )
                 {
                     depth--;
-                    if ( depth == 0 && index != lastMeaningful && ClosesStatement( code, index ) &&
-                         !ContinuesStatement( code, index ) )
+                    if ( depth == 0 && index != lastMeaningful && ClosesStatement( code, index ) && !ContinuesStatement( code, index ) )
                     {
                         splits.Add( index );
                     }
                 }
-                else if ( c == ';' && depth == 0 && index != lastMeaningful &&
-                          !ContinuesStatement( code, index ) )
+                else if ( c == ';' && depth == 0 && index != lastMeaningful && !ContinuesStatement( code, index ) )
                 {
                     splits.Add( index );
                 }
@@ -2240,8 +2205,7 @@ namespace Unity_Inspector_Mod
                 return false;
             }
 
-            return IsWordAt( code, i, "else" ) || IsWordAt( code, i, "catch" ) || IsWordAt( code, i, "finally" ) ||
-                   IsWordAt( code, i, "while" );
+            return IsWordAt( code, i, "else" ) || IsWordAt( code, i, "catch" ) || IsWordAt( code, i, "finally" ) || IsWordAt( code, i, "while" );
         }
 
         private static bool IsWordAt( string code, int start, string word )
@@ -2353,14 +2317,13 @@ namespace Unity_Inspector_Mod
 
         private static string DescribeException( Exception ex )
         {
-            var message = new StringBuilder();
+            StringBuilder message = new StringBuilder();
             message.Append( ex.GetType().Name ).Append( ": " ).Append( ex.Message );
 
-            var inner = ex.InnerException;
+            Exception inner = ex.InnerException;
             while ( inner != null )
             {
-                message.Append( "\n  Inner: " ).Append( inner.GetType().Name )
-                    .Append( ": " ).Append( inner.Message );
+                message.Append( "\n  Inner: " ).Append( inner.GetType().Name ).Append( ": " ).Append( inner.Message );
                 inner = inner.InnerException;
             }
 
@@ -2369,12 +2332,11 @@ namespace Unity_Inspector_Mod
 
         private static object UserFault( Exception ex, Attempt attempt )
         {
-            var userException = Unwrap( ex );
+            Exception userException = Unwrap( ex );
             string error = DescribeException( userException );
 
             StatementInfo info = null;
-            if ( attempt != null && attempt.Statements != null &&
-                 lastStatement >= 0 && lastStatement < attempt.Statements.Count )
+            if ( attempt != null && attempt.Statements != null && lastStatement >= 0 && lastStatement < attempt.Statements.Count )
             {
                 info = attempt.Statements[lastStatement];
             }
@@ -2407,7 +2369,7 @@ namespace Unity_Inspector_Mod
                 return null;
             }
 
-            var lines = trace.Split( '\n' );
+            string[] lines = trace.Split( '\n' );
             int left = lines.Length - StackTraceHeadLines - StackTraceTailLines;
             if ( left <= 0 )
             {
@@ -2420,16 +2382,14 @@ namespace Unity_Inspector_Mod
 
         private static Exception Unwrap( Exception ex )
         {
-            var invocationFailure = ex as TargetInvocationException;
-            return invocationFailure != null && invocationFailure.InnerException != null
-                ? invocationFailure.InnerException
-                : ex;
+            TargetInvocationException invocationFailure = ex as TargetInvocationException;
+            return invocationFailure != null && invocationFailure.InnerException != null ? invocationFailure.InnerException : ex;
         }
 
         // Block comments pass through: the wrapper suffix sits on its own line, out of their reach
         private static string StripComments( string code )
         {
-            var stripped = new StringBuilder( code.Length );
+            StringBuilder stripped = new StringBuilder( code.Length );
             int index = 0;
 
             while ( index < code.Length )
@@ -2687,7 +2647,7 @@ namespace Unity_Inspector_Mod
             }
 
             // A destroyed Unity object is not null to C#, and reading its name throws.
-            var unityObject = result as UnityEngine.Object;
+            Object unityObject = result as Object;
             if ( !ReferenceEquals( unityObject, null ) && unityObject == null )
             {
                 return new
@@ -2737,8 +2697,8 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
-                    var list = new List<object>();
-                    foreach ( var item in enumerable )
+                    List<object> list = new List<object>();
+                    foreach ( object item in enumerable )
                     {
                         list.Add( SerializeResult( item, depth + 1, visiting ) );
                         if ( list.Count > 100 )
@@ -2824,9 +2784,9 @@ namespace Unity_Inspector_Mod
             // Without chaining to the base, ErrorsCount never moves and CompileBlock treats an erroring compile as success.
             base.Print( msg, showFullPath );
 
-            var line = new StringBuilder();
+            StringBuilder line = new StringBuilder();
 
-            var location = msg.Location;
+            Location location = msg.Location;
             if ( !location.IsNull )
             {
                 int row = location.Row - RowOffset;
@@ -2853,8 +2813,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            line.Append( msg.MessageType ).Append( " CS" ).Append( msg.Code.ToString( "0000" ) )
-                .Append( ": " ).Append( msg.Text );
+            line.Append( msg.MessageType ).Append( " CS" ).Append( msg.Code.ToString( "0000" ) ).Append( ": " ).Append( msg.Text );
 
             if ( msg.Code == 584 )
             {

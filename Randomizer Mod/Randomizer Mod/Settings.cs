@@ -62,6 +62,5 @@ namespace Randomizer_Mod
         {
             Save( this, modEntry );
         }
-
     }
 }

@@ -7,13 +7,10 @@ using UnityModManagerNet;
 
 namespace Utility_Mod
 {
-    /// <summary>
-    /// Manages the context menu lifecycle and input handling
-    /// </summary>
+    /// <summary>Manages the context menu lifecycle and input handling</summary>
     public class ContextMenuManager : MonoBehaviour
     {
         #region Fields and Properties
-
         private ContextMenuBuilder builder;
         public ContextMenuModes modes;
         private ContextMenuUI ui;
@@ -29,6 +26,7 @@ namespace Utility_Mod
         }
 
         private ContextMenuMode currentMode = ContextMenuMode.Normal;
+
         public ContextMenuMode CurrentMode
         {
             get { return currentMode; }
@@ -62,7 +60,7 @@ namespace Utility_Mod
         private Vector2 menuOpenPosition;
         private Vector3 menuOpenWorldPosition;
         private UnityModManager.ModEntry mod;
-        public MenuAction lastExecutedAction = null;  // Track last action for right-click repeat
+        public MenuAction lastExecutedAction = null; // Track last action for right-click repeat
 
         public static ContextMenuManager Instance
         {
@@ -73,31 +71,47 @@ namespace Utility_Mod
         public Unit unitToClone
         {
             get { return modes?.unitToClone; }
-            set { if ( modes != null ) modes.unitToClone = value; }
+            set
+            {
+                if ( modes != null )
+                {
+                    modes.unitToClone = value;
+                }
+            }
         }
 
         public Block blockToClone
         {
             get { return modes?.blockToClone; }
-            set { if ( modes != null ) modes.blockToClone = value; }
+            set
+            {
+                if ( modes != null )
+                {
+                    modes.blockToClone = value;
+                }
+            }
         }
 
         public Unit grabbedUnit
         {
             get { return modes?.grabbedUnit; }
-            set { if ( modes != null ) modes.grabbedUnit = value; }
+            set
+            {
+                if ( modes != null )
+                {
+                    modes.grabbedUnit = value;
+                }
+            }
         }
 
         // Quick action feedback display
         private string quickActionFeedback = "";
         private float quickActionFeedbackTimer = 0f;
         private const float FEEDBACK_DISPLAY_TIME = 2f;
-
         #endregion
 
         #region Unity Lifecycle
-
-        void Awake()
+        private void Awake()
         {
             instance = this;
             mod = Main.mod;
@@ -107,13 +121,15 @@ namespace Utility_Mod
             UnityEngine.SceneManagement.SceneManager.sceneLoaded += ( scene, mode ) => mapLookupFailed = false;
         }
 
-        void OnDestroy()
+        private void OnDestroy()
         {
             if ( instance == this )
+            {
                 instance = null;
+            }
         }
 
-        void Update()
+        private void Update()
         {
             if ( !Main.enabled )
             {
@@ -129,7 +145,9 @@ namespace Utility_Mod
 
             // Skip processing if help dialog is showing
             if ( ui.showHelpDialog )
+            {
                 return;
+            }
 
             if ( !ShouldProcessInput() || HasLeftMenuContext() )
             {
@@ -173,7 +191,7 @@ namespace Utility_Mod
                         // Track the edit if recording
                         if ( spawned && Main.settings.isRecordingLevelEdits )
                         {
-                            var action = MenuAction.CreateSpawnEnemy( unitType );
+                            MenuAction action = MenuAction.CreateSpawnEnemy( unitType );
                             ui.TrackLevelEdit( action, worldPos );
                         }
                     }
@@ -181,11 +199,7 @@ namespace Utility_Mod
                     {
                         // Clone the block at mouse position
                         // Snap to grid
-                        Vector3 snappedPos = new Vector3(
-                            Mathf.Round( worldPos.x / 16f ) * 16f,
-                            Mathf.Round( worldPos.y / 16f ) * 16f,
-                            0
-                        );
+                        Vector3 snappedPos = new Vector3( Mathf.Round( worldPos.x / 16f ) * 16f, Mathf.Round( worldPos.y / 16f ) * 16f, 0 );
 
                         // Always try the exact cloning method first for perfect visual preservation
                         if ( !TryCloneBlockExact( modes.blockToClone, snappedPos ) )
@@ -199,7 +213,7 @@ namespace Utility_Mod
                                 // Track the edit if recording
                                 if ( spawned && Main.settings.isRecordingLevelEdits )
                                 {
-                                    var action = MenuAction.CreateSpawnBlock( blockType.Value );
+                                    MenuAction action = MenuAction.CreateSpawnBlock( blockType.Value );
                                     ui.TrackLevelEdit( action, snappedPos );
                                 }
                             }
@@ -289,14 +303,15 @@ namespace Utility_Mod
                 CancelZiplinePlacement();
             }
         }
-
         #endregion
 
         #region Input Handling
-        void LateUpdate()
+        private void LateUpdate()
         {
             if ( !Main.enabled || !Main.settings.contextMenuEnabled )
+            {
                 return;
+            }
 
             if ( HasLeftMenuContext() )
             {
@@ -323,10 +338,12 @@ namespace Utility_Mod
             }
         }
 
-        void OnGUI()
+        private void OnGUI()
         {
             if ( !Main.enabled )
+            {
                 return;
+            }
 
             // Draw context menu
             if ( isMenuOpen && CurrentMenu != null )
@@ -598,7 +615,7 @@ namespace Utility_Mod
             {
                 if ( lastExecutedAction != null && openMenuContext == MenuContext.Live )
                 {
-                    ExecuteAction( lastExecutedAction, true );  // Use current mouse position
+                    ExecuteAction( lastExecutedAction, true ); // Use current mouse position
                 }
                 return;
             }
@@ -626,9 +643,10 @@ namespace Utility_Mod
                 if ( isHoldingRightClick && !isMenuOpen && rightClickHoldTime < Main.settings.contextMenuHoldDuration )
                 {
                     // Execute quick action if set and usable here, otherwise open menu
-                    if ( Main.settings.selectedQuickAction != null && GetMenuContext() == MenuContext.Live && ContextMenuBuilder.IsActionAvailable( Main.settings.selectedQuickAction, MenuContext.Live ) )
+                    if ( Main.settings.selectedQuickAction != null && GetMenuContext() == MenuContext.Live &&
+                         ContextMenuBuilder.IsActionAvailable( Main.settings.selectedQuickAction, MenuContext.Live ) )
                     {
-                        ExecuteAction( Main.settings.selectedQuickAction, true );  // Use current mouse position
+                        ExecuteAction( Main.settings.selectedQuickAction, true ); // Use current mouse position
                     }
                     else
                     {
@@ -640,15 +658,15 @@ namespace Utility_Mod
                 rightClickHoldTime = 0f;
             }
         }
-
         #endregion
 
         #region Menu Management
-
         private void OpenMenu()
         {
             if ( isMenuOpen )
+            {
                 return;
+            }
 
 
             try
@@ -677,7 +695,9 @@ namespace Utility_Mod
         public void CloseMenu()
         {
             if ( !isMenuOpen )
+            {
                 return;
+            }
 
             isMenuOpen = false;
             CurrentMenu = null;
@@ -686,7 +706,9 @@ namespace Utility_Mod
         private bool IsMouseOverMenu()
         {
             if ( CurrentMenu == null )
+            {
                 return false;
+            }
 
             return CurrentMenu.IsMouseOver();
         }
@@ -771,7 +793,9 @@ namespace Utility_Mod
         {
             float progress = GetHoldProgress();
             if ( progress <= 0 )
+            {
                 return;
+            }
 
             // Get mouse position
             Vector2 mousePos = GUIUtility.ScreenToGUIPoint( DisplayUtility.GetMouseGUIPosition() );
@@ -801,7 +825,9 @@ namespace Utility_Mod
         private void DrawCircularProgress( Vector2 center, float radius, float thickness, float startAngle, float arcAngle, int segments )
         {
             if ( arcAngle <= 0 )
+            {
                 return;
+            }
 
             // Save current matrix
             Matrix4x4 matrix = GUI.matrix;
@@ -813,7 +839,7 @@ namespace Utility_Mod
             // Draw each segment
             for ( int i = 0; i < segmentsToDraw; i++ )
             {
-                float angle = startAngle + ( i * anglePerSegment );
+                float angle = startAngle + i * anglePerSegment;
                 float radians = angle * Mathf.Deg2Rad;
 
                 // Calculate position on circle
@@ -832,7 +858,7 @@ namespace Utility_Mod
 
         private void UpdateCheckboxStates( List<MenuItem> items, string selectedActionId )
         {
-            foreach ( var menuItem in items )
+            foreach ( MenuItem menuItem in items )
             {
                 if ( menuItem.ShowCheckbox && !menuItem.IsToggleAction && menuItem.ActionId != selectedActionId )
                 {
@@ -849,7 +875,7 @@ namespace Utility_Mod
 
         public void UpdateSpawnToggleStates( List<MenuItem> items )
         {
-            foreach ( var menuItem in items )
+            foreach ( MenuItem menuItem in items )
             {
                 // Update spawn toggle checkboxes based on current settings
                 if ( menuItem.Text == "Spawn at Custom Waypoint" )
@@ -872,7 +898,9 @@ namespace Utility_Mod
         public void ExecuteAction( MenuAction action, bool useCurrentMousePosition = false )
         {
             if ( action == null )
+            {
                 return;
+            }
 
             // Track the action
             lastExecutedAction = action;
@@ -978,7 +1006,9 @@ namespace Utility_Mod
         public float GetHoldProgress()
         {
             if ( !isHoldingRightClick || !Main.settings.contextMenuEnabled )
+            {
                 return 0f;
+            }
 
             return Mathf.Clamp01( rightClickHoldTime / Main.settings.contextMenuHoldDuration );
         }
@@ -1019,7 +1049,9 @@ namespace Utility_Mod
         public bool TryCloneBlockExact( Block sourceBlock, Vector3 position )
         {
             if ( sourceBlock == null || sourceBlock.destroyed )
+            {
                 return false;
+            }
 
             // Snap to grid
             int column = (int)Mathf.Round( position.x / 16f );
@@ -1027,7 +1059,9 @@ namespace Utility_Mod
 
             // Bounds checking
             if ( Map.MapData == null || column < 0 || column >= Map.MapData.Width || row < 0 || row >= Map.MapData.Height )
+            {
                 return false;
+            }
 
             if ( Map.blocks != null && Map.blocks[column, row] != null && !Map.blocks[column, row].destroyed )
             {
@@ -1059,10 +1093,14 @@ namespace Utility_Mod
                         {
                             int prevUnderscore = sourceName.LastIndexOf( '_', coordStart - 1 );
                             if ( prevUnderscore < 0 )
+                            {
                                 break;
+                            }
                             string between = sourceName.Substring( prevUnderscore + 1, coordStart - prevUnderscore - 1 );
                             if ( !Regex.IsMatch( between, @"^\d+$" ) )
+                            {
                                 break;
+                            }
                             coordStart = prevUnderscore;
                         }
                         sourceName = sourceName.Substring( 0, coordStart );
@@ -1089,7 +1127,7 @@ namespace Utility_Mod
                     // First check current theme
                     if ( !string.IsNullOrEmpty( currentThemeName ) && themeBlockCaches.ContainsKey( currentThemeName ) )
                     {
-                        var currentThemeCache = themeBlockCaches[currentThemeName];
+                        Dictionary<string, Block> currentThemeCache = themeBlockCaches[currentThemeName];
                         if ( currentThemeCache.ContainsKey( sourceName ) )
                         {
                             prefabBlock = currentThemeCache[sourceName];
@@ -1099,9 +1137,12 @@ namespace Utility_Mod
                     // If not found in current theme, check other themes
                     if ( prefabBlock == null )
                     {
-                        foreach ( var themeCache in themeBlockCaches )
+                        foreach ( KeyValuePair<string, Dictionary<string, Block>> themeCache in themeBlockCaches )
                         {
-                            if ( themeCache.Key == currentThemeName ) continue; // Skip current theme, already checked
+                            if ( themeCache.Key == currentThemeName )
+                            {
+                                continue; // Skip current theme, already checked
+                            }
 
                             if ( themeCache.Value.ContainsKey( sourceName ) )
                             {
@@ -1112,7 +1153,7 @@ namespace Utility_Mod
                     }
 
                     // Check if the cached prefab is still valid
-                    if ( prefabBlock != null && ( prefabBlock.gameObject == null ) )
+                    if ( prefabBlock != null && prefabBlock.gameObject == null )
                     {
                         prefabBlock = null;
                     }
@@ -1133,7 +1174,7 @@ namespace Utility_Mod
                     // Track the edit if recording
                     if ( Main.settings.isRecordingLevelEdits && blockType.HasValue )
                     {
-                        var action = MenuAction.CreateSpawnBlock( blockType.Value );
+                        MenuAction action = MenuAction.CreateSpawnBlock( blockType.Value );
                         ui.TrackLevelEdit( action, new Vector3( column * 16f, row * 16f, 5f ) );
                     }
 
@@ -1150,6 +1191,7 @@ namespace Utility_Mod
 
         // Static cache for block prefabs, organized by theme name
         private static Dictionary<string, Dictionary<string, Block>> themeBlockCaches = null;
+
         // Cache for boulder GameObjects (which aren't Block components)
         private static Dictionary<string, GameObject> boulderPrefabCache = null;
 
@@ -1157,23 +1199,39 @@ namespace Utility_Mod
         private static string GetCurrentThemeName()
         {
             if ( Map.Instance == null || Map.Instance.activeTheme == null )
+            {
                 return "";
+            }
 
             // Compare activeTheme reference to known themes
             if ( Map.Instance.jungleThemeReference != null && Map.Instance.activeTheme == Map.Instance.jungleThemeReference.Asset )
+            {
                 return "jungle";
+            }
             if ( Map.Instance.cityThemeReference != null && Map.Instance.activeTheme == Map.Instance.cityThemeReference.Asset )
+            {
                 return "city";
+            }
             if ( Map.Instance.desertThemeReference != null && Map.Instance.activeTheme == Map.Instance.desertThemeReference.Asset )
+            {
                 return "desert";
+            }
             if ( Map.Instance.burningJungleThemeReference != null && Map.Instance.activeTheme == Map.Instance.burningJungleThemeReference.Asset )
+            {
                 return "burningJungle";
+            }
             if ( Map.Instance.forestThemeReference != null && Map.Instance.activeTheme == Map.Instance.forestThemeReference.Asset )
+            {
                 return "forest";
+            }
             if ( Map.Instance.hellThemeReference != null && Map.Instance.activeTheme == Map.Instance.hellThemeReference.Asset )
+            {
                 return "hell";
+            }
             if ( Map.Instance.americaThemeReference != null && Map.Instance.activeTheme == Map.Instance.americaThemeReference.Asset )
+            {
                 return "america";
+            }
 
             // Unknown theme
             return "";
@@ -1183,7 +1241,9 @@ namespace Utility_Mod
         private static void BuildBlockPrefabCache()
         {
             if ( themeBlockCaches != null )
+            {
                 return;
+            }
 
             themeBlockCaches = new Dictionary<string, Dictionary<string, Block>>();
             boulderPrefabCache = new Dictionary<string, GameObject>();
@@ -1197,29 +1257,43 @@ namespace Utility_Mod
             // Build cache for each theme
             // Process each theme individually
             if ( Map.Instance.jungleThemeReference != null && Map.Instance.jungleThemeReference.Asset != null )
+            {
                 BuildThemeCache( "jungle", Map.Instance.jungleThemeReference.Asset );
+            }
             if ( Map.Instance.cityThemeReference != null && Map.Instance.cityThemeReference.Asset != null )
+            {
                 BuildThemeCache( "city", Map.Instance.cityThemeReference.Asset );
+            }
             if ( Map.Instance.desertThemeReference != null && Map.Instance.desertThemeReference.Asset != null )
+            {
                 BuildThemeCache( "desert", Map.Instance.desertThemeReference.Asset );
+            }
             if ( Map.Instance.burningJungleThemeReference != null && Map.Instance.burningJungleThemeReference.Asset != null )
+            {
                 BuildThemeCache( "burningJungle", Map.Instance.burningJungleThemeReference.Asset );
+            }
             if ( Map.Instance.forestThemeReference != null && Map.Instance.forestThemeReference.Asset != null )
+            {
                 BuildThemeCache( "forest", Map.Instance.forestThemeReference.Asset );
+            }
             if ( Map.Instance.hellThemeReference != null && Map.Instance.hellThemeReference.Asset != null )
+            {
                 BuildThemeCache( "hell", Map.Instance.hellThemeReference.Asset );
+            }
             if ( Map.Instance.americaThemeReference != null && Map.Instance.americaThemeReference.Asset != null )
+            {
                 BuildThemeCache( "america", Map.Instance.americaThemeReference.Asset );
+            }
 
             // Create a "shared" theme for SharedLevelObjectsHolder
             if ( Map.Instance.sharedObjectsReference != null && Map.Instance.sharedObjectsReference.Asset != null )
             {
-                var sharedCache = new Dictionary<string, Block>();
+                Dictionary<string, Block> sharedCache = new Dictionary<string, Block>();
                 themeBlockCaches["shared"] = sharedCache;
 
-                var sharedHolder = Map.Instance.sharedObjectsReference.Asset;
-                System.Reflection.FieldInfo[] sharedFields = sharedHolder.GetType().GetFields( System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public );
-                foreach ( var field in sharedFields )
+                SharedLevelObjectsHolder sharedHolder = Map.Instance.sharedObjectsReference.Asset;
+                FieldInfo[] sharedFields = sharedHolder.GetType().GetFields( BindingFlags.Instance | BindingFlags.Public );
+                foreach ( FieldInfo field in sharedFields )
                 {
                     if ( typeof( Block ).IsAssignableFrom( field.FieldType ) )
                     {
@@ -1239,13 +1313,15 @@ namespace Utility_Mod
         private static void BuildThemeCache( string themeName, ThemeHolder theme )
         {
             if ( theme == null )
+            {
                 return;
+            }
 
-            var themeCache = new Dictionary<string, Block>();
+            Dictionary<string, Block> themeCache = new Dictionary<string, Block>();
             themeBlockCaches[themeName] = themeCache;
 
-            System.Reflection.FieldInfo[] fields = theme.GetType().GetFields( System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public );
-            foreach ( var field in fields )
+            FieldInfo[] fields = theme.GetType().GetFields( BindingFlags.Instance | BindingFlags.Public );
+            foreach ( FieldInfo field in fields )
             {
                 // Handle Block fields
                 if ( typeof( Block ).IsAssignableFrom( field.FieldType ) )
@@ -1625,7 +1701,9 @@ namespace Utility_Mod
 
             Camera camera = Camera.main ?? Camera.current;
             if ( camera == null )
+            {
                 return null;
+            }
 
             // Use sphere cast for more generous hit detection
             Ray ray = camera.ScreenPointToRay( Input.mousePosition );
@@ -1677,7 +1755,9 @@ namespace Utility_Mod
 
             // If we found something with sphere cast, return it
             if ( closestObject != null )
+            {
                 return closestObject;
+            }
 
             // Original raycast as secondary check for precise clicks
             RaycastHit directHit;
@@ -1686,16 +1766,24 @@ namespace Utility_Mod
                 // Check if it's a unit (including parent objects)
                 Unit unit = directHit.collider.GetComponent<Unit>();
                 if ( unit == null )
+                {
                     unit = directHit.collider.GetComponentInParent<Unit>();
+                }
                 if ( unit != null )
+                {
                     return unit.gameObject;
+                }
 
                 // Check if it's a block (including parent objects)
                 Block block = directHit.collider.GetComponent<Block>();
                 if ( block == null )
+                {
                     block = directHit.collider.GetComponentInParent<Block>();
+                }
                 if ( block != null && !block.destroyed )
+                {
                     return block.gameObject;
+                }
             }
 
             // Fallback: Check map grid for blocks
@@ -1723,7 +1811,6 @@ namespace Utility_Mod
         {
             ContextMenuUI.ReplayLevelEdits();
         }
-
         #endregion
     }
 }

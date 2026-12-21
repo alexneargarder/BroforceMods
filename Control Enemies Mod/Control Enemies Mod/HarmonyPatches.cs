@@ -190,7 +190,8 @@ namespace Control_Enemies_Mod
                     else if ( Main.IsControlledUnit( __instance ) && __instance.playerNum >= 0 && __instance.playerNum < 4 )
                     {
                         // If we're not respawning from a corpse or we don't have enough lives left, release the unit
-                        if ( !( Main.settings.respawnFromCorpse && HeroController.players[__instance.playerNum].Lives > 0 && !outOfBounds && Main.previousCharacter[__instance.playerNum] != null ) )
+                        if ( !( Main.settings.respawnFromCorpse && HeroController.players[__instance.playerNum].Lives > 0 && !outOfBounds &&
+                                Main.previousCharacter[__instance.playerNum] != null ) )
                         {
                             SatanMiniboss satan = __instance as SatanMiniboss;
                             if ( satan == null || satan.IsInStage2() )
@@ -207,13 +208,15 @@ namespace Control_Enemies_Mod
             }
         }
 
-        [HarmonyPatch( typeof( TestVanDammeAnim ), "Damage", new Type[] { typeof( int ), typeof( DamageType ), typeof( float ), typeof( float ), typeof( int ), typeof( MonoBehaviour ), typeof( float ), typeof( float ) } )]
+        [HarmonyPatch( typeof( TestVanDammeAnim ), "Damage",
+            new Type[] { typeof( int ), typeof( DamageType ), typeof( float ), typeof( float ), typeof( int ), typeof( MonoBehaviour ), typeof( float ), typeof( float ) } )]
         public static class TestVanDammeAnim_Damage_Patch
         {
             public static TestVanDammeAnim currentUnit;
             public static DamageObject currentDamage;
 
-            public static void Prefix( TestVanDammeAnim __instance, int damage, DamageType damageType, float xI, float yI, MonoBehaviour damageSender, float hitX, float hitY, out KeyValuePair<TestVanDammeAnim, DamageObject> __state )
+            public static void Prefix( TestVanDammeAnim __instance, int damage, DamageType damageType, float xI, float yI, MonoBehaviour damageSender, float hitX, float hitY,
+                out KeyValuePair<TestVanDammeAnim, DamageObject> __state )
             {
                 __state = new KeyValuePair<TestVanDammeAnim, DamageObject>( currentUnit, currentDamage );
 
@@ -308,9 +311,11 @@ namespace Control_Enemies_Mod
                     }
 
                     // If we're respawning from corpse and didn't die from out of bounds or if we're spawning from a chestburster
-                    if ( ( Main.settings.respawnFromCorpse && !TestVanDammeAnim_Death_Patch.outOfBounds && Main.previousCharacter[__instance.playerNum] != null ) || chestBurstDeath )
+                    if ( ( Main.settings.respawnFromCorpse && !TestVanDammeAnim_Death_Patch.outOfBounds && Main.previousCharacter[__instance.playerNum] != null ) ||
+                         chestBurstDeath )
                     {
-                        if ( Main.settings.loseLifeOnDeath && !chestBurstDeath && !( Main.previousDeathType[__instance.playerNum] == DeathType.Suicide && Main.settings.noLifeLossOnSuicide ) )
+                        if ( Main.settings.loseLifeOnDeath && !chestBurstDeath &&
+                             !( Main.previousDeathType[__instance.playerNum] == DeathType.Suicide && Main.settings.noLifeLossOnSuicide ) )
                         {
                             // The game's own death path removes the last life
                             if ( HeroController.players[__instance.playerNum].Lives <= 1 && __instance.IsMine && !GameModeController.IsLevelFinished() )
@@ -359,7 +364,8 @@ namespace Control_Enemies_Mod
                     return;
                 }
 
-                if ( Main.IsControlledUnit( __instance ) && __instance.playerNum >= 0 && __instance.playerNum < 4 && Main.previousDeathType[__instance.playerNum] != DeathType.Suicide )
+                if ( Main.IsControlledUnit( __instance ) && __instance.playerNum >= 0 && __instance.playerNum < 4 &&
+                     Main.previousDeathType[__instance.playerNum] != DeathType.Suicide )
                 {
                     Main.previousDeathType[__instance.playerNum] = ___deathType;
                 }
@@ -387,7 +393,8 @@ namespace Control_Enemies_Mod
                 }
 
                 // Disable life loss for suicide enemies
-                if ( Main.settings.noLifeLossOnSuicide && __instance.character != null && Main.IsControlledUnit( __instance.character ) && Main.currentUnitType[__instance.playerNum].IsSuicideUnit() && Main.previousDeathType[__instance.playerNum] == DeathType.Suicide )
+                if ( Main.settings.noLifeLossOnSuicide && __instance.character != null && Main.IsControlledUnit( __instance.character ) &&
+                     Main.currentUnitType[__instance.playerNum].IsSuicideUnit() && Main.previousDeathType[__instance.playerNum] == DeathType.Suicide )
                 {
                     Main.previousDeathType[__instance.playerNum] = DeathType.None;
                     return false;
@@ -528,7 +535,8 @@ namespace Control_Enemies_Mod
                         {
                             Helicopter component2 = array[0].transform.parent.GetComponent<Helicopter>();
                             ladderXPos = AttachToHelicopter( character, component2 );
-                            Net.RPC<Vector3, float, TestVanDammeAnim, Helicopter, bool>( PID.TargetAll, HeroController.Instance.AttachHeroToHelicopter, character.transform.localPosition, character.transform.localScale.x, character, component2, false );
+                            Net.RPC<Vector3, float, TestVanDammeAnim, Helicopter, bool>( PID.TargetAll, HeroController.Instance.AttachHeroToHelicopter,
+                                character.transform.localPosition, character.transform.localScale.x, character, component2, false );
                             __result = true;
                         }
 
@@ -536,7 +544,8 @@ namespace Control_Enemies_Mod
                         if ( component3 != null )
                         {
                             ladderXPos = AttachToHelicopter( character, component3 );
-                            Net.RPC<Vector3, float, TestVanDammeAnim, Helicopter, bool>( PID.TargetAll, HeroController.Instance.AttachHeroToHelicopter, character.transform.localPosition, character.transform.localScale.x, character, component3, true );
+                            Net.RPC<Vector3, float, TestVanDammeAnim, Helicopter, bool>( PID.TargetAll, HeroController.Instance.AttachHeroToHelicopter,
+                                character.transform.localPosition, character.transform.localScale.x, character, component3, true );
                         }
                     }
 
@@ -719,7 +728,7 @@ namespace Control_Enemies_Mod
                 PlayerHUD hud = sprite.gameObject.GetComponent<PlayerHUD>();
                 if ( hud != null )
                 {
-                    int playerNum = ( int )Traverse.Create( hud ).Field( "playerNum" ).GetValue();
+                    int playerNum = (int)Traverse.Create( hud ).Field( "playerNum" ).GetValue();
 
                     // If we're assigning an avatar to a player who is an enemy, use a different avatar instead of the bro one
                     if ( Main.currentlyEnemy[playerNum] )
@@ -1756,16 +1765,14 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( TestVanDammeAnim ), "AnimateClimbingLadder" )]
         public static class TestVanDammeAnim_AnimateClimbingLadder_Patch
         {
-            static readonly AccessTools.FieldRef<TestVanDammeAnim, int> pixelWidthRef =
-                AccessTools.FieldRefAccess<TestVanDammeAnim, int>( "spritePixelWidth" );
+            private static readonly AccessTools.FieldRef<TestVanDammeAnim, int> pixelWidthRef = AccessTools.FieldRefAccess<TestVanDammeAnim, int>( "spritePixelWidth" );
 
-            static readonly AccessTools.FieldRef<TestVanDammeAnim, int> pixelHeightRef =
-                AccessTools.FieldRefAccess<TestVanDammeAnim, int>( "spritePixelHeight" );
+            private static readonly AccessTools.FieldRef<TestVanDammeAnim, int> pixelHeightRef = AccessTools.FieldRefAccess<TestVanDammeAnim, int>( "spritePixelHeight" );
 
             public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
             {
-                var instructionList = instructions.ToList();
-                var codeMatcher = new CodeMatcher( instructionList, generator );
+                List<CodeInstruction> instructionList = instructions.ToList();
+                CodeMatcher codeMatcher = new CodeMatcher( instructionList, generator );
 
                 MethodInfo setLowerLeftPixel = AccessTools.Method( typeof( SpriteSM ), "SetLowerLeftPixel", new Type[] { typeof( float ), typeof( float ) } );
                 MethodInfo setLadderPixel = AccessTools.Method( typeof( TestVanDammeAnim_AnimateClimbingLadder_Patch ), "SetLadderPixel" );
@@ -1778,9 +1785,7 @@ namespace Control_Enemies_Mod
 
                 for ( int i = 0; i < 4; i++ )
                 {
-                    codeMatcher.MatchStartForward(
-                        new CodeMatch( inst => inst.Calls( setLowerLeftPixel ) )
-                    );
+                    codeMatcher.MatchStartForward( new CodeMatch( inst => inst.Calls( setLowerLeftPixel ) ) );
 
                     if ( !codeMatcher.IsValid )
                     {
@@ -2340,7 +2345,8 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( Mook ), "DischargePilotingUnit" )]
         public static class Mook_DischargePilotingUnit_Patch
         {
-            public static bool Prefix( Mook __instance, ref float x, ref float y, ref float xI, ref float yI, ref bool stunUnit, ref float ___ignoreHighFivePressTime, ref float ___jumpTime, ref float ___stunTime )
+            public static bool Prefix( Mook __instance, ref float x, ref float y, ref float xI, ref float yI, ref bool stunUnit, ref float ___ignoreHighFivePressTime,
+                ref float ___jumpTime, ref float ___stunTime )
             {
                 if ( !Main.enabled )
                 {
@@ -2523,23 +2529,16 @@ namespace Control_Enemies_Mod
         {
             public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
             {
-                var instructionList = instructions.ToList();
-                var codeMatcher = new CodeMatcher( instructionList, generator );
+                List<CodeInstruction> instructionList = instructions.ToList();
+                CodeMatcher codeMatcher = new CodeMatcher( instructionList, generator );
 
                 MethodInfo deathRPCMethod = AccessTools.Method( typeof( Unit ), "DeathRPC", new Type[] { typeof( float ), typeof( float ), typeof( float ), typeof( float ) } );
 
                 FieldInfo playerNumField = AccessTools.Field( typeof( NetworkedUnit ), "_playerNum" );
 
-                codeMatcher.MatchStartForward(
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( OpCodes.Ldc_R4, 0f ),
-                    new CodeMatch( OpCodes.Ldc_R4, 0f ),
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( OpCodes.Call ),
-                    new CodeMatch( OpCodes.Ldarg_0 ),
-                    new CodeMatch( OpCodes.Call ),
-                    new CodeMatch( i => i.Calls( deathRPCMethod ) )
-                );
+                codeMatcher.MatchStartForward( new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Ldc_R4, 0f ), new CodeMatch( OpCodes.Ldc_R4, 0f ),
+                    new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Call ), new CodeMatch( OpCodes.Ldarg_0 ), new CodeMatch( OpCodes.Call ),
+                    new CodeMatch( i => i.Calls( deathRPCMethod ) ) );
 
                 if ( !codeMatcher.IsValid )
                 {
@@ -2549,12 +2548,8 @@ namespace Control_Enemies_Mod
 
                 Label skipDeathLabel = generator.DefineLabel();
 
-                codeMatcher.Insert(
-                    new CodeInstruction( OpCodes.Ldarg_0 ),
-                    new CodeInstruction( OpCodes.Ldfld, playerNumField ),
-                    new CodeInstruction( OpCodes.Ldc_I4_0 ),
-                    new CodeInstruction( OpCodes.Bge_S, skipDeathLabel )
-                );
+                codeMatcher.Insert( new CodeInstruction( OpCodes.Ldarg_0 ), new CodeInstruction( OpCodes.Ldfld, playerNumField ), new CodeInstruction( OpCodes.Ldc_I4_0 ),
+                    new CodeInstruction( OpCodes.Bge_S, skipDeathLabel ) );
 
                 codeMatcher.Advance( 12 );
                 codeMatcher.Labels.Add( skipDeathLabel );
@@ -2599,7 +2594,7 @@ namespace Control_Enemies_Mod
 
                 if ( Main.settings.spawnAsEnemyEnabled )
                 {
-                    Main.willReplaceBro[__instance.playerNum] = ( Main.settings.spawnAsEnemyChance > 0 && Main.settings.spawnAsEnemyChance >= Random.value * 100f );
+                    Main.willReplaceBro[__instance.playerNum] = Main.settings.spawnAsEnemyChance > 0 && Main.settings.spawnAsEnemyChance >= Random.value * 100f;
 
                     // Disable BroMaker if it's installed
                     if ( Main.willReplaceBro[__instance.playerNum] )
@@ -2810,7 +2805,8 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( Player ), "GetInput" )]
         public static class Player_GetInput_Patch
         {
-            public static void Postfix( Player __instance, ref bool up, ref bool down, ref bool left, ref bool right, ref bool fire, ref bool buttonJump, ref bool special, ref bool highFive, ref bool buttonGesture, ref bool sprint )
+            public static void Postfix( Player __instance, ref bool up, ref bool down, ref bool left, ref bool right, ref bool fire, ref bool buttonJump, ref bool special,
+                ref bool highFive, ref bool buttonGesture, ref bool sprint )
             {
                 if ( !Main.enabled )
                 {
@@ -2823,13 +2819,14 @@ namespace Control_Enemies_Mod
                     bool leftPressed = Main.swapEnemiesLeft.IsDown( playerNum );
                     bool rightPressed = Main.swapEnemiesRight.IsDown( playerNum );
 
-                    if ( ( ( ( leftPressed || rightPressed ) && Main.currentSpawnCooldown[playerNum] <= 0f && __instance.IsAlive() ) || ( Main.settings.clickingSwapEnabled && Main.switched[playerNum] ) ) && __instance.character.pilottedUnit == null )
+                    if ( ( ( ( leftPressed || rightPressed ) && Main.currentSpawnCooldown[playerNum] <= 0f && __instance.IsAlive() ) ||
+                           ( Main.settings.clickingSwapEnabled && Main.switched[playerNum] ) ) && __instance.character.pilottedUnit == null )
                     {
                         Vector3 vec = __instance.character.transform.position;
                         float X = vec.x;
                         float Y = vec.y;
-                        float XI = ( float )Traverse.Create( __instance.character ).Field( "xI" ).GetValue();
-                        float YI = ( float )Traverse.Create( __instance.character ).Field( "yI" ).GetValue();
+                        float XI = (float)Traverse.Create( __instance.character ).Field( "xI" ).GetValue();
+                        float YI = (float)Traverse.Create( __instance.character ).Field( "yI" ).GetValue();
 
                         if ( Main.settings.clickingSwapEnabled && Main.switched[playerNum] )
                         {
@@ -2941,6 +2938,7 @@ namespace Control_Enemies_Mod
                         }
                     }
                     #endregion
+
                 }
             }
         }
@@ -3075,7 +3073,9 @@ namespace Control_Enemies_Mod
                     return true;
                 }
 
-                if ( __instance != null && __instance.playerNum != Main.currentHeroNum && ( !Main.settings.ghostControlledEnemiesAffectCamera || __instance.character == null || __instance.character.destroyed || !Main.IsControlledUnit( __instance.character ) || !__instance.character.IsAlive() ) )
+                if ( __instance != null && __instance.playerNum != Main.currentHeroNum && ( !Main.settings.ghostControlledEnemiesAffectCamera || __instance.character == null ||
+                                                                                            __instance.character.destroyed || !Main.IsControlledUnit( __instance.character ) ||
+                                                                                            !__instance.character.IsAlive() ) )
                 {
                     __result = false;
                     return false;
@@ -3326,7 +3326,7 @@ namespace Control_Enemies_Mod
                     if ( !( unit == null ) && ( unit.playerNum < 0 || Main.IsControlledUnit( unit ) ) && ( canBeDead || unit.health > 0 ) )
                     {
                         float num = unit.X - x;
-                        if ( Tools.FastAbsWithinRange( num, xRange ) && Mathf.Sign( num ) == ( float )direction )
+                        if ( Tools.FastAbsWithinRange( num, xRange ) && Mathf.Sign( num ) == (float)direction )
                         {
                             float num2 = unit.Y - y;
                             if ( Tools.FastAbsWithinRange( num2, yRange ) )
@@ -3377,7 +3377,7 @@ namespace Control_Enemies_Mod
                         if ( Tools.FastAbsWithinRange( num, xRange ) )
                         {
                             float num2 = unit.Y - y;
-                            if ( Tools.FastAbsWithinRange( num2, yRange ) && Mathf.Sign( num2 ) == ( float )direction )
+                            if ( Tools.FastAbsWithinRange( num2, yRange ) && Mathf.Sign( num2 ) == (float)direction )
                             {
                                 Mook component = unit.GetComponent<Mook>();
                                 if ( component != null )
@@ -3412,7 +3412,8 @@ namespace Control_Enemies_Mod
                 // Don't bother checking anything, always accept rescue requests from hero player
                 if ( playerNum == Main.currentHeroNum )
                 {
-                    typeof( HeroController ).GetMethod( "SwapBro", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( __instance, new object[] { playerNum, rescueBro, HeroController.Instance.playerDeathOrder.ToArray(), ackRequest } );
+                    typeof( HeroController ).GetMethod( "SwapBro", BindingFlags.NonPublic | BindingFlags.Instance ).Invoke( __instance,
+                        new object[] { playerNum, rescueBro, HeroController.Instance.playerDeathOrder.ToArray(), ackRequest } );
                     return false;
                 }
 
@@ -3460,7 +3461,8 @@ namespace Control_Enemies_Mod
                     {
                         __instance.invulnerable = true;
                         // Make sure we can hit players for competitive mode
-                        if ( Map.HitLivingUnits( __instance, __instance.playerNum, 3, DamageType.Crush, __instance.squashRange, __instance.X, __instance.Y + 2f, __instance.transform.localScale.x * 100f, 30f, false, true ) )
+                        if ( Map.HitLivingUnits( __instance, __instance.playerNum, 3, DamageType.Crush, __instance.squashRange, __instance.X, __instance.Y + 2f,
+                                __instance.transform.localScale.x * 100f, 30f, false, true ) )
                         {
                             __instance.PlaySpecialAttackSound( 0.25f );
                             __instance.yI = 160f;
@@ -3740,7 +3742,8 @@ namespace Control_Enemies_Mod
                 {
                     ScoreScreen scoreScreen = Traverse.Create( typeof( ScoreScreen ) ).GetFieldValue( "instance" ) as ScoreScreen;
                     scoreDisplays = Traverse.Create( scoreScreen ).GetFieldValue( "scoredisplays" ) as PlayerScoreDisplay[];
-                    string text = string.Format( BitCode.Singleton<LanguageManager>.Instance.GetLocalisedString( "RESULT_PLAYER_WINS" ), HeroController.GetHeroColorName( Main.attemptingWin ) );
+                    string text = string.Format( BitCode.Singleton<LanguageManager>.Instance.GetLocalisedString( "RESULT_PLAYER_WINS" ),
+                        HeroController.GetHeroColorName( Main.attemptingWin ) );
                     // Set herotype of winning hero so their avatar can be displayed
                     GameModeController.deathmatchHero[Main.attemptingWin] = HeroController.players[Main.attemptingWin].heroType;
                     ScoreScreen.Appear( 20f, text, true, true, Main.attemptingWin );
@@ -3776,7 +3779,8 @@ namespace Control_Enemies_Mod
                 if ( Main.isBurning && Main.currentGhosts[1] != null )
                 {
                     Main.currentGhosts[1].playerColor = GhostPlayer.burningColor;
-                    Main.currentGhosts[1].sprite.SetColor( new Color( GhostPlayer.burningColor.r, GhostPlayer.burningColor.g, GhostPlayer.burningColor.b, Main.currentGhosts[1].currentTransparency ) );
+                    Main.currentGhosts[1].sprite.SetColor( new Color( GhostPlayer.burningColor.r, GhostPlayer.burningColor.g, GhostPlayer.burningColor.b,
+                        Main.currentGhosts[1].currentTransparency ) );
                 }
             }
         }
@@ -3804,7 +3808,11 @@ namespace Control_Enemies_Mod
                             Main.settings.saveGames[slot].currentHeroNum = Main.settings.startingHeroPlayer - 1;
                         }
 
-                        Main.settings.saveGames[slot].requiredScore = new int[] { Main.settings.scoreToWin + Main.settings.scoreHandicap[0], Main.settings.scoreToWin + Main.settings.scoreHandicap[1], Main.settings.scoreToWin + Main.settings.scoreHandicap[2], Main.settings.scoreToWin + Main.settings.scoreHandicap[3] };
+                        Main.settings.saveGames[slot].requiredScore = new int[]
+                        {
+                            Main.settings.scoreToWin + Main.settings.scoreHandicap[0], Main.settings.scoreToWin + Main.settings.scoreHandicap[1],
+                            Main.settings.scoreToWin + Main.settings.scoreHandicap[2], Main.settings.scoreToWin + Main.settings.scoreHandicap[3]
+                        };
                     }
                     catch ( Exception ex )
                     {

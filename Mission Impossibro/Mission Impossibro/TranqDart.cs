@@ -1,26 +1,26 @@
-﻿using UnityEngine;
+﻿using BroMakerLib.CustomObjects.Projectiles;
 using HarmonyLib;
-using BroMakerLib.CustomObjects.Projectiles;
+using UnityEngine;
 
 namespace Mission_Impossibro
 {
-    class TranqDart : CustomProjectile
+    internal class TranqDart : CustomProjectile
     {
         protected override void Awake()
         {
-            this.SpriteWidth = 10;
-            this.SpriteHeight = 10;
+            SpriteWidth = 10;
+            SpriteHeight = 10;
 
             base.Awake();
 
-            this.damageType = DamageType.Normal;
+            damageType = DamageType.Normal;
 
-            this.damage = 3;
+            damage = 3;
 
-            this.damageInternal = this.damage;
-            this.fullDamage = this.damage;
+            damageInternal = damage;
+            fullDamage = damage;
 
-            this.life = 0.30f;
+            life = 0.30f;
         }
 
         public override void Fire( float newX, float newY, float xI, float yI, float _zOffset, int playerNum, MonoBehaviour FiredBy )
@@ -28,14 +28,16 @@ namespace Mission_Impossibro
             base.Fire( newX, newY, xI, yI, _zOffset, playerNum, FiredBy );
         }
 
-        bool CanFallOnFace( Mook mook )
+        private bool CanFallOnFace( Mook mook )
         {
             MookType mookType = mook.mookType;
             switch ( mookType )
             {
                 case MookType.Trooper:
                     if ( mook is MookGeneral )
+                    {
                         return false;
+                    }
                     return true;
                 case MookType.Suicide:
                 case MookType.Scout:
@@ -53,25 +55,27 @@ namespace Mission_Impossibro
         protected override void HitUnits()
         {
             bool hitUnits = false;
-            float xRange = this.projectileSize;
-            float yRange = this.projectileSize / 2;
-            MonoBehaviour damageSender = this.firedBy;
-            MonoBehaviour avoidID = this.firedBy;
+            float xRange = projectileSize;
+            float yRange = projectileSize / 2;
+            MonoBehaviour damageSender = firedBy;
+            MonoBehaviour avoidID = firedBy;
             if ( Map.units != null )
             {
                 for ( int i = Map.units.Count - 1; i >= 0; i-- )
                 {
                     Unit unit = Map.units[i];
-                    if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) && !unit.invulnerable && unit.health > 0 )
+                    if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) &&
+                         !unit.invulnerable && unit.health > 0 )
                     {
                         float num2 = unit.X - X;
                         if ( Mathf.Abs( num2 ) - xRange < unit.width )
                         {
                             float num3 = unit.Y + unit.height / 2f + 4f - Y;
-                            if ( Mathf.Abs( num3 ) - yRange < unit.height && ( Mathf.Sqrt( num2 * num2 + num3 * num3 ) <= xRange + unit.width ) && ( avoidID == null || avoidID != unit || unit.CatchFriendlyBullets() ) )
+                            if ( Mathf.Abs( num3 ) - yRange < unit.height && Mathf.Sqrt( num2 * num2 + num3 * num3 ) <= xRange + unit.width &&
+                                 ( avoidID == null || avoidID != unit || unit.CatchFriendlyBullets() ) )
                             {
                                 float stunTime = 20.0f / unit.health;
-                                stunTime = ( stunTime < 2 ? 2 : stunTime );
+                                stunTime = stunTime < 2 ? 2 : stunTime;
                                 // Hit boss
                                 if ( unit.CompareTag( "Metal" ) || unit.CompareTag( "Boss" ) || unit is DolphLundrenSoldier || unit is SatanMiniboss )
                                 {
@@ -160,20 +164,20 @@ namespace Mission_Impossibro
 
             if ( hitUnits )
             {
-                this.MakeEffects( false, base.X, base.Y, false, this.raycastHit.normal, this.raycastHit.point );
-                UnityEngine.Object.Destroy( base.gameObject );
-                this.hasHit = true;
+                MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
+                Destroy( gameObject );
+                hasHit = true;
             }
         }
 
         protected override void TryHitUnitsAtSpawn()
         {
-            this.HitUnits();
+            HitUnits();
         }
 
         public void Setup()
         {
-            this.enabled = true;
+            enabled = true;
         }
     }
 }

@@ -13,7 +13,7 @@ namespace Control_Enemies_Mod
         Attacking = 1,
         Taunting = 2,
         Resurrecting = 3,
-        Reviving = 4,
+        Reviving = 4
     }
 
     public class GhostPlayer : MonoBehaviour
@@ -66,9 +66,9 @@ namespace Control_Enemies_Mod
         protected bool dashing;
 
         // Possession
-        TestVanDammeAnim characterToPossess;
-        Vector3 frozenPosition = Vector3.zero;
-        float frozenXI, frozenYI;
+        private TestVanDammeAnim characterToPossess;
+        private Vector3 frozenPosition = Vector3.zero;
+        private float frozenXI, frozenYI;
 
         public void Setup()
         {
@@ -133,13 +133,13 @@ namespace Control_Enemies_Mod
                 if ( Mathf.Abs( SortOfFollow.GetScreenMinX() - start.x ) < 100 )
                 {
                     start.y += 40;
-                    start.x = SortOfFollow.GetScreenMinX() + 25 + ( ( SortOfFollow.GetScreenMaxX() - SortOfFollow.GetScreenMinX() - 50 ) / 4 ) * ( playerNum + 1 );
+                    start.x = SortOfFollow.GetScreenMinX() + 25 + ( SortOfFollow.GetScreenMaxX() - SortOfFollow.GetScreenMinX() - 50 ) / 4 * ( playerNum + 1 );
                 }
                 // Spawning away from start
                 else
                 {
                     start.y = SortOfFollow.GetScreenMinY() + 60 + ( SortOfFollow.GetScreenMaxY() - SortOfFollow.GetScreenMinY() ) / 2f;
-                    start.x = SortOfFollow.GetScreenMinX() + 25 + ( ( SortOfFollow.GetScreenMaxX() - SortOfFollow.GetScreenMinX() - 50 ) / 4 ) * ( playerNum + 1 );
+                    start.x = SortOfFollow.GetScreenMinX() + 25 + ( SortOfFollow.GetScreenMaxX() - SortOfFollow.GetScreenMinX() - 50 ) / 4 * ( playerNum + 1 );
                 }
             }
             // Use overidden spawn point
@@ -459,8 +459,8 @@ namespace Control_Enemies_Mod
                 }
 
                 Vector3 position = transform.position;
-                position.x += ( xI * Time.deltaTime );
-                position.y += ( yI * Time.deltaTime );
+                position.x += xI * Time.deltaTime;
+                position.y += yI * Time.deltaTime;
 
                 transform.position = position;
 

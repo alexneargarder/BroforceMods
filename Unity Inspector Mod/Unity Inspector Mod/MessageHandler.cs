@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -80,8 +81,8 @@ namespace Unity_Inspector_Mod
             try
             {
                 id = request["id"]?.ToString();
-                var method = request["method"]?.ToString();
-                var parameters = request["params"] as JObject;
+                string method = request["method"]?.ToString();
+                JObject parameters = request["params"] as JObject;
 
                 if ( string.IsNullOrEmpty( method ) )
                 {
@@ -97,12 +98,12 @@ namespace Unity_Inspector_Mod
 
                 if ( handlers.ContainsKey( method ) )
                 {
-                    var result = handlers[method]( parameters );
+                    object result = handlers[method]( parameters );
                     return CreateSuccessResponse( id, result );
                 }
                 else if ( clientHandlers.ContainsKey( method ) )
                 {
-                    var result = clientHandlers[method]( parameters, client );
+                    object result = clientHandlers[method]( parameters, client );
                     return CreateSuccessResponse( id, result );
                 }
                 else
@@ -140,16 +141,16 @@ namespace Unity_Inspector_Mod
             {
                 return false;
             }
-            var frames = new System.Diagnostics.StackTrace( ex, false ).GetFrames();
+            StackFrame[] frames = new StackTrace( ex, false ).GetFrames();
             return frames != null && frames.Any( frame => frame.GetMethod()?.DeclaringType?.Namespace == "Newtonsoft.Json.Linq" );
         }
 
         internal static JObject ParseRequest( string message )
         {
             // JObject.Parse turns a string that looks like an ISO date into a DateTime, which ToString() prints in the game's culture.
-            using ( var reader = new JsonTextReader( new StringReader( message ) ) { DateParseHandling = DateParseHandling.None } )
+            using ( JsonTextReader reader = new JsonTextReader( new StringReader( message ) ) { DateParseHandling = DateParseHandling.None } )
             {
-                var request = JObject.Load( reader );
+                JObject request = JObject.Load( reader );
                 // Read() throws on content trailing the object.
                 while ( reader.Read() ) { }
                 return request;
@@ -158,7 +159,7 @@ namespace Unity_Inspector_Mod
 
         private string CreateSuccessResponse( string id, object result )
         {
-            var response = new JObject
+            JObject response = new JObject
             {
                 ["id"] = id,
                 ["success"] = true,
@@ -169,7 +170,7 @@ namespace Unity_Inspector_Mod
 
         private string CreateErrorResponse( string id, string error )
         {
-            var response = new JObject
+            JObject response = new JObject
             {
                 ["id"] = id,
                 ["success"] = false,
@@ -185,7 +186,7 @@ namespace Unity_Inspector_Mod
 
         private static JToken Given( JObject parameters, string key )
         {
-            var token = parameters?[key];
+            JToken token = parameters?[key];
             return token == null || token.Type == JTokenType.Null ? null : token;
         }
 
@@ -219,7 +220,7 @@ namespace Unity_Inspector_Mod
 
         internal static float? ReadFloat( JObject parameters, string key, string label = null )
         {
-            var token = Given( parameters, key );
+            JToken token = Given( parameters, key );
             if ( token == null )
             {
                 return null;
@@ -234,7 +235,7 @@ namespace Unity_Inspector_Mod
 
         internal static long? ReadLong( JObject parameters, string key, long min, long max, string label = null )
         {
-            var token = Given( parameters, key );
+            JToken token = Given( parameters, key );
             if ( token == null )
             {
                 return null;
@@ -268,13 +269,13 @@ namespace Unity_Inspector_Mod
 
         internal static int? ReadInt( JObject parameters, string key, string label = null )
         {
-            var value = ReadLong( parameters, key, int.MinValue, int.MaxValue, label );
+            long? value = ReadLong( parameters, key, int.MinValue, int.MaxValue, label );
             return value.HasValue ? (int?)value.Value : null;
         }
 
         internal static bool? ReadBool( JObject parameters, string key, string label = null )
         {
-            var token = Given( parameters, key );
+            JToken token = Given( parameters, key );
             if ( token == null )
             {
                 return null;
@@ -312,14 +313,14 @@ namespace Unity_Inspector_Mod
 
         private object HandleEcho( JObject parameters )
         {
-            var message = parameters?["message"]?.ToString() ?? "No message provided";
+            string message = parameters?["message"]?.ToString() ?? "No message provided";
             return new { echo = message };
         }
 
         private object HandleListGameObjects( JObject parameters )
         {
-            var includeInactive = ReadBool( parameters, "includeInactive" ) ?? true;
-            var maxResults = ReadMaxResults( parameters );
+            bool includeInactive = ReadBool( parameters, "includeInactive" ) ?? true;
+            int maxResults = ReadMaxResults( parameters );
 
             return OnMainThread( () => GameObjectInspector.ListGameObjects( includeInactive, maxResults ) );
         }
@@ -336,29 +337,29 @@ namespace Unity_Inspector_Mod
 
         private object HandleInspectGameObject( JObject parameters )
         {
-            var path = parameters?["path"]?.ToString();
-            var instanceId = ReadInt( parameters, "instanceId" );
+            string path = parameters?["path"]?.ToString();
+            int? instanceId = ReadInt( parameters, "instanceId" );
             if ( string.IsNullOrEmpty( path ) && !instanceId.HasValue )
             {
                 throw new CallerErrorException( "GameObject path or instanceId is required" );
             }
 
-            var detailed = ReadBool( parameters, "detailed" ) ?? false;
+            bool detailed = ReadBool( parameters, "detailed" ) ?? false;
 
             return OnMainThread( () =>
             {
-                var target = GameObjectInspector.Resolve( path, instanceId );
-                var reply = (Dictionary<string, object>)GameObjectInspector.InspectGameObject( target.GameObject, detailed );
+                ResolvedGameObject target = GameObjectInspector.Resolve( path, instanceId );
+                Dictionary<string, object> reply = (Dictionary<string, object>)GameObjectInspector.InspectGameObject( target.GameObject, detailed );
                 return GameObjectInspector.AddLocation( target, reply );
             } );
         }
 
         private object HandleInspectComponent( JObject parameters )
         {
-            var path = parameters?["path"]?.ToString();
-            var instanceId = ReadInt( parameters, "instanceId" );
-            var componentType = parameters?["componentType"]?.ToString();
-            var memberPath = parameters?["memberPath"]?.ToString();
+            string path = parameters?["path"]?.ToString();
+            int? instanceId = ReadInt( parameters, "instanceId" );
+            string componentType = parameters?["componentType"]?.ToString();
+            string memberPath = parameters?["memberPath"]?.ToString();
 
             if ( string.IsNullOrEmpty( path ) && !instanceId.HasValue )
             {
@@ -372,17 +373,17 @@ namespace Unity_Inspector_Mod
 
             return OnMainThread( () =>
             {
-                var target = GameObjectInspector.Resolve( path, instanceId );
+                ResolvedGameObject target = GameObjectInspector.Resolve( path, instanceId );
                 return GameObjectInspector.WithLocation( target, GameObjectInspector.InspectSpecificComponent( target.GameObject, componentType, memberPath ) );
             } );
         }
 
         private object HandleQueryGameObjects( JObject parameters )
         {
-            var namePattern = parameters?["namePattern"]?.ToString();
-            var componentType = parameters?["componentType"]?.ToString();
-            var includeInactive = ReadBool( parameters, "includeInactive" ) ?? true;
-            var maxResults = ReadMaxResults( parameters );
+            string namePattern = parameters?["namePattern"]?.ToString();
+            string componentType = parameters?["componentType"]?.ToString();
+            bool includeInactive = ReadBool( parameters, "includeInactive" ) ?? true;
+            int maxResults = ReadMaxResults( parameters );
 
             return OnMainThread( () => GameObjectInspector.QueryGameObjects( namePattern, componentType, includeInactive, maxResults ) );
         }
@@ -391,23 +392,23 @@ namespace Unity_Inspector_Mod
         {
             Func<object> read = () =>
             {
-                var players = HeroController.players;
+                Player[] players = HeroController.players;
                 if ( players == null || players.Length == 0 )
                 {
                     return new { players = new object[0] };
                 }
 
 
-                var results = new List<object>();
+                List<object> results = new List<object>();
                 for ( int i = 0; i < players.Length; i++ )
                 {
                     try
                     {
-                        var player = players[i];
-                        var slot = StateModifier.ReadSlot( i );
+                        Player player = players[i];
+                        StateModifier.SlotState slot = StateModifier.ReadSlot( i );
                         if ( slot.Character != null )
                         {
-                            var go = slot.Character.gameObject;
+                            GameObject go = slot.Character.gameObject;
 
                             results.Add( new
                             {
@@ -481,11 +482,11 @@ namespace Unity_Inspector_Mod
 
         private static object ListEnemiesOnMainThread()
         {
-            var registry = Map.units;
+            List<Unit> registry = Map.units;
             bool mapLoaded = Map.Instance != null && registry != null;
 
-            var enemies = new List<object>();
-            var seen = new HashSet<int>();
+            List<object> enemies = new List<object>();
+            HashSet<int> seen = new HashSet<int>();
             int aliveCount = 0;
 
             if ( registry != null )
@@ -502,7 +503,7 @@ namespace Unity_Inspector_Mod
             if ( mapLoaded )
             {
                 // Boss derives from NetworkedUnit rather than Unit, and sandworms never call RegisterUnit.
-                foreach ( var unit in UnityEngine.Object.FindObjectsOfType<NetworkedUnit>() )
+                foreach ( NetworkedUnit unit in UnityEngine.Object.FindObjectsOfType<NetworkedUnit>() )
                 {
                     if ( AddEnemy( unit, seen, enemies ) )
                     {
@@ -530,7 +531,7 @@ namespace Unity_Inspector_Mod
 
         private static Dictionary<UnitType, string> BuildUnitCategories()
         {
-            var categories = new Dictionary<UnitType, string>();
+            Dictionary<UnitType, string> categories = new Dictionary<UnitType, string>();
             AddUnitCategory( categories, UnitTypes.NormalUnits, "normal" );
             AddUnitCategory( categories, UnitTypes.AlienUnits, "alien" );
             AddUnitCategory( categories, UnitTypes.HellUnits, "hell" );
@@ -633,7 +634,7 @@ namespace Unity_Inspector_Mod
 
         private object HandleExecuteCode( JObject parameters )
         {
-            var code = parameters?["code"]?.ToString();
+            string code = parameters?["code"]?.ToString();
             if ( string.IsNullOrEmpty( code ) )
             {
                 throw new CallerErrorException( "Code is required" );
@@ -659,10 +660,10 @@ namespace Unity_Inspector_Mod
 
         private object HandleModifyComponent( JObject parameters )
         {
-            var path = parameters?["path"]?.ToString();
-            var instanceId = ReadInt( parameters, "instanceId" );
-            var componentType = parameters?["component"]?.ToString();
-            var properties = parameters?["properties"] as JObject;
+            string path = parameters?["path"]?.ToString();
+            int? instanceId = ReadInt( parameters, "instanceId" );
+            string componentType = parameters?["component"]?.ToString();
+            JObject properties = parameters?["properties"] as JObject;
 
             if ( ( string.IsNullOrEmpty( path ) && !instanceId.HasValue ) || string.IsNullOrEmpty( componentType ) || properties == null )
             {
@@ -674,52 +675,52 @@ namespace Unity_Inspector_Mod
 
         private object HandleTeleportPlayer( JObject parameters )
         {
-            var x = ReadFloat( parameters, "x" );
-            var y = ReadFloat( parameters, "y" );
-            var z = ReadFloat( parameters, "z" );
+            float? x = ReadFloat( parameters, "x" );
+            float? y = ReadFloat( parameters, "y" );
+            float? z = ReadFloat( parameters, "z" );
 
             if ( !x.HasValue || !y.HasValue )
             {
                 throw new CallerErrorException( "X and Y coordinates are required" );
             }
 
-            var playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
+            int playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
             return StateModifier.TeleportPlayer( x.Value, y.Value, z, playerNum );
         }
 
         private object HandleSetPlayerHealth( JObject parameters )
         {
-            var health = ReadInt( parameters, "health" );
+            int? health = ReadInt( parameters, "health" );
 
             if ( !health.HasValue )
             {
                 throw new CallerErrorException( "Health value is required" );
             }
 
-            var playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
+            int playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
             return StateModifier.SetPlayerHealth( health.Value, playerNum );
         }
 
         private object HandleSpawnEntity( JObject parameters )
         {
-            var entityType = parameters?["type"]?.ToString();
-            var x = ReadFloat( parameters, "x" );
-            var y = ReadFloat( parameters, "y" );
-            var xI = ReadFloat( parameters, "xI" );
-            var yI = ReadFloat( parameters, "yI" );
+            string entityType = parameters?["type"]?.ToString();
+            float? x = ReadFloat( parameters, "x" );
+            float? y = ReadFloat( parameters, "y" );
+            float? xI = ReadFloat( parameters, "xI" );
+            float? yI = ReadFloat( parameters, "yI" );
 
             if ( string.IsNullOrEmpty( entityType ) || !x.HasValue || !y.HasValue )
             {
                 throw new CallerErrorException( "Entity type and coordinates are required" );
             }
 
-            var ignoreSuppression = ReadBool( parameters, "ignoreSuppression" ) ?? false;
+            bool ignoreSuppression = ReadBool( parameters, "ignoreSuppression" ) ?? false;
             return StateModifier.SpawnEntity( entityType, x.Value, y.Value, xI ?? 0f, yI ?? 0f, ignoreSuppression );
         }
 
         private object HandleSetGameSpeed( JObject parameters )
         {
-            var speed = ReadFloat( parameters, "speed" );
+            float? speed = ReadFloat( parameters, "speed" );
 
             if ( !speed.HasValue )
             {
@@ -731,8 +732,8 @@ namespace Unity_Inspector_Mod
 
         private object HandleGoToLevel( JObject parameters )
         {
-            var campaignIndex = ReadInt( parameters, "campaignIndex" );
-            var levelIndex = ReadInt( parameters, "levelIndex" );
+            int? campaignIndex = ReadInt( parameters, "campaignIndex" );
+            int? levelIndex = ReadInt( parameters, "levelIndex" );
 
             if ( !campaignIndex.HasValue || !levelIndex.HasValue )
             {
@@ -749,8 +750,8 @@ namespace Unity_Inspector_Mod
 
         private object HandleExecuteScript( JObject parameters )
         {
-            var source = parameters?["source"]?.ToString();
-            var name = parameters?["name"]?.ToString();
+            string source = parameters?["source"]?.ToString();
+            string name = parameters?["name"]?.ToString();
 
             if ( string.IsNullOrEmpty( source ) )
             {
@@ -762,17 +763,17 @@ namespace Unity_Inspector_Mod
             }
 
             Dictionary<string, string> args = null;
-            var argsToken = parameters?["args"] as JObject;
+            JObject argsToken = parameters?["args"] as JObject;
             if ( argsToken != null )
             {
                 args = new Dictionary<string, string>();
-                foreach ( var prop in argsToken.Properties() )
+                foreach ( JProperty prop in argsToken.Properties() )
                 {
                     args[prop.Name] = ScriptArgText( prop.Value );
                 }
             }
 
-            var origin = parameters?["origin"]?.ToString();
+            string origin = parameters?["origin"]?.ToString();
             if ( string.IsNullOrEmpty( origin ) )
             {
                 origin = null;
@@ -788,8 +789,8 @@ namespace Unity_Inspector_Mod
 
         private object HandleCompileScript( JObject parameters )
         {
-            var source = parameters?["source"]?.ToString();
-            var name = parameters?["name"]?.ToString();
+            string source = parameters?["source"]?.ToString();
+            string name = parameters?["name"]?.ToString();
 
             if ( string.IsNullOrEmpty( source ) )
             {
@@ -805,7 +806,7 @@ namespace Unity_Inspector_Mod
 
         private object HandleUnloadScript( JObject parameters )
         {
-            var name = parameters?["name"]?.ToString();
+            string name = parameters?["name"]?.ToString();
 
             if ( string.IsNullOrEmpty( name ) )
             {
@@ -824,7 +825,7 @@ namespace Unity_Inspector_Mod
         {
             Func<object> read = () =>
             {
-                var scene = SceneManager.GetActiveScene();
+                Scene scene = SceneManager.GetActiveScene();
 
                 string gameMode = null;
                 try
@@ -841,7 +842,7 @@ namespace Unity_Inspector_Mod
                 {
                     levelIndex = LevelSelectionController.CurrentLevelNum;
                     levelNumber = levelIndex + 1;
-                    var currentCampaign = LevelSelectionController.currentCampaign;
+                    Campaign currentCampaign = LevelSelectionController.currentCampaign;
                     if ( currentCampaign != null )
                     {
                         campaignName = StateModifier.GetCanonicalCampaignName( currentCampaign.name );
@@ -905,18 +906,18 @@ namespace Unity_Inspector_Mod
                 }
                 catch { }
 
-                var players = new List<object>();
+                List<object> players = new List<object>();
                 try
                 {
                     if ( HeroController.players != null )
                     {
                         for ( int i = 0; i < HeroController.players.Length; i++ )
                         {
-                            var player = HeroController.players[i];
-                            var slot = StateModifier.ReadSlot( i );
+                            Player player = HeroController.players[i];
+                            StateModifier.SlotState slot = StateModifier.ReadSlot( i );
                             if ( slot.Character != null )
                             {
-                                var character = slot.Character;
+                                TestVanDammeAnim character = slot.Character;
                                 players.Add( new
                                 {
                                     playerIndex = i,
@@ -1010,32 +1011,32 @@ namespace Unity_Inspector_Mod
 
         private object HandleSwapBro( JObject parameters )
         {
-            var broName = parameters?["broName"]?.ToString();
+            string broName = parameters?["broName"]?.ToString();
             if ( string.IsNullOrEmpty( broName ) )
             {
                 throw new CallerErrorException( "Bro name is required" );
             }
 
-            var playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
-            var ignoreUnlocks = ReadBool( parameters, "ignoreUnlocks" ) ?? false;
+            int playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
+            bool ignoreUnlocks = ReadBool( parameters, "ignoreUnlocks" ) ?? false;
             return StateModifier.SwapBro( broName, playerNum, ignoreUnlocks );
         }
 
         private object HandleSetBro( JObject parameters )
         {
-            var broName = parameters?["broName"]?.ToString();
+            string broName = parameters?["broName"]?.ToString();
             if ( string.IsNullOrEmpty( broName ) )
             {
                 throw new CallerErrorException( "Bro name is required" );
             }
 
-            var playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
+            int playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
             return StateModifier.SetBro( broName, playerNum );
         }
 
         private object HandleListBros( JObject parameters )
         {
-            var playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
+            int playerNum = ReadInt( parameters, "playerNum" ) ?? 0;
             return StateModifier.ListBros( playerNum );
         }
 
@@ -1068,7 +1069,7 @@ namespace Unity_Inspector_Mod
 
         private object HandleTraceSpawns( JObject parameters, object client )
         {
-            var action = parameters?["action"]?.ToString();
+            string action = parameters?["action"]?.ToString();
 
             try
             {
@@ -1078,10 +1079,10 @@ namespace Unity_Inspector_Mod
                 {
                     case "start":
                         string[] targets = null;
-                        var rawTargets = parameters?["targets"];
+                        JToken rawTargets = parameters?["targets"];
                         if ( rawTargets != null && rawTargets.Type != JTokenType.Null )
                         {
-                            var array = rawTargets as JArray;
+                            JArray array = rawTargets as JArray;
                             if ( array == null )
                             {
                                 return new { success = false, error = "targets must be an array of target names" };

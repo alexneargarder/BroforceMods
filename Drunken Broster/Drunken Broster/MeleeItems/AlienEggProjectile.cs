@@ -171,14 +171,17 @@ namespace Drunken_Broster.MeleeItems
         {
             if ( firedBy != null && firedBy.GetComponent<TestVanDammeAnim>() != null && firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit != null )
             {
-                if ( HitUnits( firedBy, firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit, playerNum, damageInternal * 2, damageType, ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), X - ( ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ) ) * (float)( (int)Mathf.Sign( xI ) ), Y, xI, yI ) )
+                if ( HitUnits( firedBy, firedBy.GetComponent<TestVanDammeAnim>().inseminatorUnit, playerNum, damageInternal * 2, damageType,
+                        playerNum < 0 ? 0f : projectileSize * 0.5f, playerNum < 0 ? 0f : projectileSize * 0.5f,
+                        X - ( playerNum < 0 ? 0f : projectileSize * 0.5f ) * (float)(int)Mathf.Sign( xI ), Y, xI, yI ) )
                 {
                     MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                     Destroy( gameObject );
                     hasHit = true;
                 }
             }
-            else if ( HitUnits( firedBy, firedBy, playerNum, damageInternal * 2, damageType, ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ), X - ( ( playerNum < 0 ) ? 0f : ( projectileSize * 0.5f ) ) * (float)( (int)Mathf.Sign( xI ) ), Y, xI, yI ) )
+            else if ( HitUnits( firedBy, firedBy, playerNum, damageInternal * 2, damageType, playerNum < 0 ? 0f : projectileSize * 0.5f, playerNum < 0 ? 0f : projectileSize * 0.5f,
+                         X - ( playerNum < 0 ? 0f : projectileSize * 0.5f ) * (float)(int)Mathf.Sign( xI ), Y, xI, yI ) )
             {
                 MakeEffects( false, X, Y, false, raycastHit.normal, raycastHit.point );
                 Destroy( gameObject );
@@ -200,7 +203,8 @@ namespace Drunken_Broster.MeleeItems
             }
         }
 
-        protected bool HitUnits( MonoBehaviour damageSender, MonoBehaviour avoidID, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y, float xI, float yI )
+        protected bool HitUnits( MonoBehaviour damageSender, MonoBehaviour avoidID, int playerNum, int damage, DamageType damageType, float xRange, float yRange, float x, float y,
+            float xI, float yI )
         {
             if ( Map.units == null )
             {
@@ -212,7 +216,8 @@ namespace Drunken_Broster.MeleeItems
             for ( int i = Map.units.Count - 1; i >= 0; i-- )
             {
                 Unit unit = Map.units[i];
-                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) && !unit.invulnerable && unit.health <= num )
+                if ( unit != null && ( GameModeController.DoesPlayerNumDamage( playerNum, unit.playerNum ) || ( unit.playerNum < 0 && unit.CatchFriendlyBullets() ) ) &&
+                     !unit.invulnerable && unit.health <= num )
                 {
                     float num2 = unit.X - x;
                     if ( Mathf.Abs( num2 ) - xRange < unit.width )
@@ -240,7 +245,8 @@ namespace Drunken_Broster.MeleeItems
                                     return false;
                                 }
 
-                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ), false, x, y );
+                                Map.KnockAndDamageUnit( damageSender, unit, ValueOrchestrator.GetModifiedDamage( damage, playerNum ), damageType, xI, yI, (int)Mathf.Sign( xI ),
+                                    false, x, y );
                             }
                             bloodColor = unit.bloodColor;
                             flag = true;
@@ -292,6 +298,5 @@ namespace Drunken_Broster.MeleeItems
             EffectsController.CreateGibs( openedEggGibHolder, X, Y, 10f, 10f, 0f, 0f );
             Block.MakeAlienBlockCollapseEffects( X, Y, xI, yI );
         }
-
     }
 }

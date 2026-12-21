@@ -7,6 +7,7 @@ namespace Utility_Mod
         CaveRock = 1,
         SandyEarth = 2,
         DesertSand = 50,
+
         // Environment-specific terrain
         CaveEarth = 100,
         HellRock = 103,
@@ -16,11 +17,13 @@ namespace Utility_Mod
         CityEarth = 111,
         Skulls = 101,
         Bones = 102,
+
         // Alien terrain
         AlienEarth = 43,
         AlienFlesh = 44,
         AlienExplodingFlesh = 45,
         AlienDirt = 47,
+
         // Large terrain blocks
         BigBlock = 11,
         SacredBigBlock = 13,
@@ -43,9 +46,11 @@ namespace Utility_Mod
         BrickTop = 4,
         Metal = 5,
         Steel = 6,
+
         // Military structures
-        Bunker = 80,  // Urban Brick Sewer
-        WatchTower = 82,  // Watch Tower Floor
+        Bunker = 80, // Urban Brick Sewer
+        WatchTower = 82, // Watch Tower Floor
+
         // Roofs
         Roof = 81,
         ThatchRoof = 84,
@@ -53,14 +58,18 @@ namespace Utility_Mod
         DesertRoof = 89,
         DesertRoofRed = 90,
         TentRoof = 91,
+
         // Sacred/Temple structures
         SacredTemple = 112,
         SacredTempleGold = 117,
+
         // City structures
         CityBrick = 113,
         CityRoad = 116,
+
         // Desert structures
         DesertBrick = 114,
+
         // Miscellaneous structures
         Pipe = 83,
         OilPipe = 124,
@@ -71,9 +80,11 @@ namespace Utility_Mod
         // Special Blocks
         FallingBlock = 8,
         Quicksand = 123,
+
         // Large blocks
         Boulder = 10,
         BoulderBig = 12,
+
         // Other special blocks
         Sandbag = 9,
         Vault = 120,

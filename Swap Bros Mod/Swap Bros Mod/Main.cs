@@ -26,11 +26,18 @@ namespace Swap_Bros_Mod
         public static bool manualSpawn = false;
         public static bool creatingBroList = false;
 
-        public static List<string> allNormal = new List<string> { "Rambro", "Brommando", "B. A. Broracus", "Brodell Walker", "Bro Hard", "MacBrover", "Brade", "Bro Dredd", "Bro In Black", "Snake Broskin", "Brominator",
-                "Brobocop", "Indiana Brones", "Ash Brolliams", "Mr. Anderbro", "The Boondock Bros", "Brochete", "Bronan the Brobarian", "Ellen Ripbro", "Time Bro", "Broniversal Soldier",
-                "Colonel James Broddock", "Cherry Broling", "Bro Max", "The Brode", "Double Bro Seven", "The Brodator", "The Brocketeer", "Broheart", "The Brofessional", "Broden",
-                "The Brolander", "Dirty Brory", "Tank Bro", "Bro Lee", "Seth Brondle", "Xebro", "Desperabro", "Broffy the Vampire Slayer", "Burt Brommer", "Demolition Bro" };
-        public static List<string> allExpendabros = new List<string> { "Broney Ross", "Lee Broxmas", "Bronnar Jensen", "Bro Caesar", "Trent Broser", "Broctor Death", "Toll Broad" };
+        public static List<string> allNormal = new List<string>
+        {
+            "Rambro", "Brommando", "B. A. Broracus", "Brodell Walker", "Bro Hard", "MacBrover", "Brade", "Bro Dredd", "Bro In Black", "Snake Broskin", "Brominator",
+            "Brobocop", "Indiana Brones", "Ash Brolliams", "Mr. Anderbro", "The Boondock Bros", "Brochete", "Bronan the Brobarian", "Ellen Ripbro", "Time Bro",
+            "Broniversal Soldier",
+            "Colonel James Broddock", "Cherry Broling", "Bro Max", "The Brode", "Double Bro Seven", "The Brodator", "The Brocketeer", "Broheart", "The Brofessional", "Broden",
+            "The Brolander", "Dirty Brory", "Tank Bro", "Bro Lee", "Seth Brondle", "Xebro", "Desperabro", "Broffy the Vampire Slayer", "Burt Brommer", "Demolition Bro"
+        };
+
+        public static List<string> allExpendabros = new List<string>
+            { "Broney Ross", "Lee Broxmas", "Bronnar Jensen", "Bro Caesar", "Trent Broser", "Broctor Death", "Toll Broad" };
+
         public static List<string> allUnfinished = new List<string> { "Chev Brolios", "Casey Broback", "The Scorpion Bro" };
         public static List<string> allCustomBros = new List<string>();
         public static List<string> actuallyAllCustomBros = new List<string>();
@@ -64,8 +71,8 @@ namespace Swap_Bros_Mod
             {
                 settings.selGridInt = new int[] { 0, 0, 0, 0 };
             }
-            var harmony = new Harmony( modEntry.Info.Id );
-            var assembly = Assembly.GetExecutingAssembly();
+            Harmony harmony = new Harmony( modEntry.Info.Id );
+            Assembly assembly = Assembly.GetExecutingAssembly();
             mod = modEntry;
             try
             {
@@ -129,7 +136,7 @@ namespace Swap_Bros_Mod
             return true;
         }
 
-        static void OnGUI( UnityModManager.ModEntry modEntry )
+        private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             if ( buttonStyle == null )
             {
@@ -175,17 +182,19 @@ namespace Swap_Bros_Mod
 
             GUILayout.BeginVertical();
 
-            settings.clickingEnabled = GUILayout.Toggle( settings.clickingEnabled, new GUIContent( "Clicking a new bro causes swap",
-                "Clicking a bro in the menu below will swap you to that bro immediately" ), GUILayout.ExpandWidth( false ) );
+            settings.clickingEnabled = GUILayout.Toggle( settings.clickingEnabled,
+                new GUIContent( "Clicking a new bro causes swap", "Clicking a bro in the menu below will swap you to that bro immediately" ), GUILayout.ExpandWidth( false ) );
 
-            if ( settings.filterBros != ( settings.filterBros = GUILayout.Toggle( settings.filterBros, new GUIContent( "Filter Bros",
-                "Only spawn as enabled characters" ), GUILayout.ExpandWidth( false ) ) ) )
+            if ( settings.filterBros != ( settings.filterBros = GUILayout.Toggle( settings.filterBros, new GUIContent( "Filter Bros", "Only spawn as enabled characters" ),
+                    GUILayout.ExpandWidth( false ) ) ) )
             {
                 CreateBroList();
             }
 
-            settings.ignoreForcedBros = GUILayout.Toggle( settings.ignoreForcedBros, new GUIContent( "Ignore Forced Bros",
-                "Controls whether levels which force you to use specific bros, and the bro each player picks in Deathmatch, Bro Down, and Race, can be overidden by filtering or always spawn as chosen." ), GUILayout.ExpandWidth( false ) );
+            settings.ignoreForcedBros = GUILayout.Toggle( settings.ignoreForcedBros,
+                new GUIContent( "Ignore Forced Bros",
+                    "Controls whether levels which force you to use specific bros, and the bro each player picks in Deathmatch, Bro Down, and Race, can be overidden by filtering or always spawn as chosen." ),
+                GUILayout.ExpandWidth( false ) );
 
             // Display the tooltip from the element that has mouseover or keyboard focus
             Rect lastRect = GUILayoutUtility.GetLastRect();
@@ -198,27 +207,33 @@ namespace Swap_Bros_Mod
 
             GUILayout.BeginVertical();
 
-            settings.alwaysChosen = GUILayout.Toggle( settings.alwaysChosen, new GUIContent( "Always spawn as chosen bro",
-                "Prevents restarting a level or collecting a new bro from swapping to a new character" ), GUILayout.ExpandWidth( false ) );
+            settings.alwaysChosen = GUILayout.Toggle( settings.alwaysChosen,
+                new GUIContent( "Always spawn as chosen bro", "Prevents restarting a level or collecting a new bro from swapping to a new character" ),
+                GUILayout.ExpandWidth( false ) );
 
             bool previousSetting = settings.ignoreCurrentUnlocked;
             if ( settings.ignoreCurrentUnlocked )
             {
-                settings.ignoreCurrentUnlocked = GUILayout.Toggle( settings.ignoreCurrentUnlocked, new GUIContent( "Ignore currently unlocked bros in IronBro",
-                    "Enabled: In IronBro you can switch to any bro regardless of who you have collected" ), GUILayout.ExpandWidth( false ) );
+                settings.ignoreCurrentUnlocked = GUILayout.Toggle( settings.ignoreCurrentUnlocked,
+                    new GUIContent( "Ignore currently unlocked bros in IronBro", "Enabled: In IronBro you can switch to any bro regardless of who you have collected" ),
+                    GUILayout.ExpandWidth( false ) );
             }
             else
             {
-                settings.ignoreCurrentUnlocked = GUILayout.Toggle( settings.ignoreCurrentUnlocked, new GUIContent( "Ignore currently unlocked bros in IronBro",
-                    "Disabled: In IronBro you can only switch to bros you have collected" ), GUILayout.ExpandWidth( false ) );
+                settings.ignoreCurrentUnlocked = GUILayout.Toggle( settings.ignoreCurrentUnlocked,
+                    new GUIContent( "Ignore currently unlocked bros in IronBro", "Disabled: In IronBro you can only switch to bros you have collected" ),
+                    GUILayout.ExpandWidth( false ) );
             }
             if ( previousSetting != settings.ignoreCurrentUnlocked && isHardcore )
             {
                 CreateBroList();
             }
 
-            settings.useVanillaBroSelection = GUILayout.Toggle( settings.useVanillaBroSelection, new GUIContent( "Use Vanilla Randomization", settings.useVanillaBroSelection ? "Enabled: When filtering bros, prioritize bros that " +
-                "you haven't played yet on this level" : "Disabled: When filtering bros, choose completely randomly from the enabled bros" ), GUILayout.ExpandWidth( false ) );
+            settings.useVanillaBroSelection = GUILayout.Toggle( settings.useVanillaBroSelection,
+                new GUIContent( "Use Vanilla Randomization",
+                    settings.useVanillaBroSelection
+                        ? "Enabled: When filtering bros, prioritize bros that " + "you haven't played yet on this level"
+                        : "Disabled: When filtering bros, choose completely randomly from the enabled bros" ), GUILayout.ExpandWidth( false ) );
 
             GUI.Label( lastRect, GUI.tooltip );
 
@@ -227,15 +242,15 @@ namespace Swap_Bros_Mod
 
             GUILayout.BeginVertical();
 
-            if ( settings.includeExpendabros != ( settings.includeExpendabros = GUILayout.Toggle( settings.includeExpendabros, new GUIContent( "Include Expendabro Bros",
-                "Include bros from Expendabros" ), GUILayout.ExpandWidth( false ) ) ) )
+            if ( settings.includeExpendabros != ( settings.includeExpendabros = GUILayout.Toggle( settings.includeExpendabros,
+                    new GUIContent( "Include Expendabro Bros", "Include bros from Expendabros" ), GUILayout.ExpandWidth( false ) ) ) )
             {
                 CreateBroList();
                 CreateFilteredBroList();
             }
 
-            if ( settings.enableBromaker != ( settings.enableBromaker = GUILayout.Toggle( settings.enableBromaker, new GUIContent( "Include BroMaker Bros",
-                "Shows custom bros installed with BroMaker" ), GUILayout.ExpandWidth( false ) ) ) )
+            if ( settings.enableBromaker != ( settings.enableBromaker = GUILayout.Toggle( settings.enableBromaker,
+                    new GUIContent( "Include BroMaker Bros", "Shows custom bros installed with BroMaker" ), GUILayout.ExpandWidth( false ) ) ) )
             {
                 settings.enableBromakerDefault = false;
                 if ( settings.enableBromaker )
@@ -248,8 +263,8 @@ namespace Swap_Bros_Mod
                     }
                     catch
                     {
-                        Main.Log( "BroMaker is not installed." );
-                        Main.settings.enableBromaker = false;
+                        Log( "BroMaker is not installed." );
+                        settings.enableBromaker = false;
                     }
                 }
                 else
@@ -259,8 +274,8 @@ namespace Swap_Bros_Mod
                 }
             }
 
-            if ( settings.includeUnfinishedCharacters != ( settings.includeUnfinishedCharacters = GUILayout.Toggle( settings.includeUnfinishedCharacters, new GUIContent( "Include Unfinished Bros",
-                "Include bros the developers didn't finish" ), GUILayout.ExpandWidth( false ) ) ) )
+            if ( settings.includeUnfinishedCharacters != ( settings.includeUnfinishedCharacters = GUILayout.Toggle( settings.includeUnfinishedCharacters,
+                    new GUIContent( "Include Unfinished Bros", "Include bros the developers didn't finish" ), GUILayout.ExpandWidth( false ) ) ) )
             {
                 CreateBroList();
                 CreateFilteredBroList();
@@ -277,8 +292,8 @@ namespace Swap_Bros_Mod
 
             GUILayout.BeginHorizontal();
 
-            GUILayout.Label( String.Format( "Cooldown between swaps: {0:0.00}s", Main.settings.swapCoolDown ), GUILayout.Width( 225 ), GUILayout.ExpandWidth( false ) );
-            Main.settings.swapCoolDown = GUILayout.HorizontalSlider( Main.settings.swapCoolDown, 0, 2 );
+            GUILayout.Label( String.Format( "Cooldown between swaps: {0:0.00}s", settings.swapCoolDown ), GUILayout.Width( 225 ), GUILayout.ExpandWidth( false ) );
+            settings.swapCoolDown = GUILayout.HorizontalSlider( settings.swapCoolDown, 0, 2 );
 
             GUILayout.EndHorizontal();
 
@@ -304,8 +319,9 @@ namespace Swap_Bros_Mod
 
                     GUILayout.BeginHorizontal();
 
-                    if ( GUILayout.Button( changingEnabledBros ? new GUIContent( "Save Changes", "" ) : new GUIContent( "Enter Filtering Mode",
-                                               "Enable or disable bros for all players" ), GUILayout.ExpandWidth( false ), GUILayout.Width( 300 ) ) )
+                    if ( GUILayout.Button(
+                            changingEnabledBros ? new GUIContent( "Save Changes", "" ) : new GUIContent( "Enter Filtering Mode", "Enable or disable bros for all players" ),
+                            GUILayout.ExpandWidth( false ), GUILayout.Width( 300 ) ) )
                     {
                         changingEnabledBros = !changingEnabledBros;
                         if ( changingEnabledBros )
@@ -454,15 +470,16 @@ namespace Swap_Bros_Mod
                             {
                                 if ( settings.clickingEnabled )
                                 {
-                                    if ( settings.selGridInt[i] != ( settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], broList, 5, GUILayout.Height( 30 * Mathf.Ceil( broList.Length / 5.0f ) ) ) )
-                                        && ( Map.Instance != null ) )
+                                    if ( settings.selGridInt[i] != ( settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], broList, 5,
+                                            GUILayout.Height( 30 * Mathf.Ceil( broList.Length / 5.0f ) ) ) ) && Map.Instance != null )
                                     {
                                         switched[i] = true;
                                     }
                                 }
                                 else
                                 {
-                                    settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], broList, 5, GUILayout.Height( 30 * Mathf.Ceil( broList.Length / 5.0f ) ) );
+                                    settings.selGridInt[i] = GUILayout.SelectionGrid( settings.selGridInt[i], broList, 5,
+                                        GUILayout.Height( 30 * Mathf.Ceil( broList.Length / 5.0f ) ) );
                                 }
                             }
                             else
@@ -481,12 +498,12 @@ namespace Swap_Bros_Mod
             GUILayout.EndHorizontal();
         }
 
-        static void OnSaveGUI( UnityModManager.ModEntry modEntry )
+        private static void OnSaveGUI( UnityModManager.ModEntry modEntry )
         {
             settings.Save( modEntry );
         }
 
-        static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
+        private static bool OnToggle( UnityModManager.ModEntry modEntry, bool value )
         {
             enabled = value;
             return true;
@@ -720,9 +737,9 @@ namespace Swap_Bros_Mod
 
         public static void LoadCustomBros()
         {
-            if ( Main.firstCustomBroLoad )
+            if ( firstCustomBroLoad )
             {
-                Main.firstCustomBroLoad = false;
+                firstCustomBroLoad = false;
                 // If bro is unlocked and we're filtering bros, add it to the enabled list
                 BroSpawnManager.RegisterNotifyBroUnlocked( ( broName, bro ) =>
                 {
@@ -753,7 +770,6 @@ namespace Swap_Bros_Mod
         {
             return index >= 0 && index < currentBroList.Count && actuallyAllCustomBros.Contains( currentBroList[index] );
         }
-
 
 
         public static bool CheckIfCustomBro( TestVanDammeAnim character, ref string name )
@@ -826,8 +842,5 @@ namespace Swap_Bros_Mod
         {
             return BSett.instance.onlyCustomInHardcore;
         }
-
     }
 }
-
-

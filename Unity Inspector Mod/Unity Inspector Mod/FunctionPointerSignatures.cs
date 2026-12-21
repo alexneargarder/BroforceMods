@@ -90,8 +90,7 @@ namespace Unity_Inspector_Mod
                     try
                     {
                         IMemberDef found = module.Definition.ResolveToken( (uint)token ) as IMemberDef;
-                        if ( found == null || found.Name.String != name || found.DeclaringType == null ||
-                             found.DeclaringType.MDToken.Raw != (uint)definition.MetadataToken )
+                        if ( found == null || found.Name.String != name || found.DeclaringType == null || found.DeclaringType.MDToken.Raw != (uint)definition.MetadataToken )
                         {
                             continue;
                         }

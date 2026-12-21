@@ -23,9 +23,7 @@ namespace Utility_Mod
 
         public static TestDummy SpawnTestDummy( Vector3 position )
         {
-            TestVanDammeAnim mookPrefab = Map.Instance != null && Map.Instance.activeTheme != null
-                ? Map.Instance.activeTheme.mook
-                : null;
+            TestVanDammeAnim mookPrefab = Map.Instance != null && Map.Instance.activeTheme != null ? Map.Instance.activeTheme.mook : null;
             if ( mookPrefab == null )
             {
                 Main.mod.Logger.Log( "Error: No mook prefab in active theme" );
@@ -52,8 +50,7 @@ namespace Utility_Mod
 
             clone.transform.SetParent( null, false );
             // Unparenting alone leaves the clone in the DontDestroyOnLoad scene, which level teardown never reaches.
-            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(
-                clone, UnityEngine.SceneManagement.SceneManager.GetActiveScene() );
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene( clone, UnityEngine.SceneManagement.SceneManager.GetActiveScene() );
             clone.transform.position = position;
             clone.name = "TestDummy";
             clone.SetActive( true );
@@ -79,7 +76,10 @@ namespace Utility_Mod
                 for ( int i = 0; i < fields.Length; i++ )
                 {
                     FieldInfo f = fields[i];
-                    if ( f.IsLiteral || f.IsInitOnly ) continue;
+                    if ( f.IsLiteral || f.IsInitOnly )
+                    {
+                        continue;
+                    }
                     try
                     {
                         f.SetValue( dst, f.GetValue( src ) );
@@ -100,7 +100,7 @@ namespace Utility_Mod
 
         public static void SetDPSOverlayVisibility( bool visible )
         {
-            foreach ( var dummy in GetActiveDummies() )
+            foreach ( TestDummy dummy in GetActiveDummies() )
             {
                 if ( dummy != null )
                 {
@@ -111,7 +111,7 @@ namespace Utility_Mod
 
         public static void RemoveAllDummies()
         {
-            foreach ( var dummy in activeDummies )
+            foreach ( TestDummy dummy in activeDummies )
             {
                 if ( dummy != null )
                 {
@@ -128,7 +128,7 @@ namespace Utility_Mod
 
         public static void ResetAllDummies()
         {
-            foreach ( var dummy in GetActiveDummies() )
+            foreach ( TestDummy dummy in GetActiveDummies() )
             {
                 if ( dummy != null )
                 {
@@ -140,7 +140,7 @@ namespace Utility_Mod
 
         public static void SetAllDummiesMode( TestDummyMode newMode )
         {
-            foreach ( var dummy in GetActiveDummies() )
+            foreach ( TestDummy dummy in GetActiveDummies() )
             {
                 if ( dummy != null )
                 {
@@ -151,11 +151,17 @@ namespace Utility_Mod
 
         public static bool AllDummiesInMode( TestDummyMode checkMode )
         {
-            var dummies = GetActiveDummies();
-            if ( dummies.Count == 0 ) return false;
-            foreach ( var dummy in dummies )
+            List<TestDummy> dummies = GetActiveDummies();
+            if ( dummies.Count == 0 )
             {
-                if ( dummy != null && dummy.mode != checkMode ) return false;
+                return false;
+            }
+            foreach ( TestDummy dummy in dummies )
+            {
+                if ( dummy != null && dummy.mode != checkMode )
+                {
+                    return false;
+                }
             }
             return true;
         }

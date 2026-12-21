@@ -34,61 +34,61 @@ namespace Utility_Mod
 
         public void Setup( Vector3 position )
         {
-            this.prefabCanTumble = this.canTumble;
-            this.prefabCanBackSomersault = this.canBackSomersault;
+            prefabCanTumble = canTumble;
+            prefabCanBackSomersault = canBackSomersault;
 
-            this.showDPSOverlay = Main.settings.showTestDummyDPS ?? true;
-            this.mode = Main.settings.testDummyDefaultMode;
+            showDPSOverlay = Main.settings.showTestDummyDPS ?? true;
+            mode = Main.settings.testDummyDefaultMode;
 
-            this.health = 1000;
-            this.maxHealth = 1000;
-            this.playerNum = -1;
-            this.invulnerable = false;
-            this.gameObject.layer = LayerMask.NameToLayer( "Units" );
-            this.name = "TestDummy";
+            health = 1000;
+            maxHealth = 1000;
+            playerNum = -1;
+            invulnerable = false;
+            gameObject.layer = LayerMask.NameToLayer( "Units" );
+            name = "TestDummy";
 
-            if ( this.enemyAI != null )
+            if ( enemyAI != null )
             {
-                this.enemyAI.enabled = false;
+                enemyAI.enabled = false;
             }
 
             // DWOC runs in Mook.Awake and may have already disabled us if spawned off-camera.
-            this.enabled = true;
-            DisableWhenOffCamera dwoc = this.GetComponent<DisableWhenOffCamera>();
+            enabled = true;
+            DisableWhenOffCamera dwoc = GetComponent<DisableWhenOffCamera>();
             if ( dwoc != null )
             {
                 // Destroy is deferred to end of frame; a surviving Update would re-enable the AI.
                 dwoc.enabled = false;
-                UnityEngine.Object.Destroy( dwoc );
+                Destroy( dwoc );
             }
 
-            this.exitingDoor = false;
-            this.originDoor = null;
+            exitingDoor = false;
+            originDoor = null;
 
-            this.canBeAssasinated = false;
-            this.canBeRevived = false;
-            this.canBeCoveredInAcid = false;
+            canBeAssasinated = false;
+            canBeRevived = false;
+            canBeCoveredInAcid = false;
             ApplyTumbleFlags();
             // Mook.Damage's Fire branch sets burnTime only when PanicAI returns true, which ours never does.
-            this.willPanicWhenOnFire = false;
+            willPanicWhenOnFire = false;
             // Prefab ships this at 2f, already past the quicksand drown threshold.
-            this.quicksandChokeCounter = 0f;
+            quicksandChokeCounter = 0f;
 
             spawnPosition = position;
             lastActivityTime = Time.time;
             ResetStats();
 
-            if ( this.gameObject.GetComponent<TestDummyDisplay>() == null )
+            if ( gameObject.GetComponent<TestDummyDisplay>() == null )
             {
-                this.gameObject.AddComponent<TestDummyDisplay>();
+                gameObject.AddComponent<TestDummyDisplay>();
             }
         }
 
         private void ApplyTumbleFlags()
         {
-            bool free = this.mode == TestDummyMode.Free;
-            this.canTumble = free && this.prefabCanTumble;
-            this.canBackSomersault = free && this.prefabCanBackSomersault;
+            bool free = mode == TestDummyMode.Free;
+            canTumble = free && prefabCanTumble;
+            canBackSomersault = free && prefabCanBackSomersault;
         }
 
         protected override void OnDestroy()
@@ -103,12 +103,10 @@ namespace Utility_Mod
             Map.RegisterUnit( this, false );
         }
 
-        public override void Damage( int damage, DamageType damageType, float xI, float yI,
-                                   int direction, MonoBehaviour damageSender, float hitX, float hitY )
+        public override void Damage( int damage, DamageType damageType, float xI, float yI, int direction, MonoBehaviour damageSender, float hitX, float hitY )
         {
             // GibArea deals OutOfBounds every frame with no sender, while mines send it with themselves as the sender.
-            if ( mode != TestDummyMode.Free && damageType == DamageType.OutOfBounds
-                 && ( damageSender == null || (object)damageSender == this ) )
+            if ( mode != TestDummyMode.Free && damageType == DamageType.OutOfBounds && ( damageSender == null || (object)damageSender == this ) )
             {
                 RestoreState();
                 needsReset = false;
@@ -117,17 +115,21 @@ namespace Utility_Mod
 
             // Self-sent hits are the game re-sending damage it already dealt (landings, wall slams, deferred lumps), except the burn lump.
             bool selfSent = (object)damageSender == this;
-            if ( selfSent && mode != TestDummyMode.Free
-                 && ( damageType == DamageType.Fall || damageType == DamageType.Knock ) )
+            if ( selfSent && mode != TestDummyMode.Free && ( damageType == DamageType.Fall || damageType == DamageType.Knock ) )
             {
                 return;
             }
             bool record = damage > 0 && ( !selfSent || damageType == DamageType.Fizzle );
             // Acid never reaches a mook's health.
-            if ( damageType == DamageType.Acid ) record = false;
+            if ( damageType == DamageType.Acid )
+            {
+                record = false;
+            }
             // In Free the game defers a Fire hit into the burn lump under this condition, so the lump is the recorded hit.
-            if ( mode == TestDummyMode.Free && damageType == DamageType.Fire && !selfSent
-                 && this.canBeSetOnFire && this.health > 0 && this.burnDamage <= this.health * 5 ) record = false;
+            if ( mode == TestDummyMode.Free && damageType == DamageType.Fire && !selfSent && canBeSetOnFire && health > 0 && burnDamage <= health * 5 )
+            {
+                record = false;
+            }
 
             if ( mode == TestDummyMode.Free )
             {
@@ -136,8 +138,8 @@ namespace Utility_Mod
             else
             {
                 // Mook.Damage skins a Knifed unit that fails IsAlive() after the hit.
-                int realHealth = this.health;
-                this.health = damageType == DamageType.Knifed ? damage + 1 : 0;
+                int realHealth = health;
+                health = damageType == DamageType.Knifed ? damage + 1 : 0;
                 try
                 {
                     baseDamageDepth++;
@@ -146,20 +148,26 @@ namespace Utility_Mod
                 finally
                 {
                     baseDamageDepth--;
-                    this.health = record ? Mathf.Max( 1, realHealth - damage ) : realHealth;
+                    health = record ? Mathf.Max( 1, realHealth - damage ) : realHealth;
                 }
 
                 // Mook.Damage's Fire branch is gated on health > 0, which the pinned HP skips.
-                if ( damageType == DamageType.Fire && this.canBeSetOnFire )
+                if ( damageType == DamageType.Fire && canBeSetOnFire )
                 {
-                    this.burnTime = Mathf.Clamp( this.burnTime + 0.1f, 1f, 2f );
+                    burnTime = Mathf.Clamp( burnTime + 0.1f, 1f, 2f );
                 }
             }
 
             // Vanilla never clears burnDamage after StopBurning, so the next lump would re-send it.
-            if ( selfSent && damageType == DamageType.Fizzle ) this.burnDamage = 0;
+            if ( selfSent && damageType == DamageType.Fizzle )
+            {
+                burnDamage = 0;
+            }
 
-            if ( !record ) return;
+            if ( !record )
+            {
+                return;
+            }
 
             float now = Time.time;
             if ( hitCount == 0 )
@@ -170,8 +178,14 @@ namespace Utility_Mod
             }
             else
             {
-                if ( damage < minHitDamage ) minHitDamage = damage;
-                if ( damage > maxHitDamage ) maxHitDamage = damage;
+                if ( damage < minHitDamage )
+                {
+                    minHitDamage = damage;
+                }
+                if ( damage > maxHitDamage )
+                {
+                    maxHitDamage = damage;
+                }
             }
 
             damageHistory.Add( new DamageEvent
@@ -190,7 +204,7 @@ namespace Utility_Mod
             statsDirty = true;
 
             // Map.HitUnits passes knock=false for bullets, so nothing else moves the dummy.
-            if ( mode == TestDummyMode.AutoReset && this.health > 0 && (object)damageSender != this )
+            if ( mode == TestDummyMode.AutoReset && health > 0 && (object)damageSender != this )
             {
                 if ( Mathf.Abs( this.xI ) < 50f && Mathf.Abs( xI ) > 1f )
                 {
@@ -243,9 +257,9 @@ namespace Utility_Mod
         {
             base.Reenable();
             // TestVanDammeAnim's throw path calls Reenable, and Mook.Reenable turns the AI back on.
-            if ( this.enemyAI != null )
+            if ( enemyAI != null )
             {
-                this.enemyAI.enabled = false;
+                enemyAI.enabled = false;
             }
         }
 
@@ -256,7 +270,10 @@ namespace Utility_Mod
 
         public override void Knock( DamageType damageType, float xI, float yI, bool forceTumble )
         {
-            if ( mode == TestDummyMode.Locked ) return;
+            if ( mode == TestDummyMode.Locked )
+            {
+                return;
+            }
             base.Knock( damageType, xI, yI, forceTumble );
         }
 
@@ -309,12 +326,27 @@ namespace Utility_Mod
 
         private bool HasTransientActivity()
         {
-            if ( IsHeldByHero() ) return true;
-            if ( tumbling || backSomersaulting || frontSomersaulting || backTumbling ) return true;
+            if ( IsHeldByHero() )
+            {
+                return true;
+            }
+            if ( tumbling || backSomersaulting || frontSomersaulting || backTumbling )
+            {
+                return true;
+            }
             // Strung-up and impaled units are parked in actionState Jumping with nothing to clear it.
-            if ( actionState != ActionState.Idle && !HasPersistentState() ) return true;
-            if ( Mathf.Abs( xI ) > 0.5f || Mathf.Abs( yI ) > 0.5f ) return true;
-            if ( burnTime > 0f || stunTime > 0f || blindTime > 0f || scaredTime > 0f ) return true;
+            if ( actionState != ActionState.Idle && !HasPersistentState() )
+            {
+                return true;
+            }
+            if ( Mathf.Abs( xI ) > 0.5f || Mathf.Abs( yI ) > 0.5f )
+            {
+                return true;
+            }
+            if ( burnTime > 0f || stunTime > 0f || blindTime > 0f || scaredTime > 0f )
+            {
+                return true;
+            }
             return false;
         }
 
@@ -326,13 +358,28 @@ namespace Utility_Mod
 
         private bool HasPersistentState()
         {
-            if ( transform.parent != null && !IsHeldByHero() ) return true;
-            if ( IsFrozen ) return true;
-            if ( impaledByTransform != null || strungUpBy != null ) return true;
+            if ( transform.parent != null && !IsHeldByHero() )
+            {
+                return true;
+            }
+            if ( IsFrozen )
+            {
+                return true;
+            }
+            if ( impaledByTransform != null || strungUpBy != null )
+            {
+                return true;
+            }
             // Vanilla never clears isBeingThrown.
-            if ( assasinated || disemboweled || decapitated || isBeingThrown ) return true;
+            if ( assasinated || disemboweled || decapitated || isBeingThrown )
+            {
+                return true;
+            }
             // Unit.Death parks actionState at Dead and nothing clears it.
-            if ( actionState == ActionState.Dead || health <= 0 ) return true;
+            if ( actionState == ActionState.Dead || health <= 0 )
+            {
+                return true;
+            }
             return false;
         }
 
@@ -342,132 +389,132 @@ namespace Utility_Mod
             {
                 transform.SetParent( null, true );
             }
-            this.lastParentedToTransform = null;
-            this.onBackOf = null;
+            lastParentedToTransform = null;
+            onBackOf = null;
 
             // Map.HitUnits reads unit.X/Y, not transform.
             transform.position = spawnPosition;
             transform.rotation = Quaternion.identity;
-            this.SetXY( spawnPosition.x, spawnPosition.y );
+            SetXY( spawnPosition.x, spawnPosition.y );
 
-            this.actionState = ActionState.Idle;
-            this.xI = 0f;
-            this.yI = 0f;
-            this.xIBlast = 0f;
-            this.yIBlast = 0f;
+            actionState = ActionState.Idle;
+            xI = 0f;
+            yI = 0f;
+            xIBlast = 0f;
+            yIBlast = 0f;
 
-            this.tumbling = false;
-            this.backSomersaulting = false;
-            this.frontSomersaulting = false;
-            this.backTumbling = false;
-            this.hasTumbled = false;
-            this.fallenTime = 0f;
-            this.backSomersaultFrames = 0;
+            tumbling = false;
+            backSomersaulting = false;
+            frontSomersaulting = false;
+            backTumbling = false;
+            hasTumbled = false;
+            fallenTime = 0f;
+            backSomersaultFrames = 0;
 
-            this.holdUpTime = 0f;
-            this.holdLeftTime = 0f;
-            this.holdRightTime = 0f;
-            this.holdDownTime = 0f;
-            this.holdStillTime = 0f;
+            holdUpTime = 0f;
+            holdLeftTime = 0f;
+            holdRightTime = 0f;
+            holdDownTime = 0f;
+            holdStillTime = 0f;
 
-            this.UnFreeze();
+            UnFreeze();
 
-            this.stunTime = 0f;
-            this.stunVocalDelay = 0f;
-            this.blindTime = 0f;
-            this.scaredTime = 0f;
-            this.tearGasChoking = false;
-            this.dancingTime = 0f;
+            stunTime = 0f;
+            stunVocalDelay = 0f;
+            blindTime = 0f;
+            scaredTime = 0f;
+            tearGasChoking = false;
+            dancingTime = 0f;
 
             // Clearing burnTime alone makes StopBurning fire with the accumulated burnDamage.
-            this.burnTime = 0f;
-            this.burnDamage = 0;
-            this.burnCounter = 0f;
-            this.fireSpreadCounter = 0f;
+            burnTime = 0f;
+            burnDamage = 0;
+            burnCounter = 0f;
+            fireSpreadCounter = 0f;
 
-            this.quicksandChokeCounter = 0f;
+            quicksandChokeCounter = 0f;
 
             // Plasma / shock tick in Mook.Update and self-damage if not zeroed.
-            this.plasmaCounter = 0f;
-            this.plasmaDamage = 0;
-            this.shockCounter = 0f;
-            this.shockDamage = 0;
+            plasmaCounter = 0f;
+            plasmaDamage = 0;
+            shockCounter = 0f;
+            shockDamage = 0;
 
-            this.isBeingThrown = false;
-            this.catchFriendlyBullets = false;
-            this.temporarilyCatchFriendBullets = false;
-            this.disableCatchFriendBulletsCounter = 0f;
+            isBeingThrown = false;
+            catchFriendlyBullets = false;
+            temporarilyCatchFriendBullets = false;
+            disableCatchFriendBulletsCounter = 0f;
 
-            if ( this.impalementCollider != null )
+            if ( impalementCollider != null )
             {
-                UnityEngine.Object.Destroy( this.impalementCollider );
-                this.impalementCollider = null;
+                Destroy( impalementCollider );
+                impalementCollider = null;
             }
-            this.impaledByTransform = null;
-            this.impaledBy = null;
-            this.impaledDirection = 0;
-            this.useImpaledFrames = false;
-            this.impaledCounter = 0f;
-            this.bloodTime = 0f;
-            this.bloodTimeOut = 0f;
+            impaledByTransform = null;
+            impaledBy = null;
+            impaledDirection = 0;
+            useImpaledFrames = false;
+            impaledCounter = 0f;
+            bloodTime = 0f;
+            bloodTimeOut = 0f;
 
             if ( rope != null )
             {
                 Destroy( rope.gameObject );
                 rope = null;
             }
-            this.strungUpBy = null;
-            this.strungUpX = 0f;
+            strungUpBy = null;
+            strungUpX = 0f;
 
-            this.assasinated = false;
-            this.assasinatedFrame = 0;
-            this.disemboweled = false;
-            this.disemboweledFrame = 0;
-            this.disembowelHoldFrames = 0;
-            this.decapitated = false;
-            this.decapitationCounter = 0f;
-            this.hasDied = false;
-            this.deathNotificationSent = false;
-            this.hasReportedKill = false;
-            this.hasNotifiedDeathType = false;
-            this.deathType = DeathType.Unassigned;
-            this.deathTime = 0f;
+            assasinated = false;
+            assasinatedFrame = 0;
+            disemboweled = false;
+            disemboweledFrame = 0;
+            disembowelHoldFrames = 0;
+            decapitated = false;
+            decapitationCounter = 0f;
+            hasDied = false;
+            deathNotificationSent = false;
+            hasReportedKill = false;
+            hasNotifiedDeathType = false;
+            deathType = DeathType.Unassigned;
+            deathTime = 0f;
 
-            this.animatingRevealPosition = false;
+            animatingRevealPosition = false;
 
-            this.somersaultScreamDelay = 0f;
-            if ( this.fallingSoundSource != null )
+            somersaultScreamDelay = 0f;
+            if ( fallingSoundSource != null )
             {
-                ReusableOneShotSound pooledSound = this.fallingSoundSource.GetComponent<ReusableOneShotSound>();
+                ReusableOneShotSound pooledSound = fallingSoundSource.GetComponent<ReusableOneShotSound>();
                 if ( pooledSound != null )
                 {
                     pooledSound.Repool();
                 }
                 else
                 {
-                    UnityEngine.Object.Destroy( this.fallingSoundSource.gameObject );
+                    Destroy( fallingSoundSource.gameObject );
                 }
-                this.fallingSoundSource = null;
+                fallingSoundSource = null;
             }
 
-            Renderer r = this.GetComponent<Renderer>();
-            if ( r != null && this.defaultMaterial != null )
+            Renderer r = GetComponent<Renderer>();
+            if ( r != null && defaultMaterial != null )
             {
-                r.material = this.defaultMaterial;
+                r.material = defaultMaterial;
             }
 
             // Mook.Death leaves invulnerable set and TestVanDammeAnim.Death disables the collider and gun sprite, and none of it self-clears.
-            this.invulnerable = false;
-            this.invulnerableTime = 0f;
-            Collider deathCollider = this.GetComponent<Collider>();
+            invulnerable = false;
+            invulnerableTime = 0f;
+            Collider deathCollider = GetComponent<Collider>();
             if ( deathCollider != null )
             {
                 deathCollider.enabled = true;
             }
-            this.ActivateGun();
+            ActivateGun();
 
-            this.health = this.maxHealth;
-            Rigidbody rb = this.GetComponent<Rigidbody>();
+            health = maxHealth;
+            Rigidbody rb = GetComponent<Rigidbody>();
             if ( rb != null )
             {
                 rb.velocity = Vector3.zero;
@@ -515,10 +562,10 @@ namespace Utility_Mod
         public override void BurnInternal( int damage, int direction )
         {
             // Mook.BurnInternal starts the burn only when PanicAI succeeds, which ours never does.
-            this.burnDamage += damage;
-            if ( this.health > 0 && this.burnTime <= 0f )
+            burnDamage += damage;
+            if ( health > 0 && burnTime <= 0f )
             {
-                this.burnTime = Mathf.Clamp( this.burnTime + 0.4f, 1f, 2f );
+                burnTime = Mathf.Clamp( burnTime + 0.4f, 1f, 2f );
             }
         }
 
@@ -587,12 +634,12 @@ namespace Utility_Mod
         {
             if ( mode == TestDummyMode.Locked )
             {
-                this.tumbling = false;
-                this.backSomersaulting = false;
-                this.frontSomersaulting = false;
-                this.backTumbling = false;
-                this.yI = 0f;
-                this.xI = 0f;
+                tumbling = false;
+                backSomersaulting = false;
+                frontSomersaulting = false;
+                backTumbling = false;
+                yI = 0f;
+                xI = 0f;
             }
             else
             {
@@ -660,7 +707,7 @@ namespace Utility_Mod
             mode = newMode;
             ApplyTumbleFlags();
             // TestVanDammeAnim.Damage stamps deathType whenever HP reads 0, which Locked/AutoReset hits always do.
-            this.deathType = DeathType.Unassigned;
+            deathType = DeathType.Unassigned;
         }
 
         public void CycleMode()

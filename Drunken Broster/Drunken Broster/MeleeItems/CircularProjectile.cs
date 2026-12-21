@@ -46,7 +46,8 @@ namespace Drunken_Broster.MeleeItems
             doodad.owner = this;
 
             // Make tire roll over ladders
-            groundAndLadderLayer = ( 1 << LayerMask.NameToLayer( "Ground" ) | 1 << LayerMask.NameToLayer( "IndestructibleGround" ) | 1 << LayerMask.NameToLayer( "LargeObjects" ) );
+            groundAndLadderLayer = ( 1 << LayerMask.NameToLayer( "Ground" ) ) | ( 1 << LayerMask.NameToLayer( "IndestructibleGround" ) ) |
+                                   ( 1 << LayerMask.NameToLayer( "LargeObjects" ) );
 
             base.Awake();
         }
@@ -106,7 +107,8 @@ namespace Drunken_Broster.MeleeItems
 
             // Parent to moving platforms
             parentedCollider = null;
-            if ( moveWithRestingTransform && Physics.Raycast( transform.position + Vector3.up * 2f, Vector3.down, out RaycastHit raycastHit, size + 2f, Map.groundLayer ) && raycastHit.distance - 2f <= size )
+            if ( moveWithRestingTransform && Physics.Raycast( transform.position + Vector3.up * 2f, Vector3.down, out RaycastHit raycastHit, size + 2f, Map.groundLayer ) &&
+                 raycastHit.distance - 2f <= size )
             {
                 parentedCollider = raycastHit.collider;
                 Y += size - ( raycastHit.distance - 2f );
@@ -154,10 +156,10 @@ namespace Drunken_Broster.MeleeItems
                     Bounds bounds = hit.bounds;
 
                     // Calculate how much we're overlapping in each direction
-                    float leftOverlap = ( newX + size ) - ( bounds.min.x );
-                    float rightOverlap = ( bounds.max.x ) - ( newX - size );
-                    float bottomOverlap = ( newY + size ) - ( bounds.min.y );
-                    float topOverlap = ( bounds.max.y ) - ( newY - size );
+                    float leftOverlap = newX + size - bounds.min.x;
+                    float rightOverlap = bounds.max.x - ( newX - size );
+                    float bottomOverlap = newY + size - bounds.min.y;
+                    float topOverlap = bounds.max.y - ( newY - size );
 
                     // Only process if we're actually overlapping
                     if ( leftOverlap > 0 && rightOverlap > 0 && bottomOverlap > 0 && topOverlap > 0 )
@@ -196,7 +198,8 @@ namespace Drunken_Broster.MeleeItems
 
         protected virtual void HitUnits()
         {
-            if ( Mathf.Abs( xI ) > 80f && Map.HitUnits( this, playerNum, damage, damage, damageType, size, size + 4f, X, Y, xI * 2f * hitUnitForce, Mathf.Abs( xI * 2.5f ) * hitUnitForce, true, true, false, alreadyHitUnits, false, false ) )
+            if ( Mathf.Abs( xI ) > 80f && Map.HitUnits( this, playerNum, damage, damage, damageType, size, size + 4f, X, Y, xI * 2f * hitUnitForce,
+                    Mathf.Abs( xI * 2.5f ) * hitUnitForce, true, true, false, alreadyHitUnits, false, false ) )
             {
                 PlayHitSound();
                 hitDelay = 0.1f;
@@ -227,7 +230,7 @@ namespace Drunken_Broster.MeleeItems
             Vector3 vector = new Vector3( xI, yI, 0f );
             Vector3 normalized = vector.normalized;
             Collider[] array = Physics.OverlapSphere( new Vector3( X + normalized.x * 2f, Y + normalized.y * 2f, 0f ), 2f, fragileLayer );
-            foreach (Collider t1 in array)
+            foreach ( Collider t1 in array )
             {
                 EffectsController.CreateProjectilePuff( X, Y );
                 // Hit all fragile (including doors)
@@ -257,8 +260,8 @@ namespace Drunken_Broster.MeleeItems
             {
                 xI *= 1.5f;
             }
-            this.xI += Mathf.Sign( xI ) * Mathf.Max( Mathf.Min( Mathf.Abs( ( xI / weight ) ), 300f ), 100f );
-            this.yI += Mathf.Sign( yI ) * Mathf.Max( Mathf.Min( Mathf.Abs( ( yI / weight ) ), 300f ), 0f );
+            this.xI += Mathf.Sign( xI ) * Mathf.Max( Mathf.Min( Mathf.Abs( xI / weight ), 300f ), 100f );
+            this.yI += Mathf.Sign( yI ) * Mathf.Max( Mathf.Min( Mathf.Abs( yI / weight ), 300f ), 0f );
         }
 
         protected override void Bounce( bool bounceX, bool bounceY )
@@ -267,17 +270,23 @@ namespace Drunken_Broster.MeleeItems
             {
                 // Try to hit ground if moving fast enough
                 // Center
-                if ( Mathf.Abs( xI ) > 100f && Physics.Raycast( new Vector3( X, Y, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) && raycastHit.distance < size + 2f )
+                if ( Mathf.Abs( xI ) > 100f &&
+                     Physics.Raycast( new Vector3( X, Y, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) &&
+                     raycastHit.distance < size + 2f )
                 {
                     ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, bounceGroundDamage, damageType, xI, yI );
                 }
                 // Down
-                else if ( Mathf.Abs( xI ) > 100f && Physics.Raycast( new Vector3( X, Y + 4f, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) && raycastHit.distance < size + 2f )
+                else if ( Mathf.Abs( xI ) > 100f &&
+                          Physics.Raycast( new Vector3( X, Y + 4f, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) &&
+                          raycastHit.distance < size + 2f )
                 {
                     ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, bounceGroundDamage, damageType, xI, yI );
                 }
                 // Up
-                else if ( Mathf.Abs( xI ) > 100f && Physics.Raycast( new Vector3( X, Y - 4f, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) && raycastHit.distance < size + 2f )
+                else if ( Mathf.Abs( xI ) > 100f &&
+                          Physics.Raycast( new Vector3( X, Y - 4f, 0f ), new Vector3( Mathf.Sign( xI ), 0f ), out raycastHit, size + 3f, Map.groundAndDamageableObjects ) &&
+                          raycastHit.distance < size + 2f )
                 {
                     ProjectileApplyDamageToBlock( raycastHit.collider.gameObject, bounceGroundDamage, damageType, xI, yI );
                 }

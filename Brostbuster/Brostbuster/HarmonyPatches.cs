@@ -1,21 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
+﻿using HarmonyLib;
 using UnityEngine;
-using HarmonyLib;
-using BroMakerLib.Loggers;
 
 namespace Brostbuster
 {
-    class HarmonyPatches
+    internal class HarmonyPatches
     {
-        [HarmonyPatch(typeof(TestVanDammeAnim), "RunBlindStars")]
-        static class TestVanDammeAnim_RunBlindStars_Patch
+        [HarmonyPatch( typeof( TestVanDammeAnim ), "RunBlindStars" )]
+        private static class TestVanDammeAnim_RunBlindStars_Patch
         {
-            public static bool Prefix(Mook __instance)
+            public static bool Prefix( Mook __instance )
             {
-                if ( GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey(__instance) )
+                if ( GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey( __instance ) )
                 {
                     return false;
                 }
@@ -23,12 +18,12 @@ namespace Brostbuster
             }
         }
 
-        [HarmonyPatch(typeof(TestVanDammeAnim), "EvaluateIsJumping")]
-        static class TestVanDammeAnim_EvaluateIsJumping_Patch
+        [HarmonyPatch( typeof( TestVanDammeAnim ), "EvaluateIsJumping" )]
+        private static class TestVanDammeAnim_EvaluateIsJumping_Patch
         {
-            public static bool Prefix(TestVanDammeAnim __instance)
+            public static bool Prefix( TestVanDammeAnim __instance )
             {
-                if (GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey(__instance))
+                if ( GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey( __instance ) )
                 {
                     return false;
                 }
@@ -36,12 +31,12 @@ namespace Brostbuster
             }
         }
 
-        [HarmonyPatch(typeof(Mook), "Land")]
-        static class Mook_Land_Patch
+        [HarmonyPatch( typeof( Mook ), "Land" )]
+        private static class Mook_Land_Patch
         {
-            public static bool Prefix(Mook __instance)
+            public static bool Prefix( Mook __instance )
             {
-                if (GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey(__instance))
+                if ( GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.ContainsKey( __instance ) )
                 {
                     return false;
                 }
@@ -49,12 +44,12 @@ namespace Brostbuster
             }
         }
 
-        [HarmonyPatch(typeof(Mook), "GetGroundHeightGround")]
-        static class Mook_GetGroundHeightGround_Patch
+        [HarmonyPatch( typeof( Mook ), "GetGroundHeightGround" )]
+        private static class Mook_GetGroundHeightGround_Patch
         {
-            public static bool Prefix(Mook __instance, ref float __result)
+            public static bool Prefix( Mook __instance, ref float __result )
             {
-                if (GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.TryGetValue(__instance, out FloatingObject unit))
+                if ( GhostTrap.grabbedUnits.Count > 0 && GhostTrap.grabbedUnits.TryGetValue( __instance, out FloatingObject unit ) )
                 {
                     __result = unit.currentPosition.y;
                     return false;
@@ -63,12 +58,12 @@ namespace Brostbuster
             }
         }
 
-        [HarmonyPatch(typeof(EffectsController), "GetBloodColor")]
-        static class EffectsController_GetBloodColor_Patch
+        [HarmonyPatch( typeof( EffectsController ), "GetBloodColor" )]
+        private static class EffectsController_GetBloodColor_Patch
         {
-            public static void Postfix(ref BloodColor color, ref Color __result)
+            public static void Postfix( ref BloodColor color, ref Color __result )
             {
-                if (color == BloodColor.Green && Slimer.overrideBloodColor > 0 )
+                if ( color == BloodColor.Green && Slimer.overrideBloodColor > 0 )
                 {
                     __result = Brostbuster.SlimerColor;
                 }

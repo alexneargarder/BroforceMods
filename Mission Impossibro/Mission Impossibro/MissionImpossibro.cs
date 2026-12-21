@@ -14,21 +14,22 @@ namespace Mission_Impossibro
     public class MissionImpossibro : CustomHero
     {
         // Sprite variables
-        Material normalMaterial, stealthMaterial, normalGunMaterial, stealthGunMaterial, normalAvatarMaterial, stealthAvatarMaterial;
+        private Material normalMaterial, stealthMaterial, normalGunMaterial, stealthGunMaterial, normalAvatarMaterial, stealthAvatarMaterial;
+
         // Audio Variables
         public AudioClip[] tranqGunSounds;
         public AudioClip[] detonatorSound;
 
         // Primary variables
-        TranqDart lastFiredTranq;
-        float fireCooldown;
+        private TranqDart lastFiredTranq;
+        private float fireCooldown;
         protected const float bulletSpeed = 600f;
         protected bool wallHangFiring = false;
         public static Dictionary<Unit, int> bossHitCounter = new Dictionary<Unit, int>();
         protected const float originalFireRate = 0.3f;
 
         // Grapple variables
-        LineRenderer grappleLine;
+        private LineRenderer grappleLine;
         protected Vector3 grappleHitPoint;
         protected const float grappleRange = 300f;
         protected const float grappleSpeed = 200f;
@@ -77,24 +78,28 @@ namespace Mission_Impossibro
             gumPrefab = CustomSachelPack.CreatePrefab<ExplosiveGum>();
 
             grappleLine = new GameObject( "GrappleLine", new Type[] { typeof( LineRenderer ) } ).GetComponent<LineRenderer>();
-            grappleLine.transform.parent = this.transform;
+            grappleLine.transform.parent = transform;
             grappleLine.material = ResourcesController.GetMaterial( DirectoryPath, "line.png" );
             grappleLine.material.mainTexture.wrapMode = TextureWrapMode.Repeat;
 
-            this.meleeType = MeleeType.Punch;
-            this.currentMeleeType = MeleeType.Punch;
+            meleeType = MeleeType.Punch;
+            currentMeleeType = MeleeType.Punch;
 
-            this.gunSpriteHangingFrame = 9;
+            gunSpriteHangingFrame = 9;
 
-            this.canCeilingHang = true;
+            canCeilingHang = true;
         }
 
         public override void PreloadAssets()
         {
-            CustomHero.PreloadSprites( DirectoryPath, new List<string> { "spriteStealth.png", "gunSpriteStealth.png", "avatar.png", "avatarStealth.png" } );
-            CustomHero.PreloadSprites( ProjectilePath, new List<string> { "TranqDart.png", "Explosive.png", "ExplosiveGum.png" } );
+            PreloadSprites( DirectoryPath, new List<string> { "spriteStealth.png", "gunSpriteStealth.png", "avatar.png", "avatarStealth.png" } );
+            PreloadSprites( ProjectilePath, new List<string> { "TranqDart.png", "Explosive.png", "ExplosiveGum.png" } );
 
-            CustomHero.PreloadSounds( SoundPath, new List<string> { "gun1.wav", "gun2.wav", "gun3.wav", "gun4.wav", "gun5.wav", "gun6.wav", "gun7.wav", "Click_Metal1.wav", "Click_Metal2.wav", "Click_Metal3.wav", "Click_Metal5.wav", "Click_Metal6.wav" } );
+            PreloadSounds( SoundPath, new List<string>
+            {
+                "gun1.wav", "gun2.wav", "gun3.wav", "gun4.wav", "gun5.wav", "gun6.wav", "gun7.wav", "Click_Metal1.wav", "Click_Metal2.wav", "Click_Metal3.wav",
+                "Click_Metal5.wav", "Click_Metal6.wav"
+            } );
         }
 
         public override void AfterPrefabSetup()
@@ -127,20 +132,20 @@ namespace Mission_Impossibro
         {
             GUILayout.Space( 10 );
             // Only display tooltip if it's currently unset (otherwise we'll display BroMaker's tooltips
-            if ( toggleGrappleKey.OnGUI( out _, ( GUI.tooltip == string.Empty ) ) )
+            if ( toggleGrappleKey.OnGUI( out _, GUI.tooltip == string.Empty ) )
             {
-                MissionImpossibro.PressKeyToToggleGrapple = true;
+                PressKeyToToggleGrapple = true;
             }
             GUILayout.Space( 10 );
 
-            if ( MissionImpossibro.JumpToToggleGrapple != ( MissionImpossibro.JumpToToggleGrapple = GUILayout.Toggle( MissionImpossibro.JumpToToggleGrapple, "Toggle grapple with jump button" ) ) )
+            if ( JumpToToggleGrapple != ( JumpToToggleGrapple = GUILayout.Toggle( JumpToToggleGrapple, "Toggle grapple with jump button" ) ) )
             {
-                this.SaveSettings();
+                SaveSettings();
             }
 
-            if ( MissionImpossibro.PressKeyToToggleGrapple != ( MissionImpossibro.PressKeyToToggleGrapple = GUILayout.Toggle( MissionImpossibro.PressKeyToToggleGrapple, "Toggle grapple with custom keybinding" ) ) )
+            if ( PressKeyToToggleGrapple != ( PressKeyToToggleGrapple = GUILayout.Toggle( PressKeyToToggleGrapple, "Toggle grapple with custom keybinding" ) ) )
             {
-                this.SaveSettings();
+                SaveSettings();
             }
         }
 
@@ -148,70 +153,73 @@ namespace Mission_Impossibro
         {
             base.Start();
 
-            this.normalMaterial = this.material;
-            this.stealthMaterial = ResourcesController.GetMaterial( DirectoryPath, "spriteStealth.png" );
+            normalMaterial = material;
+            stealthMaterial = ResourcesController.GetMaterial( DirectoryPath, "spriteStealth.png" );
 
-            this.normalGunMaterial = this.gunSprite.meshRender.material;
-            this.stealthGunMaterial = ResourcesController.GetMaterial( DirectoryPath, "gunSpriteStealth.png" );
+            normalGunMaterial = gunSprite.meshRender.material;
+            stealthGunMaterial = ResourcesController.GetMaterial( DirectoryPath, "gunSpriteStealth.png" );
 
-            this.normalAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "avatar.png" );
-            this.stealthAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "avatarStealth.png" );
+            normalAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "avatar.png" );
+            stealthAvatarMaterial = ResourcesController.GetMaterial( DirectoryPath, "avatarStealth.png" );
 
-            this.RegisterTintMaterial( this.normalMaterial );
-            this.RegisterTintMaterial( this.stealthMaterial );
+            RegisterTintMaterial( normalMaterial );
+            RegisterTintMaterial( stealthMaterial );
         }
 
         protected override void Update()
         {
             base.Update();
-            if ( this.acceptedDeath ) return;
-
-            this.sachelPackCooldown -= this.t;
-
-            if ( this.fireCooldown > 0 )
+            if ( acceptedDeath )
             {
-                this.fireCooldown -= this.t;
+                return;
+            }
+
+            sachelPackCooldown -= t;
+
+            if ( fireCooldown > 0 )
+            {
+                fireCooldown -= t;
             }
             if ( grappleCooldown > 0 )
             {
-                grappleCooldown -= this.t;
+                grappleCooldown -= t;
             }
             if ( specialTime > 0 )
             {
-                specialTime -= this.t;
+                specialTime -= t;
                 if ( specialTime <= 0 )
                 {
                     StartDetonating();
                 }
             }
 
-            if ( this.wallHangFiring && !this.wallDrag )
+            if ( wallHangFiring && !wallDrag )
             {
-                this.wallHangFiring = false;
+                wallHangFiring = false;
             }
 
-            if ( this.grappleAttached )
+            if ( grappleAttached )
             {
                 // Detach grapple using jump
-                if ( MissionImpossibro.JumpToToggleGrapple && this.buttonJump && !this.wasButtonJump && this.grappleCooldown <= 0 )
+                if ( JumpToToggleGrapple && buttonJump && !wasButtonJump && grappleCooldown <= 0 )
                 {
                     DetachGrapple();
                 }
                 // Detach grapple using custom key
-                else if ( MissionImpossibro.PressKeyToToggleGrapple && MissionImpossibro.toggleGrappleKey[this.playerNum].PressedDown() && this.grappleCooldown <= 0 )
+                else if ( PressKeyToToggleGrapple && toggleGrappleKey[playerNum].PressedDown() && grappleCooldown <= 0 )
                 {
                     DetachGrapple();
                 }
                 // Switch to climbing along ceiling if close enough and holding left or right
-                else if ( ( this.right || this.left ) && this.CloseEnoughToClimbAlongCeiling() )
+                else if ( ( right || left ) && CloseEnoughToClimbAlongCeiling() )
                 {
-                    this.DetachGrapple();
-                    this.StartHanging();
+                    DetachGrapple();
+                    StartHanging();
                 }
             }
 
             // Attach grapple using custom key
-            if ( MissionImpossibro.PressKeyToToggleGrapple && MissionImpossibro.toggleGrappleKey[this.playerNum].PressedDown() && !this.grappleAttached && this.grappleCooldown <= 0 && !this.doingMelee && SearchForGrapplePoint() )
+            if ( PressKeyToToggleGrapple && toggleGrappleKey[playerNum].PressedDown() && !grappleAttached && grappleCooldown <= 0 && !doingMelee && SearchForGrapplePoint() )
             {
                 AttachGrapple();
             }
@@ -221,17 +229,17 @@ namespace Mission_Impossibro
         {
             base.OnDeath();
             InstantDetachGrapple();
-            this.specialTime = 0;
-            this.triggeringExplosives = this.stealthActive = this.usingSpecial = false;
+            specialTime = 0;
+            triggeringExplosives = stealthActive = usingSpecial = false;
         }
 
         protected override void OnRevived()
         {
             base.OnRevived();
-            this.usingSpecial = false;
-            base.GetComponent<Renderer>().material = this.normalMaterial;
-            this.gunSprite.meshRender.material = this.normalGunMaterial;
-            this.stealthActive = false;
+            usingSpecial = false;
+            GetComponent<Renderer>().material = normalMaterial;
+            gunSprite.meshRender.material = normalGunMaterial;
+            stealthActive = false;
         }
 
         protected override void LateUpdate()
@@ -239,7 +247,7 @@ namespace Mission_Impossibro
             base.LateUpdate();
 
             // Detach grapple if block it's attached to is destroyed
-            if ( this.grappleAttached && this.wasAttachedToBlock && ( this.grappleAttachBlock == null || this.grappleAttachBlock.destroyed || this.grappleAttachBlock.health <= 0 ) )
+            if ( grappleAttached && wasAttachedToBlock && ( grappleAttachBlock == null || grappleAttachBlock.destroyed || grappleAttachBlock.health <= 0 ) )
             {
                 DetachGrapple();
             }
@@ -247,12 +255,13 @@ namespace Mission_Impossibro
         #endregion
 
         // Grapple methods
+
         #region Grapple
         protected override void AirJump()
         {
             base.AirJump();
 
-            if ( MissionImpossibro.JumpToToggleGrapple && !this.grappleAttached && this.grappleCooldown <= 0 && !this.doingMelee && SearchForGrapplePoint() )
+            if ( JumpToToggleGrapple && !grappleAttached && grappleCooldown <= 0 && !doingMelee && SearchForGrapplePoint() )
             {
                 AttachGrapple();
             }
@@ -260,22 +269,22 @@ namespace Mission_Impossibro
 
         protected override void CalculateMovement()
         {
-            if ( this.grappleAttached )
+            if ( grappleAttached )
             {
                 base.CalculateMovement();
-                if ( this.up )
+                if ( up )
                 {
-                    this.yI = grappleSpeed;
+                    yI = grappleSpeed;
                 }
-                else if ( this.down )
+                else if ( down )
                 {
-                    this.yI = -grappleSpeed;
+                    yI = -grappleSpeed;
                 }
                 else
                 {
-                    this.yI = 0;
+                    yI = 0;
                 }
-                this.xI = 0;
+                xI = 0;
             }
             else
             {
@@ -285,20 +294,20 @@ namespace Mission_Impossibro
 
         protected override void ApplyFallingGravity()
         {
-            if ( !this.grappleAttached )
+            if ( !grappleAttached )
             {
                 base.ApplyFallingGravity();
             }
             // Make bro able to cling to walls indefinitely
-            if ( this.wallDrag && this.yI < 0 )
+            if ( wallDrag && yI < 0 )
             {
-                if ( this.down )
+                if ( down )
                 {
-                    this.yI = -100;
+                    yI = -100;
                 }
                 else
                 {
-                    this.yI = 0;
+                    yI = 0;
                 }
             }
         }
@@ -306,7 +315,7 @@ namespace Mission_Impossibro
         protected override void RunMovement()
         {
             base.RunMovement();
-            if ( this.grappleAttached )
+            if ( grappleAttached )
             {
                 UpdateGrapplePosition();
             }
@@ -314,9 +323,9 @@ namespace Mission_Impossibro
 
         public bool SearchForGrapplePoint()
         {
-            if ( Physics.Raycast( base.transform.position, Vector3.up, out raycastHit, grappleRange, this.groundLayer | this.barrierLayer ) )
+            if ( Physics.Raycast( transform.position, Vector3.up, out raycastHit, grappleRange, groundLayer | barrierLayer ) )
             {
-                grappleHitPoint = this.raycastHit.point;
+                grappleHitPoint = raycastHit.point;
                 return true;
             }
             return false;
@@ -325,49 +334,49 @@ namespace Mission_Impossibro
         public void AttachGrapple()
         {
             SetGestureAnimation( GestureElement.Gestures.None );
-            this.grappleLine.enabled = true;
-            grappleAttachBlock = this.raycastHit.collider.gameObject.GetComponent<Block>();
-            this.wasAttachedToBlock = ( grappleAttachBlock != null );
-            this.grappleLine.SetPosition( 0, base.transform.position + this.grappleOffset );
-            this.grappleLine.SetPosition( 1, this.grappleHitPoint );
-            float magnitude = ( this.grappleHitPoint - ( base.transform.position + this.grappleOffset ) ).magnitude;
-            this.grappleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * this.grappleMaterialScale, 1f ) );
-            this.grappleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * this.grappleMaterialOffset, 0f ) );
-            this.grappleLine.startWidth = 1.5f;
-            this.grappleLine.endWidth = 1.5f;
+            grappleLine.enabled = true;
+            grappleAttachBlock = raycastHit.collider.gameObject.GetComponent<Block>();
+            wasAttachedToBlock = grappleAttachBlock != null;
+            grappleLine.SetPosition( 0, transform.position + grappleOffset );
+            grappleLine.SetPosition( 1, grappleHitPoint );
+            float magnitude = ( grappleHitPoint - ( transform.position + grappleOffset ) ).magnitude;
+            grappleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * grappleMaterialScale, 1f ) );
+            grappleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * grappleMaterialOffset, 0f ) );
+            grappleLine.startWidth = 1.5f;
+            grappleLine.endWidth = 1.5f;
             grappleAttached = true;
-            this.grappleCooldown = 0.1f;
-            this.grappleFrame = 0;
-            this.frameRate = 0.05f;
-            this.chimneyFlip = false;
+            grappleCooldown = 0.1f;
+            grappleFrame = 0;
+            frameRate = 0.05f;
+            chimneyFlip = false;
         }
 
         public void DetachGrapple()
         {
-            this.grappleLine.enabled = false;
+            grappleLine.enabled = false;
             grappleAttached = false;
-            this.grappleCooldown = 0.1f;
-            this.exitingGrapple = true;
+            grappleCooldown = 0.1f;
+            exitingGrapple = true;
         }
 
         // Doesn't play detach grapple animation
         public void InstantDetachGrapple()
         {
-            this.DeactivateGun();
-            this.grappleLine.enabled = false;
-            this.grappleAttached = false;
-            this.exitingGrapple = false;
-            this.grappleCooldown = 0.1f;
+            DeactivateGun();
+            grappleLine.enabled = false;
+            grappleAttached = false;
+            exitingGrapple = false;
+            grappleCooldown = 0.1f;
         }
 
         public void UpdateGrapplePosition()
         {
-            this.grappleLine.SetPosition( 0, base.transform.position + this.grappleOffset );
-            float magnitude = ( this.grappleHitPoint - ( base.transform.position + this.grappleOffset ) ).magnitude;
-            this.grappleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * this.grappleMaterialScale, 1f ) );
-            this.grappleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * this.grappleMaterialOffset, 0f ) );
+            grappleLine.SetPosition( 0, transform.position + grappleOffset );
+            float magnitude = ( grappleHitPoint - ( transform.position + grappleOffset ) ).magnitude;
+            grappleLine.material.SetTextureScale( "_MainTex", new Vector2( magnitude * grappleMaterialScale, 1f ) );
+            grappleLine.material.SetTextureOffset( "_MainTex", new Vector2( magnitude * grappleMaterialOffset, 0f ) );
             // Detach grapple if above hit point
-            if ( base.transform.position.y + 5 > this.grappleHitPoint.y || Mathf.Abs( base.transform.position.x - this.grappleHitPoint.x ) > 20 )
+            if ( transform.position.y + 5 > grappleHitPoint.y || Mathf.Abs( transform.position.x - grappleHitPoint.x ) > 20 )
             {
                 DetachGrapple();
             }
@@ -375,13 +384,13 @@ namespace Mission_Impossibro
 
         protected override void ChangeFrame()
         {
-            if ( !( this.grappleAttached || this.exitingGrapple ) && !( this.IsHangingOneArmed() && this.usingSpecial ) )
+            if ( !( grappleAttached || exitingGrapple ) && !( IsHangingOneArmed() && usingSpecial ) )
             {
                 base.ChangeFrame();
             }
             else
             {
-                if ( this.usingSpecial )
+                if ( usingSpecial )
                 {
                     AnimateSpecial();
                 }
@@ -394,76 +403,76 @@ namespace Mission_Impossibro
 
         public void AnimateGrapple()
         {
-            if ( this.recalling )
+            if ( recalling )
             {
                 return;
             }
-            this.SetSpriteOffset( 0f, 0f );
+            SetSpriteOffset( 0f, 0f );
 
             // Hold frame
-            if ( !this.exitingGrapple && this.grappleFrame >= 2 )
+            if ( !exitingGrapple && grappleFrame >= 2 )
             {
-                if ( !this.stealthActive )
+                if ( !stealthActive )
                 {
                     // Tranq gun offset
-                    this.SetGunPosition( 3.4f, -1.1f );
-                    this.ActivateGun();
+                    SetGunPosition( 3.4f, -1.1f );
+                    ActivateGun();
                 }
                 else
                 {
                     // Explosives offset
-                    this.SetGunPosition( 3f, 0f );
-                    this.ActivateGun();
+                    SetGunPosition( 3f, 0f );
+                    ActivateGun();
                 }
-                this.grappleFrame = 2;
+                grappleFrame = 2;
             }
-            else if ( this.exitingGrapple )
+            else if ( exitingGrapple )
             {
                 // Deactivate gun once we've moved to the next frame where he's holding another gun if not in stealth
-                if ( !this.stealthActive && this.grappleFrame == 3 )
+                if ( !stealthActive && grappleFrame == 3 )
                 {
-                    this.DeactivateGun();
+                    DeactivateGun();
                 }
                 // Finished exiting grapple
-                else if ( this.grappleFrame > 4 )
+                else if ( grappleFrame > 4 )
                 {
-                    base.frame = 0;
-                    this.SetGunPosition( 0, 0 );
-                    this.ActivateGun();
-                    this.sprite.SetLowerLeftPixel( 0, this.spritePixelHeight );
-                    this.exitingGrapple = false;
+                    frame = 0;
+                    SetGunPosition( 0, 0 );
+                    ActivateGun();
+                    sprite.SetLowerLeftPixel( 0, spritePixelHeight );
+                    exitingGrapple = false;
                     return;
                 }
                 // First frame of exitingGrapple
-                else if ( !this.stealthActive )
+                else if ( !stealthActive )
                 {
-                    this.SetGunPosition( 3.4f, -1.1f );
+                    SetGunPosition( 3.4f, -1.1f );
                 }
                 // All frames of exiting grapple
                 else
                 {
-                    this.SetGunPosition( 3f, 0f );
+                    SetGunPosition( 3f, 0f );
                 }
             }
             // Entering frames deactivate gun if stealth is not active
-            else if ( !this.stealthActive )
+            else if ( !stealthActive )
             {
-                this.DeactivateGun();
+                DeactivateGun();
             }
             // Set stealth gun offset
             else
             {
-                this.SetGunPosition( 3f, 0f );
+                SetGunPosition( 3f, 0f );
             }
-            this.sprite.SetLowerLeftPixel( this.grappleFrame * this.spritePixelWidth, 7 * this.spritePixelHeight );
-            ++this.grappleFrame;
+            sprite.SetLowerLeftPixel( grappleFrame * spritePixelWidth, 7 * spritePixelHeight );
+            ++grappleFrame;
         }
 
         public override void PlayChimneyFlipSound( float volume )
         {
             base.PlayChimneyFlipSound( volume );
 
-            if ( this.grappleAttached )
+            if ( grappleAttached )
             {
                 DetachGrapple();
             }
@@ -471,7 +480,7 @@ namespace Mission_Impossibro
 
         protected override void PressHighFiveMelee( bool forceHighFive = false )
         {
-            if ( this.grappleAttached || this.exitingGrapple )
+            if ( grappleAttached || exitingGrapple )
             {
                 InstantDetachGrapple();
             }
@@ -480,7 +489,7 @@ namespace Mission_Impossibro
 
         protected override void PlayFootStepSound( AudioClip[] clips, float v, float p )
         {
-            if ( !this.grappleAttached )
+            if ( !grappleAttached )
             {
                 base.PlayFootStepSound( clips, v, p );
             }
@@ -488,74 +497,78 @@ namespace Mission_Impossibro
 
         public override void SetGestureAnimation( GestureElement.Gestures gesture )
         {
-            if ( !( this.grappleAttached || this.exitingGrapple ) )
+            if ( !( grappleAttached || exitingGrapple ) )
             {
                 base.SetGestureAnimation( gesture );
                 // Check if elbow slamming
                 if ( gesture == GestureElement.Gestures.Flex )
                 {
-                    this.isElbowSlamming = (bool)Traverse.Create( this ).Field( "isElbowSlamming" ).GetValue();
+                    isElbowSlamming = (bool)Traverse.Create( this ).Field( "isElbowSlamming" ).GetValue();
                 }
             }
         }
 
         protected override void Land()
         {
-            if ( !this.grappleAttached )
+            if ( !grappleAttached )
             {
                 // Prevent mooks from noticing land
-                if ( this.stealthActive && !this.isElbowSlamming )
+                if ( stealthActive && !isElbowSlamming )
                 {
-                    this.yI = -100f;
+                    yI = -100f;
                     base.Land();
                 }
                 else
                 {
                     base.Land();
                 }
-                this.isElbowSlamming = false;
+                isElbowSlamming = false;
             }
         }
 
         protected override bool CanCheckClimbAlongCeiling()
         {
-            return this.health > 0 && !this.down && !this.grappleAttached && Physics.CheckSphere( new Vector3( base.X, base.Y + this.headHeight, 0f ), (float)( this.checkCeilingForHangRadius + ( ( this.yI <= 0f ) ? 0 : -2 ) ), Map.groundLayer );
+            return health > 0 && !down && !grappleAttached &&
+                   Physics.CheckSphere( new Vector3( X, Y + headHeight, 0f ), (float)( checkCeilingForHangRadius + ( yI <= 0f ? 0 : -2 ) ), Map.groundLayer );
         }
 
         protected virtual bool CloseEnoughToClimbAlongCeiling()
         {
-            return this.health > 0 && !this.usingSpecial && Physics.CheckSphere( new Vector3( base.X, base.Y + this.headHeight, 0f ), (float)( this.checkCeilingForHangRadius + ( ( this.yI <= 0f ) ? 0 : -2 ) ), Map.groundLayer );
+            return health > 0 && !usingSpecial &&
+                   Physics.CheckSphere( new Vector3( X, Y + headHeight, 0f ), (float)( checkCeilingForHangRadius + ( yI <= 0f ? 0 : -2 ) ), Map.groundLayer );
         }
 
         protected virtual bool IsHangingOneArmed()
         {
-            return ( base.actionState == ActionState.Hanging ) || ( base.actionState == ActionState.ClimbingLadder && this.hangingOneArmed ) || ( this.attachedToZipline != null && base.actionState == ActionState.Jumping );
+            return actionState == ActionState.Hanging || ( actionState == ActionState.ClimbingLadder && hangingOneArmed ) ||
+                   ( attachedToZipline != null && actionState == ActionState.Jumping );
         }
         #endregion
 
         // Primary fire methods
+
         #region Primary
         protected override void SetGunPosition( float xOffset, float yOffset )
         {
             // Fixes arms being offset from body
-            if ( !this.stealthActive )
+            if ( !stealthActive )
             {
                 base.SetGunPosition( xOffset, yOffset );
             }
             else
             {
-                this.gunSprite.transform.localPosition = new Vector3( xOffset, yOffset + 0.4f, -.001f );
+                gunSprite.transform.localPosition = new Vector3( xOffset, yOffset + 0.4f, -.001f );
             }
 
         }
 
         protected override void StartFiring()
         {
-            if ( this.fireDelay <= 0f )
+            if ( fireDelay <= 0f )
             {
-                if ( this.fireCooldown <= 0 )
+                if ( fireCooldown <= 0 )
                 {
-                    this.fireCounter = this.fireRate;
+                    fireCounter = fireRate;
                 }
             }
             if ( !readyToDetonate )
@@ -566,7 +579,7 @@ namespace Mission_Impossibro
 
         protected override void RunFiring()
         {
-            if ( !( this.triggeringExplosives || this.usingSpecial ) )
+            if ( !( triggeringExplosives || usingSpecial ) )
             {
                 base.RunFiring();
             }
@@ -574,116 +587,117 @@ namespace Mission_Impossibro
 
         protected override void UseFire()
         {
-            if ( this.doingMelee )
+            if ( doingMelee )
             {
-                this.CancelMelee();
+                CancelMelee();
             }
-            float num = base.transform.localScale.x;
-            if ( !base.IsMine && base.Syncronize )
+            float num = transform.localScale.x;
+            if ( !IsMine && Syncronize )
             {
-                num = (float)this.syncedDirection;
+                num = (float)syncedDirection;
             }
             if ( Connect.IsOffline )
             {
-                this.syncedDirection = (int)base.transform.localScale.x;
+                syncedDirection = (int)transform.localScale.x;
             }
 
             // Fire while on zipline / hanging
-            if ( this.IsHangingOneArmed() )
+            if ( IsHangingOneArmed() )
             {
-                this.FireWeapon( base.X + num * 4f, base.Y + 5f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 4f, Y + 5f, num * bulletSpeed, 0 );
             }
             // Fire while on grapple
-            else if ( this.grappleAttached || this.exitingGrapple )
+            else if ( grappleAttached || exitingGrapple )
             {
-                this.FireWeapon( base.X + num * 14f, base.Y + 10f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 14f, Y + 10f, num * bulletSpeed, 0 );
             }
             // Fire while wall dragging
-            else if ( this.WallDrag )
+            else if ( WallDrag )
             {
                 num *= -1;
-                this.FireWeapon( base.X + num * 14f, base.Y + 10f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 14f, Y + 10f, num * bulletSpeed, 0 );
             }
             // Stealth fire
             else if ( stealthActive )
             {
-                this.FireWeapon( base.X + num * 12f, base.Y + 10f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 12f, Y + 10f, num * bulletSpeed, 0 );
             }
             // Normal fire ducking
-            else if ( this.ducking )
+            else if ( ducking )
             {
-                this.FireWeapon( base.X + num * 14f, base.Y + 7f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 14f, Y + 7f, num * bulletSpeed, 0 );
             }
             // Normal fire
             else
             {
-                this.FireWeapon( base.X + num * 12f, base.Y + 10f, num * bulletSpeed, 0 );
+                FireWeapon( X + num * 12f, Y + 10f, num * bulletSpeed, 0 );
             }
 
-            if ( !this.stealthActive )
+            if ( !stealthActive )
             {
-                Map.DisturbWildLife( base.X, base.Y, 60f, base.playerNum );
+                Map.DisturbWildLife( X, Y, 60f, playerNum );
             }
 
-            this.fireCooldown = this.fireRate - 0.12f;
+            fireCooldown = fireRate - 0.12f;
         }
 
         protected override void FireWeapon( float x, float y, float xSpeed, float ySpeed )
         {
             // Fire tranq dart
-            if ( !this.stealthActive )
+            if ( !stealthActive )
             {
                 y += 3;
 
-                if ( this.grappleAttached )
+                if ( grappleAttached )
                 {
-                    this.gunFrame = 1;
-                    this.SetGunSprite( this.gunFrame + 22, 0 );
+                    gunFrame = 1;
+                    SetGunSprite( gunFrame + 22, 0 );
                 }
-                else if ( !this.wallDrag )
+                else if ( !wallDrag )
                 {
-                    this.gunFrame = 3;
-                    this.SetGunSprite( this.gunFrame, 0 );
+                    gunFrame = 3;
+                    SetGunSprite( gunFrame, 0 );
                 }
                 else
                 {
-                    this.gunFrame = 3;
+                    gunFrame = 3;
                 }
 
-                this.TriggerBroFireEvent();
-                EffectsController.CreateMuzzleFlashEffect( x, y, -25f, xSpeed * 0.15f, ySpeed * 0.15f, base.transform );
-                lastFiredTranq = ProjectileController.SpawnProjectileLocally( this.projectile, this, x, y, xSpeed, ySpeed, base.playerNum ) as TranqDart;
+                TriggerBroFireEvent();
+                EffectsController.CreateMuzzleFlashEffect( x, y, -25f, xSpeed * 0.15f, ySpeed * 0.15f, transform );
+                lastFiredTranq = ProjectileController.SpawnProjectileLocally( projectile, this, x, y, xSpeed, ySpeed, playerNum ) as TranqDart;
                 lastFiredTranq.Setup();
 
                 // Play tranq dart gun sound
-                Sound.GetInstance().PlaySoundEffectAt( tranqGunSounds, 0.5f, base.transform.position, 1f + this.pitchShiftAmount, true, false, false, 0f );
+                Sound.GetInstance().PlaySoundEffectAt( tranqGunSounds, 0.5f, transform.position, 1f + pitchShiftAmount, true, false, false, 0f );
             }
             // Place explosive
-            else if ( !this.triggeringExplosives && this.currentExplosives.Count < MaxExplosives )
+            else if ( !triggeringExplosives && currentExplosives.Count < MaxExplosives )
             {
-                this.gunFrame = 3;
-                this.SetGunSprite( this.gunFrame, 0 );
+                gunFrame = 3;
+                SetGunSprite( gunFrame, 0 );
 
                 Explosive explosive;
                 float horizontalSpeed = 100f;
                 float verticalSpeed = 50f;
-                if ( this.down )
+                if ( down )
                 {
                     horizontalSpeed = 0f;
                     verticalSpeed = -100f;
                 }
-                else if ( this.up )
+                else if ( up )
                 {
                     horizontalSpeed = 0f;
                     verticalSpeed = 175f;
                 }
-                currentExplosives.Add( explosive = ProjectileController.SpawnProjectileLocally( this.explosivePrefab, this, base.X + base.transform.localScale.x * 6f, base.Y + 10f, base.transform.localScale.x * horizontalSpeed + ( this.xI / 2 ), verticalSpeed + ( this.yI / 2 ), base.playerNum ) as Explosive );
-                explosive.life = this.specialTime + 4f;
+                currentExplosives.Add( explosive = ProjectileController.SpawnProjectileLocally( explosivePrefab, this, X + transform.localScale.x * 6f, Y + 10f,
+                    transform.localScale.x * horizontalSpeed + xI / 2, verticalSpeed + yI / 2, playerNum ) as Explosive );
+                explosive.life = specialTime + 4f;
                 explosive.enabled = true;
 
                 // Play explosives throw sound
 
-                if ( this.currentExplosives.Count == MaxExplosives )
+                if ( currentExplosives.Count == MaxExplosives )
                 {
                     readyToDetonate = false;
                 }
@@ -697,247 +711,247 @@ namespace Mission_Impossibro
 
         protected override void RunGun()
         {
-            if ( !this.WallDrag && !this.acceptedDeath )
+            if ( !WallDrag && !acceptedDeath )
             {
                 // Firing tranq gun
-                if ( !this.stealthActive && !( this.grappleAttached || this.exitingGrapple ) )
+                if ( !stealthActive && !( grappleAttached || exitingGrapple ) )
                 {
-                    if ( this.gunFrame > 0 )
+                    if ( gunFrame > 0 )
                     {
-                        this.gunCounter += this.t;
-                        if ( this.gunCounter > 0.0334f )
+                        gunCounter += t;
+                        if ( gunCounter > 0.0334f )
                         {
-                            this.gunCounter -= 0.0334f;
-                            this.gunFrame--;
-                            if ( this.gunFrame < 1 && this.fire )
+                            gunCounter -= 0.0334f;
+                            gunFrame--;
+                            if ( gunFrame < 1 && fire )
                             {
-                                this.gunFrame = 1;
+                                gunFrame = 1;
                             }
-                            this.SetGunSprite( this.gunFrame, 0 );
+                            SetGunSprite( gunFrame, 0 );
                         }
                     }
                     else
                     {
-                        this.SetGunSprite( 0, 0 );
+                        SetGunSprite( 0, 0 );
                     }
                 }
                 // Trigerring explosives
-                else if ( this.triggeringExplosives )
+                else if ( triggeringExplosives )
                 {
-                    this.gunCounter += this.t;
-                    if ( this.gunCounter > 0.12f )
+                    gunCounter += t;
+                    if ( gunCounter > 0.12f )
                     {
-                        this.gunCounter -= 0.12f;
-                        ++this.gunFrame;
+                        gunCounter -= 0.12f;
+                        ++gunFrame;
                     }
                     // Use other animation when hanging
-                    if ( this.IsHangingOneArmed() )
+                    if ( IsHangingOneArmed() )
                     {
-                        if ( this.gunFrame < 4 )
+                        if ( gunFrame < 4 )
                         {
                             // Use lowerleftpixel function to ignore hanging frames
-                            this.gunSprite.SetLowerLeftPixel( ( 27 + this.gunFrame ) * this.gunSpritePixelWidth, 32f );
-                            if ( this.gunFrame == 3 && !this.recalling && !this.playedTriggerSound )
+                            gunSprite.SetLowerLeftPixel( ( 27 + gunFrame ) * gunSpritePixelWidth, 32f );
+                            if ( gunFrame == 3 && !recalling && !playedTriggerSound )
                             {
-                                Sound.GetInstance().PlaySoundEffectAt( detonatorSound, 0.8f, base.transform.position, 1f, true, true, false, 0f );
+                                Sound.GetInstance().PlaySoundEffectAt( detonatorSound, 0.8f, transform.position, 1f, true, true, false, 0f );
                                 //this.gunCounter -= 0.06f;
-                                this.playedTriggerSound = true;
+                                playedTriggerSound = true;
                             }
                         }
                         else
                         {
-                            if ( !this.usingSpecial )
+                            if ( !usingSpecial )
                             {
-                                this.StopSpecial();
+                                StopSpecial();
                             }
-                            this.gunFrame = 3;
+                            gunFrame = 3;
                             // Use lowerleftpixel function to ignore hanging frames
-                            this.gunSprite.SetLowerLeftPixel( ( 27 + this.gunFrame ) * this.gunSpritePixelWidth, 32f );
+                            gunSprite.SetLowerLeftPixel( ( 27 + gunFrame ) * gunSpritePixelWidth, 32f );
                         }
                     }
                     else
                     {
-                        if ( this.gunFrame < 3 )
+                        if ( gunFrame < 3 )
                         {
                             // Use lowerleftpixel function to ignore hanging frames
-                            this.gunSprite.SetLowerLeftPixel( ( 18 + this.gunFrame ) * this.gunSpritePixelWidth, 32f );
-                            if ( this.gunFrame == 2 && !this.recalling && !this.playedTriggerSound )
+                            gunSprite.SetLowerLeftPixel( ( 18 + gunFrame ) * gunSpritePixelWidth, 32f );
+                            if ( gunFrame == 2 && !recalling && !playedTriggerSound )
                             {
-                                Sound.GetInstance().PlaySoundEffectAt( detonatorSound, 0.8f, base.transform.position, 1f, true, true, false, 0f );
+                                Sound.GetInstance().PlaySoundEffectAt( detonatorSound, 0.8f, transform.position, 1f, true, true, false, 0f );
                                 //this.gunCounter -= 0.06f;
-                                this.playedTriggerSound = true;
+                                playedTriggerSound = true;
                             }
                         }
                         else
                         {
-                            if ( !this.usingSpecial )
+                            if ( !usingSpecial )
                             {
-                                this.StopSpecial();
+                                StopSpecial();
                             }
-                            this.gunFrame = 2;
+                            gunFrame = 2;
                             // Use lowerleftpixel function to ignore hanging frames
-                            this.gunSprite.SetLowerLeftPixel( ( 18 + this.gunFrame ) * this.gunSpritePixelWidth, 32f );
+                            gunSprite.SetLowerLeftPixel( ( 18 + gunFrame ) * gunSpritePixelWidth, 32f );
                         }
                     }
                 }
                 // Placing explosives
-                else if ( this.stealthActive && this.currentExplosives.Count < MaxExplosives )
+                else if ( stealthActive && currentExplosives.Count < MaxExplosives )
                 {
-                    if ( this.gunFrame > 0 )
+                    if ( gunFrame > 0 )
                     {
-                        this.gunCounter += this.t;
-                        if ( this.gunCounter > 0.0334f )
+                        gunCounter += t;
+                        if ( gunCounter > 0.0334f )
                         {
-                            this.gunCounter -= 0.0334f;
-                            this.gunFrame--;
-                            this.SetGunSprite( this.gunFrame, 0 );
+                            gunCounter -= 0.0334f;
+                            gunFrame--;
+                            SetGunSprite( gunFrame, 0 );
                         }
                     }
                     else
                     {
-                        this.SetGunSprite( 0, 0 );
+                        SetGunSprite( 0, 0 );
                     }
                 }
                 // Shoot while on grapple
-                else if ( !this.stealthActive && ( this.grappleAttached || this.exitingGrapple ) )
+                else if ( !stealthActive && ( grappleAttached || exitingGrapple ) )
                 {
-                    if ( this.gunFrame > 0 && this.grappleFrame > 0 )
+                    if ( gunFrame > 0 && grappleFrame > 0 )
                     {
-                        this.gunCounter += this.t;
-                        if ( this.gunCounter > 0.0334f )
+                        gunCounter += t;
+                        if ( gunCounter > 0.0334f )
                         {
-                            this.gunCounter -= 0.0334f;
-                            this.gunFrame--;
-                            this.SetGunSprite( this.gunFrame + 22, 0 );
+                            gunCounter -= 0.0334f;
+                            gunFrame--;
+                            SetGunSprite( gunFrame + 22, 0 );
                         }
                     }
-                    else if ( this.grappleFrame > 0 )
+                    else if ( grappleFrame > 0 )
                     {
-                        this.SetGunSprite( 22, 0 );
+                        SetGunSprite( 22, 0 );
                     }
                     else
                     {
-                        this.SetGunSprite( 0, 0 );
+                        SetGunSprite( 0, 0 );
                     }
                 }
                 // Out of explosives, wait to trigger
                 else
                 {
-                    this.SetGunSprite( 18, 0 );
+                    SetGunSprite( 18, 0 );
                 }
             }
             // Shoot while wall clinging
-            else if ( !this.stealthActive && !this.triggeringExplosives && !this.acceptedDeath )
+            else if ( !stealthActive && !triggeringExplosives && !acceptedDeath )
             {
-                if ( this.gunFrame > 0 )
+                if ( gunFrame > 0 )
                 {
-                    this.wallHangFiring = true;
+                    wallHangFiring = true;
 
-                    this.gunCounter += this.t;
-                    if ( this.gunCounter > 0.0334f )
+                    gunCounter += t;
+                    if ( gunCounter > 0.0334f )
                     {
-                        this.gunCounter -= 0.0334f;
-                        this.gunFrame--;
-                        if ( this.gunFrame < 2 && this.fire )
+                        gunCounter -= 0.0334f;
+                        gunFrame--;
+                        if ( gunFrame < 2 && fire )
                         {
-                            this.gunFrame = 2;
+                            gunFrame = 2;
                         }
-                        this.sprite.SetLowerLeftPixel( ( this.gunFrame + 7 ) * this.spritePixelWidth, this.spritePixelHeight * 7 );
+                        sprite.SetLowerLeftPixel( ( gunFrame + 7 ) * spritePixelWidth, spritePixelHeight * 7 );
                     }
                 }
                 // Keep animation ready to fire if we have fired previously
-                else if ( this.wallHangFiring )
+                else if ( wallHangFiring )
                 {
-                    this.sprite.SetLowerLeftPixel( ( this.gunFrame + 7 ) * this.spritePixelWidth, this.spritePixelHeight * 7 );
+                    sprite.SetLowerLeftPixel( ( gunFrame + 7 ) * spritePixelWidth, spritePixelHeight * 7 );
                 }
             }
         }
 
         protected override void AnimateWallDrag()
         {
-            if ( this.wallHangFiring )
+            if ( wallHangFiring )
             {
                 return;
             }
-            this.wallClimbAnticipation = false;
-            if ( this.useNewKnifeClimbingFrames )
+            wallClimbAnticipation = false;
+            if ( useNewKnifeClimbingFrames )
             {
-                if ( this.yI > 100f )
+                if ( yI > 100f )
                 {
-                    if ( this.knifeHand % 2 == 0 )
+                    if ( knifeHand % 2 == 0 )
                     {
-                        if ( base.frame > 1 )
+                        if ( frame > 1 )
                         {
-                            base.frame = 1;
+                            frame = 1;
                         }
-                        int num = 12 + Mathf.Clamp( base.frame, 0, 1 );
-                        this.sprite.SetLowerLeftPixel( (float)( num * this.spritePixelWidth ), (float)( this.spritePixelHeight * 3 ) );
+                        int num = 12 + Mathf.Clamp( frame, 0, 1 );
+                        sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( spritePixelHeight * 3 ) );
                     }
                     else
                     {
-                        if ( base.frame > 1 )
+                        if ( frame > 1 )
                         {
-                            base.frame = 1;
+                            frame = 1;
                         }
-                        int num2 = 22 + Mathf.Clamp( base.frame, 0, 1 );
-                        this.sprite.SetLowerLeftPixel( (float)( num2 * this.spritePixelWidth ), (float)( this.spritePixelHeight * 3 ) );
+                        int num2 = 22 + Mathf.Clamp( frame, 0, 1 );
+                        sprite.SetLowerLeftPixel( (float)( num2 * spritePixelWidth ), (float)( spritePixelHeight * 3 ) );
                     }
                 }
                 else
                 {
-                    if ( base.frame == 2 )
+                    if ( frame == 2 )
                     {
-                        this.PlayKnifeClimbSound();
+                        PlayKnifeClimbSound();
                     }
-                    if ( this.knifeHand % 2 == 0 )
+                    if ( knifeHand % 2 == 0 )
                     {
-                        int num3 = 12 + Mathf.Clamp( base.frame, 0, 4 );
-                        if ( !FluidController.IsSubmerged( this ) && this.down )
+                        int num3 = 12 + Mathf.Clamp( frame, 0, 4 );
+                        if ( !FluidController.IsSubmerged( this ) && down )
                         {
-                            EffectsController.CreateFootPoofEffect( base.X + base.transform.localScale.x * 6f, base.Y + 16f, 0f, Vector3.up * 1f, BloodColor.None );
+                            EffectsController.CreateFootPoofEffect( X + transform.localScale.x * 6f, Y + 16f, 0f, Vector3.up * 1f, BloodColor.None );
                         }
-                        this.sprite.SetLowerLeftPixel( (float)( num3 * this.spritePixelWidth ), (float)( this.spritePixelHeight * 3 ) );
+                        sprite.SetLowerLeftPixel( (float)( num3 * spritePixelWidth ), (float)( spritePixelHeight * 3 ) );
                     }
                     else
                     {
-                        int num4 = 22 + Mathf.Clamp( base.frame, 0, 4 );
-                        if ( !FluidController.IsSubmerged( this ) && this.down )
+                        int num4 = 22 + Mathf.Clamp( frame, 0, 4 );
+                        if ( !FluidController.IsSubmerged( this ) && down )
                         {
-                            EffectsController.CreateFootPoofEffect( base.X + base.transform.localScale.x * 6f, base.Y + 16f, 0f, Vector3.up * 1f, BloodColor.None );
+                            EffectsController.CreateFootPoofEffect( X + transform.localScale.x * 6f, Y + 16f, 0f, Vector3.up * 1f, BloodColor.None );
                         }
-                        this.sprite.SetLowerLeftPixel( (float)( num4 * this.spritePixelWidth ), (float)( this.spritePixelHeight * 3 ) );
+                        sprite.SetLowerLeftPixel( (float)( num4 * spritePixelWidth ), (float)( spritePixelHeight * 3 ) );
                     }
                 }
             }
-            else if ( this.knifeHand % 2 == 0 )
+            else if ( knifeHand % 2 == 0 )
             {
-                int num5 = 11 + Mathf.Clamp( base.frame, 0, 2 );
-                if ( !FluidController.IsSubmerged( this ) && this.down )
+                int num5 = 11 + Mathf.Clamp( frame, 0, 2 );
+                if ( !FluidController.IsSubmerged( this ) && down )
                 {
-                    EffectsController.CreateFootPoofEffect( base.X + base.transform.localScale.x * 6f, base.Y + 12f, 0f, Vector3.up * 1f, BloodColor.None );
+                    EffectsController.CreateFootPoofEffect( X + transform.localScale.x * 6f, Y + 12f, 0f, Vector3.up * 1f, BloodColor.None );
                 }
-                this.sprite.SetLowerLeftPixel( (float)( num5 * this.spritePixelWidth ), (float)this.spritePixelHeight );
+                sprite.SetLowerLeftPixel( (float)( num5 * spritePixelWidth ), (float)spritePixelHeight );
             }
             else
             {
-                int num6 = 14 + Mathf.Clamp( base.frame, 0, 2 );
-                if ( !FluidController.IsSubmerged( this ) && this.down )
+                int num6 = 14 + Mathf.Clamp( frame, 0, 2 );
+                if ( !FluidController.IsSubmerged( this ) && down )
                 {
-                    EffectsController.CreateFootPoofEffect( base.X + base.transform.localScale.x * 6f, base.Y + 12f, 0f, Vector3.up * 1f, BloodColor.None );
+                    EffectsController.CreateFootPoofEffect( X + transform.localScale.x * 6f, Y + 12f, 0f, Vector3.up * 1f, BloodColor.None );
                 }
-                this.sprite.SetLowerLeftPixel( (float)( num6 * this.spritePixelWidth ), (float)this.spritePixelHeight );
+                sprite.SetLowerLeftPixel( (float)( num6 * spritePixelWidth ), (float)spritePixelHeight );
             }
         }
 
         protected override void Jump( bool wallJump )
         {
-            if ( this.grappleAttached )
+            if ( grappleAttached )
             {
                 return;
             }
             if ( wallJump )
             {
-                this.wallHangFiring = false;
+                wallHangFiring = false;
             }
 
             base.Jump( wallJump );
@@ -945,50 +959,51 @@ namespace Mission_Impossibro
         #endregion
 
         // Special methods
+
         #region Special
         protected override void PressSpecial()
         {
-            if ( !this.usingSpecial && !this.stealthActive && !this.hasBeenCoverInAcid && this.SpecialAmmo > 0 )
+            if ( !usingSpecial && !stealthActive && !hasBeenCoverInAcid && SpecialAmmo > 0 )
             {
-                if ( this.grappleAttached )
+                if ( grappleAttached )
                 {
-                    this.usingSpecialFrame = 1;
+                    usingSpecialFrame = 1;
                 }
                 else
                 {
-                    this.usingSpecialFrame = 0;
+                    usingSpecialFrame = 0;
                 }
-                this.usingSpecial = true;
-                this.specialTime = 7f;
-                this.stealthActive = true;
-                Map.ForgetPlayer( base.playerNum, true, false );
-                this.currentExplosives = new List<Explosive>();
-                this.fireRate = 0.3f;
+                usingSpecial = true;
+                specialTime = 7f;
+                stealthActive = true;
+                Map.ForgetPlayer( playerNum, true, false );
+                currentExplosives = new List<Explosive>();
+                fireRate = 0.3f;
             }
-            else if ( this.specialTime > 0 && !this.usingSpecial )
+            else if ( specialTime > 0 && !usingSpecial )
             {
                 StartDetonating();
             }
-            else if ( this.SpecialAmmo <= 0 )
+            else if ( SpecialAmmo <= 0 )
             {
-                HeroController.FlashSpecialAmmo( base.playerNum );
-                this.ActivateGun();
+                HeroController.FlashSpecialAmmo( playerNum );
+                ActivateGun();
             }
         }
 
         protected override void UseSpecial()
         {
-            --this.SpecialAmmo;
+            --SpecialAmmo;
         }
 
         public override bool IsInStealthMode()
         {
-            return this.stealthActive || base.IsInStealthMode();
+            return stealthActive || base.IsInStealthMode();
         }
 
         protected override void AlertNearbyMooks()
         {
-            if ( !this.stealthActive )
+            if ( !stealthActive )
             {
                 base.AlertNearbyMooks();
             }
@@ -996,224 +1011,225 @@ namespace Mission_Impossibro
 
         protected void StartDetonating()
         {
-            if ( !this.triggeringExplosives )
+            if ( !triggeringExplosives )
             {
-                this.specialTime = 0;
-                this.gunCounter = 0;
-                this.triggeringExplosives = true;
-                this.gunFrame = 0;
-                this.gunCounter = 0;
-                this.RunGun();
+                specialTime = 0;
+                gunCounter = 0;
+                triggeringExplosives = true;
+                gunFrame = 0;
+                gunCounter = 0;
+                RunGun();
             }
         }
 
         protected void StopSpecial()
         {
-            this.usingSpecial = true;
-            if ( this.grappleAttached )
+            usingSpecial = true;
+            if ( grappleAttached )
             {
-                this.usingSpecialFrame = 4;
+                usingSpecialFrame = 4;
             }
             else
             {
-                this.usingSpecialFrame = 5;
+                usingSpecialFrame = 5;
             }
-            this.fireRate = originalFireRate;
+            fireRate = originalFireRate;
             // Detonate explosives
-            foreach ( Explosive explosive in this.currentExplosives )
+            foreach ( Explosive explosive in currentExplosives )
             {
                 explosive.life = 0.2f;
             }
-            this.triggeringExplosives = false;
-            this.ChangeFrame();
-            this.RunGun();
-            this.playedTriggerSound = false;
+            triggeringExplosives = false;
+            ChangeFrame();
+            RunGun();
+            playedTriggerSound = false;
         }
 
         protected override void AnimateSpecial()
         {
-            base.frameRate = 0.0667f;
-            if ( this.recalling )
+            frameRate = 0.0667f;
+            if ( recalling )
             {
                 return;
             }
-            if ( this.grappleAttached || this.exitingGrapple )
+            if ( grappleAttached || exitingGrapple )
             {
-                this.DeactivateGun();
+                DeactivateGun();
 
                 // Put on balaclava
-                if ( this.specialTime > 0 )
+                if ( specialTime > 0 )
                 {
-                    if ( this.usingSpecialFrame > 4 )
+                    if ( usingSpecialFrame > 4 )
                     {
-                        this.usingSpecial = false;
-                        base.GetComponent<Renderer>().material = this.stealthMaterial;
-                        this.gunSprite.meshRender.material = this.stealthGunMaterial;
-                        HeroController.SetAvatarMaterial( playerNum, this.stealthAvatarMaterial );
-                        this.stealthActive = true;
-                        this.gunFrame = 0;
-                        this.ActivateGun();
-                        this.SetGunPosition( 3f, 0f );
-                        this.gunFrame = 0;
-                        this.UseSpecial();
-                        this.ChangeFrame();
+                        usingSpecial = false;
+                        GetComponent<Renderer>().material = stealthMaterial;
+                        gunSprite.meshRender.material = stealthGunMaterial;
+                        HeroController.SetAvatarMaterial( playerNum, stealthAvatarMaterial );
+                        stealthActive = true;
+                        gunFrame = 0;
+                        ActivateGun();
+                        SetGunPosition( 3f, 0f );
+                        gunFrame = 0;
+                        UseSpecial();
+                        ChangeFrame();
                         return;
                     }
 
-                    this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 9 * this.spritePixelHeight );
+                    sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 9 * spritePixelHeight );
 
-                    ++this.usingSpecialFrame;
+                    ++usingSpecialFrame;
                 }
                 // Take off balaclava
                 else
                 {
 
-                    if ( this.usingSpecialFrame < 1 )
+                    if ( usingSpecialFrame < 1 )
                     {
-                        this.usingSpecial = false;
-                        base.GetComponent<Renderer>().material = this.normalMaterial;
-                        this.gunSprite.meshRender.material = this.normalGunMaterial;
-                        HeroController.SetAvatarMaterial( playerNum, this.normalAvatarMaterial );
-                        this.stealthActive = false;
-                        this.gunFrame = 0;
-                        this.ActivateGun();
-                        this.ChangeFrame();
+                        usingSpecial = false;
+                        GetComponent<Renderer>().material = normalMaterial;
+                        gunSprite.meshRender.material = normalGunMaterial;
+                        HeroController.SetAvatarMaterial( playerNum, normalAvatarMaterial );
+                        stealthActive = false;
+                        gunFrame = 0;
+                        ActivateGun();
+                        ChangeFrame();
                         return;
                     }
 
-                    this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 9 * this.spritePixelHeight );
+                    sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 9 * spritePixelHeight );
 
-                    --this.usingSpecialFrame;
+                    --usingSpecialFrame;
                 }
             }
             else
             {
-                this.DeactivateGun();
+                DeactivateGun();
                 // Put on balaclava
-                if ( this.specialTime > 0 )
+                if ( specialTime > 0 )
                 {
-                    if ( this.usingSpecialFrame > 5 )
+                    if ( usingSpecialFrame > 5 )
                     {
-                        base.frame = 0;
-                        this.usingSpecial = false;
-                        base.GetComponent<Renderer>().material = this.stealthMaterial;
-                        this.gunSprite.meshRender.material = this.stealthGunMaterial;
-                        HeroController.SetAvatarMaterial( playerNum, this.stealthAvatarMaterial );
-                        this.stealthActive = true;
-                        this.gunFrame = 0;
-                        this.ActivateGun();
-                        this.ChangeFrame();
-                        this.UseSpecial();
+                        frame = 0;
+                        usingSpecial = false;
+                        GetComponent<Renderer>().material = stealthMaterial;
+                        gunSprite.meshRender.material = stealthGunMaterial;
+                        HeroController.SetAvatarMaterial( playerNum, stealthAvatarMaterial );
+                        stealthActive = true;
+                        gunFrame = 0;
+                        ActivateGun();
+                        ChangeFrame();
+                        UseSpecial();
                         return;
                     }
 
                     // Use alternate animation if hanging one armed
-                    if ( this.IsHangingOneArmed() )
+                    if ( IsHangingOneArmed() )
                     {
-                        this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 7 * this.spritePixelHeight );
+                        sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 7 * spritePixelHeight );
                     }
                     else
                     {
-                        this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 8 * this.spritePixelHeight );
+                        sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 8 * spritePixelHeight );
                     }
 
-                    ++this.usingSpecialFrame;
+                    ++usingSpecialFrame;
                 }
                 // Take off balaclava
                 else
                 {
 
-                    if ( this.usingSpecialFrame < 0 )
+                    if ( usingSpecialFrame < 0 )
                     {
-                        base.frame = 0;
-                        this.usingSpecial = false;
-                        base.GetComponent<Renderer>().material = this.normalMaterial;
-                        this.gunSprite.meshRender.material = this.normalGunMaterial;
-                        HeroController.SetAvatarMaterial( playerNum, this.normalAvatarMaterial );
-                        this.stealthActive = false;
-                        this.gunFrame = 0;
-                        this.ActivateGun();
-                        this.ChangeFrame();
+                        frame = 0;
+                        usingSpecial = false;
+                        GetComponent<Renderer>().material = normalMaterial;
+                        gunSprite.meshRender.material = normalGunMaterial;
+                        HeroController.SetAvatarMaterial( playerNum, normalAvatarMaterial );
+                        stealthActive = false;
+                        gunFrame = 0;
+                        ActivateGun();
+                        ChangeFrame();
                         return;
                     }
 
                     // Use alternate animation if hanging one armed
-                    if ( this.IsHangingOneArmed() )
+                    if ( IsHangingOneArmed() )
                     {
-                        this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 7 * this.spritePixelHeight );
+                        sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 7 * spritePixelHeight );
                     }
                     else
                     {
-                        this.sprite.SetLowerLeftPixel( ( 26 + this.usingSpecialFrame ) * this.spritePixelWidth, 8 * this.spritePixelHeight );
+                        sprite.SetLowerLeftPixel( ( 26 + usingSpecialFrame ) * spritePixelWidth, 8 * spritePixelHeight );
                     }
 
-                    --this.usingSpecialFrame;
+                    --usingSpecialFrame;
                 }
             }
         }
         #endregion
 
         // Melee methods
+
         #region Melee
         protected override void AnimatePunch()
         {
-            this.AnimateMeleeCommon();
-            base.frameRate = 0.03f;
-            int num = 25 + Mathf.Clamp( base.frame, 0, 8 );
+            AnimateMeleeCommon();
+            frameRate = 0.03f;
+            int num = 25 + Mathf.Clamp( frame, 0, 8 );
             int num2 = 10;
-            if ( base.frame == 5 )
+            if ( frame == 5 )
             {
-                base.counter -= 0.0334f;
-                base.counter -= 0.0334f;
-                base.counter -= 0.0334f;
+                counter -= 0.0334f;
+                counter -= 0.0334f;
+                counter -= 0.0334f;
             }
-            if ( base.frame == 3 )
+            if ( frame == 3 )
             {
-                base.counter -= 0.0334f;
+                counter -= 0.0334f;
             }
-            this.sprite.SetLowerLeftPixel( (float)( num * this.spritePixelWidth ), (float)( num2 * this.spritePixelHeight ) );
-            if ( base.frame == 3 && !this.meleeHasHit )
+            sprite.SetLowerLeftPixel( (float)( num * spritePixelWidth ), (float)( num2 * spritePixelHeight ) );
+            if ( frame == 3 && !meleeHasHit )
             {
-                this.PerformPunchAttack( true, true );
+                PerformPunchAttack( true, true );
             }
-            if ( this.currentMeleeType == BroBase.MeleeType.JetpackPunch && base.frame >= 4 && base.frame <= 5 && !this.meleeHasHit )
+            if ( currentMeleeType == MeleeType.JetpackPunch && frame >= 4 && frame <= 5 && !meleeHasHit )
             {
-                this.PerformPunchAttack( true, true );
+                PerformPunchAttack( true, true );
             }
-            if ( base.frame >= 7 )
+            if ( frame >= 7 )
             {
-                base.frame = 0;
-                this.CancelMelee();
+                frame = 0;
+                CancelMelee();
             }
         }
 
         protected override void PerformPunchAttack( bool shouldTryHitTerrain, bool playMissSound )
         {
-            if ( this.sachelPackCooldown > 0f )
+            if ( sachelPackCooldown > 0f )
             {
                 base.PerformPunchAttack( shouldTryHitTerrain, playMissSound );
                 return;
             }
-            Unit unit = Map.GeLivingtUnit( base.playerNum, 8f, 8f, base.X + (float)( base.Direction * 6 ), base.Y + 6f );
+            Unit unit = Map.GeLivingtUnit( playerNum, 8f, 8f, X + (float)( Direction * 6 ), Y + 6f );
             ExplosiveGum proj;
             if ( unit != null )
             {
-                proj = ProjectileController.SpawnProjectileLocally( this.gumPrefab, this, unit.X, unit.Y + 6f, 0f, 0f, false, base.playerNum, false, false, 0f ) as ExplosiveGum;
+                proj = ProjectileController.SpawnProjectileLocally( gumPrefab, this, unit.X, unit.Y + 6f, 0f, 0f, false, playerNum, false, false, 0f ) as ExplosiveGum;
                 proj.enabled = true;
 
-                this.sachelPackCooldown = 0.8f;
+                sachelPackCooldown = 0.8f;
             }
-            else if ( base.Direction < 0 && Physics.Raycast( new Vector3( base.X + 6f, base.Y + 10f, 0f ), Vector3.left, out this.raycastHit, 16f, this.groundLayer | this.fragileLayer ) )
+            else if ( Direction < 0 && Physics.Raycast( new Vector3( X + 6f, Y + 10f, 0f ), Vector3.left, out raycastHit, 16f, groundLayer | fragileLayer ) )
             {
-                proj = ProjectileController.SpawnProjectileLocally( this.gumPrefab, this, base.X - 6f, base.Y + 10f, -10f, 10f, false, base.playerNum, false, false, 0f ) as ExplosiveGum;
+                proj = ProjectileController.SpawnProjectileLocally( gumPrefab, this, X - 6f, Y + 10f, -10f, 10f, false, playerNum, false, false, 0f ) as ExplosiveGum;
                 proj.enabled = true;
-                this.sachelPackCooldown = 0.7f;
+                sachelPackCooldown = 0.7f;
             }
-            else if ( base.Direction > 0 && Physics.Raycast( new Vector3( base.X - 6f, base.Y + 10f, 0f ), Vector3.right, out this.raycastHit, 12f, this.groundLayer | this.fragileLayer ) )
+            else if ( Direction > 0 && Physics.Raycast( new Vector3( X - 6f, Y + 10f, 0f ), Vector3.right, out raycastHit, 12f, groundLayer | fragileLayer ) )
             {
-                proj = ProjectileController.SpawnProjectileLocally( this.gumPrefab, this, base.X + 6f, base.Y + 10f, 10f, 10f, false, base.playerNum, false, false, 0f ) as ExplosiveGum;
+                proj = ProjectileController.SpawnProjectileLocally( gumPrefab, this, X + 6f, Y + 10f, 10f, 10f, false, playerNum, false, false, 0f ) as ExplosiveGum;
                 proj.enabled = true;
-                this.sachelPackCooldown = 0.7f;
+                sachelPackCooldown = 0.7f;
             }
             else
             {
@@ -1223,9 +1239,10 @@ namespace Mission_Impossibro
 
         protected override void ThrowBackMook( Mook mook )
         {
-            if ( base.IsMine )
+            if ( IsMine )
             {
-                ExplosiveGum sachelPack = ProjectileController.SpawnProjectileLocally( this.gumPrefab, this, mook.X, mook.Y + 10f, base.transform.localScale.x * 100f + this.xI * 0.7f, this.yI, false, base.playerNum, false, false, 0f ) as ExplosiveGum;
+                ExplosiveGum sachelPack = ProjectileController.SpawnProjectileLocally( gumPrefab, this, mook.X, mook.Y + 10f, transform.localScale.x * 100f + xI * 0.7f, yI, false,
+                    playerNum, false, false, 0f ) as ExplosiveGum;
                 sachelPack.enabled = true;
                 sachelPack.TryStickToUnit( mook, true );
             }

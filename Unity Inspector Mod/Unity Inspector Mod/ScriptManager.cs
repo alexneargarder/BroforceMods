@@ -47,7 +47,7 @@ namespace Unity_Inspector_Mod
             public string[] Stop()
             {
                 capturing = false;
-                var result = lines.ToArray();
+                string[] result = lines.ToArray();
                 lines.Clear();
                 return result;
             }
@@ -63,8 +63,7 @@ namespace Unity_Inspector_Mod
         private const int UserCodeBudgetMs = 15000;
         private const int CeilingMs = 45000;
 
-        private static readonly Dictionary<string, ActiveScript> activeScripts =
-            new Dictionary<string, ActiveScript>( StringComparer.OrdinalIgnoreCase );
+        private static readonly Dictionary<string, ActiveScript> activeScripts = new Dictionary<string, ActiveScript>( StringComparer.OrdinalIgnoreCase );
 
         private static volatile string phase;
 
@@ -93,15 +92,13 @@ namespace Unity_Inspector_Mod
             }
             catch ( MainThreadDispatcher.MainThreadActionRunningException ex )
             {
-                var running = phase;
-                throw new MainThreadDispatcher.MainThreadActionRunningException(
-                    what + " is " + ex.Message + ( running != null ? " (in " + running + ")" : "" ) +
-                    ". The rest of it runs once that returns, and its outcome is not reported." );
+                string running = phase;
+                throw new MainThreadDispatcher.MainThreadActionRunningException( what + " is " + ex.Message + ( running != null ? " (in " + running + ")" : "" ) +
+                                                                                 ". The rest of it runs once that returns, and its outcome is not reported." );
             }
         }
 
-        public static object ExecuteScript( string name, string source, Dictionary<string, string> args,
-            string origin )
+        public static object ExecuteScript( string name, string source, Dictionary<string, string> args, string origin )
         {
             return OnMainThread( "execute_script " + name, () => ExecuteOnMainThread( name, source, args, origin ) );
         }
@@ -111,13 +108,13 @@ namespace Unity_Inspector_Mod
             return OnMainThread( "compile_script " + name, () =>
             {
                 phase = "the compile";
-                var result = ScriptCompiler.Compile( name, source );
+                ScriptCompiler.CompileResult result = ScriptCompiler.Compile( name, source );
                 if ( !result.Success )
                 {
                     return CompileFailure( result );
                 }
 
-                var types = result.Assembly.GetTypes();
+                Type[] types = result.Assembly.GetTypes();
                 return new
                 {
                     success = true,
@@ -142,7 +139,7 @@ namespace Unity_Inspector_Mod
                     };
                 }
 
-                var teardown = TearDown( name, script );
+                Teardown teardown = TearDown( name, script );
                 Unregister( name, script );
 
                 return WithWarnings( new
@@ -174,41 +171,33 @@ namespace Unity_Inspector_Mod
 
         internal static List<Assembly> LoadedScriptAssemblies( string exceptName )
         {
-            return activeScripts
-                .Where( kvp => !string.Equals( kvp.Key, exceptName, StringComparison.OrdinalIgnoreCase ) )
-                .Select( kvp => kvp.Value.Assembly )
-                .ToList();
+            return activeScripts.Where( kvp => !string.Equals( kvp.Key, exceptName, StringComparison.OrdinalIgnoreCase ) ).Select( kvp => kvp.Value.Assembly ).ToList();
         }
 
         private static string LoadedNames()
         {
-            return activeScripts.Count == 0
-                ? "No script is loaded."
-                : "Loaded scripts: " + string.Join( ", ", activeScripts.Keys.ToArray() ) + ".";
+            return activeScripts.Count == 0 ? "No script is loaded." : "Loaded scripts: " + string.Join( ", ", activeScripts.Keys.ToArray() ) + ".";
         }
 
-        private static object ExecuteOnMainThread( string name, string source, Dictionary<string, string> args,
-            string origin )
+        private static object ExecuteOnMainThread( string name, string source, Dictionary<string, string> args, string origin )
         {
             ScriptCompiler.InstallPatches();
-            var hash = ComputeHash( source );
+            string hash = ComputeHash( source );
 
             ActiveScript existing;
             activeScripts.TryGetValue( name, out existing );
 
-            if ( existing != null && origin != null && existing.Origin != null
-                 && !string.Equals( existing.Origin, origin, StringComparison.Ordinal ) )
+            if ( existing != null && origin != null && existing.Origin != null && !string.Equals( existing.Origin, origin, StringComparison.Ordinal ) )
             {
                 return new
                 {
                     success = false,
-                    error = "Script '" + name + "' is already loaded from " + existing.Origin
-                            + ", a different file from " + origin + ". Unload it with unload_script first,"
-                            + " or rename one of the files."
+                    error = "Script '" + name + "' is already loaded from " + existing.Origin + ", a different file from " + origin + ". Unload it with unload_script first," +
+                            " or rename one of the files."
                 };
             }
 
-            var warnings = new List<string>();
+            List<string> warnings = new List<string>();
 
             // Harmony's PatchInfo does not deduplicate, so re-entering Main() would stack patches and fire twice.
             if ( existing != null && existing.SourceHash == hash )
@@ -225,21 +214,21 @@ namespace Unity_Inspector_Mod
             }
 
             phase = "the compile";
-            var result = ScriptCompiler.Compile( name, source );
+            ScriptCompiler.CompileResult result = ScriptCompiler.Compile( name, source );
             if ( !result.Success )
             {
                 return CompileFailure( result );
             }
 
-            var types = result.Assembly.GetTypes();
-            var collision = TypeCollision( types );
+            Type[] types = result.Assembly.GetTypes();
+            string collision = TypeCollision( types );
             if ( collision != null )
             {
                 return new { success = false, error = collision };
             }
 
             Action<string> persistentLogger = msg => Main.Log( "[Script:" + name + "] " + msg );
-            var script = new ActiveScript
+            ActiveScript script = new ActiveScript
             {
                 Assembly = result.Assembly,
                 HarmonyInstance = new Harmony( "script." + name ),
@@ -269,19 +258,16 @@ namespace Unity_Inspector_Mod
         // mcs reports a type imported from two loaded assemblies as CS0433 wherever it is named.
         private static string TypeCollision( IEnumerable<Type> types )
         {
-            var declared = new HashSet<string>( types
-                .Where( t => !t.IsNested && t.FullName != null && t.FullName.IndexOf( '<' ) < 0 )
-                .Select( t => t.FullName ) );
+            HashSet<string> declared = new HashSet<string>( types.Where( t => !t.IsNested && t.FullName != null && t.FullName.IndexOf( '<' ) < 0 ).Select( t => t.FullName ) );
 
-            foreach ( var other in activeScripts )
+            foreach ( KeyValuePair<string, ActiveScript> other in activeScripts )
             {
-                foreach ( var type in other.Value.Assembly.GetTypes() )
+                foreach ( Type type in other.Value.Assembly.GetTypes() )
                 {
                     if ( !type.IsNested && declared.Contains( type.FullName ) )
                     {
                         return "Type '" + type.FullName + "' is already declared by loaded script '" + other.Key +
-                               "'. Unload that script with unload_script or rename the type; with both loaded, " +
-                               "neither execute_code nor another script could name it.";
+                               "'. Unload that script with unload_script or rename the type; with both loaded, " + "neither execute_code nor another script could name it.";
                     }
                 }
             }
@@ -291,12 +277,10 @@ namespace Unity_Inspector_Mod
 
         private static MethodInfo FindEntryPoint( IEnumerable<Type> types, string name )
         {
-            foreach ( var type in types )
+            foreach ( Type type in types )
             {
-                var method = type.GetMethods( BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static |
-                                              BindingFlags.DeclaredOnly )
-                    .FirstOrDefault( m => m.Name == name && m.GetParameters().Length == 0 &&
-                                          !m.IsGenericMethodDefinition );
+                MethodInfo method = type.GetMethods( BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly )
+                    .FirstOrDefault( m => m.Name == name && m.GetParameters().Length == 0 && !m.IsGenericMethodDefinition );
                 if ( method != null )
                 {
                     return method;
@@ -314,14 +298,13 @@ namespace Unity_Inspector_Mod
 
         private static Teardown TearDown( string name, ActiveScript script )
         {
-            var teardown = new Teardown();
+            Teardown teardown = new Teardown();
 
             if ( script.UnloadMethod != null )
             {
                 phase = "Unload()";
                 Exception unloadError = null;
-                var saved = ScriptContext.Enter( script.HarmonyInstance, script.Logger,
-                    script.TrackedGameObjects, script.Args );
+                ScriptContext.Scope saved = ScriptContext.Enter( script.HarmonyInstance, script.Logger, script.TrackedGameObjects, script.Args );
                 bool finished;
                 try
                 {
@@ -360,7 +343,7 @@ namespace Unity_Inspector_Mod
             }
 
             phase = "the teardown";
-            foreach ( var original in script.HarmonyInstance.GetPatchedMethods().ToList() )
+            foreach ( MethodBase original in script.HarmonyInstance.GetPatchedMethods().ToList() )
             {
                 try
                 {
@@ -368,12 +351,11 @@ namespace Unity_Inspector_Mod
                 }
                 catch ( Exception ex )
                 {
-                    teardown.Warnings.Add( "Harmony unpatch of " + original.DeclaringType?.FullName + "." + original.Name +
-                                           " failed: " + ex.Message );
+                    teardown.Warnings.Add( "Harmony unpatch of " + original.DeclaringType?.FullName + "." + original.Name + " failed: " + ex.Message );
                 }
             }
 
-            foreach ( var go in script.TrackedGameObjects )
+            foreach ( GameObject go in script.TrackedGameObjects )
             {
                 if ( go == null )
                 {
@@ -391,7 +373,7 @@ namespace Unity_Inspector_Mod
             }
             script.TrackedGameObjects.Clear();
 
-            foreach ( var component in Resources.FindObjectsOfTypeAll<MonoBehaviour>() )
+            foreach ( MonoBehaviour component in Resources.FindObjectsOfTypeAll<MonoBehaviour>() )
             {
                 if ( component == null || component.GetType().Assembly != script.Assembly )
                 {
@@ -412,7 +394,7 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            foreach ( var warning in teardown.Warnings )
+            foreach ( string warning in teardown.Warnings )
             {
                 Main.Log( "[Script:" + name + "] teardown: " + warning );
             }
@@ -426,29 +408,27 @@ namespace Unity_Inspector_Mod
             {
                 return reply;
             }
-            var withWarnings = JObject.FromObject( reply );
+            JObject withWarnings = JObject.FromObject( reply );
             withWarnings["warnings"] = new JArray( warnings.ToArray() );
             return withWarnings;
         }
 
         private static string InnerMessages( Exception ex )
         {
-            return string.Concat( ScriptCompiler.ExceptionChain( ex ).Skip( 1 )
-                .Select( inner => " <- " + inner.GetType().Name + ": " + inner.Message ).ToArray() );
+            return string.Concat( ScriptCompiler.ExceptionChain( ex ).Skip( 1 ).Select( inner => " <- " + inner.GetType().Name + ": " + inner.Message ).ToArray() );
         }
 
         private static string DescribeException( Exception ex )
         {
-            var text = ex.GetType().FullName + ": " + ex.Message + InnerMessages( ex );
+            string text = ex.GetType().FullName + ": " + ex.Message + InnerMessages( ex );
             return string.IsNullOrEmpty( ex.StackTrace ) ? text : text + "\n" + CodeExecutor.TrimStackTrace( ex.StackTrace );
         }
 
-        private static object InvokeMain( string name, ActiveScript script, Dictionary<string, string> args,
-            List<string> warnings )
+        private static object InvokeMain( string name, ActiveScript script, Dictionary<string, string> args, List<string> warnings )
         {
             script.Args = args ?? new Dictionary<string, string>();
 
-            var mainMethod = FindEntryPoint( script.Assembly.GetTypes(), "Main" );
+            MethodInfo mainMethod = FindEntryPoint( script.Assembly.GetTypes(), "Main" );
             if ( mainMethod == null )
             {
                 return WithWarnings( new
@@ -463,10 +443,9 @@ namespace Unity_Inspector_Mod
 
             phase = "Main()";
             Exception executionException = null;
-            var capture = new MainOutputCapture( script.Logger );
+            MainOutputCapture capture = new MainOutputCapture( script.Logger );
             bool finished;
-            var saved = ScriptContext.Enter( script.HarmonyInstance, capture.Log,
-                script.TrackedGameObjects, script.Args );
+            ScriptContext.Scope saved = ScriptContext.Enter( script.HarmonyInstance, capture.Log, script.TrackedGameObjects, script.Args );
             try
             {
                 finished = MainThreadDispatcher.RunStoppable( () =>
@@ -491,10 +470,9 @@ namespace Unity_Inspector_Mod
                 ScriptContext.Exit( saved );
             }
 
-            var output = capture.Stop();
+            string[] output = capture.Stop();
 
-            const string StaysLoaded = " The script stays loaded with whatever Main() did before that, its patches " +
-                                       "and objects included; unload_script tears it down.";
+            const string StaysLoaded = " The script stays loaded with whatever Main() did before that, its patches " + "and objects included; unload_script tears it down.";
 
             if ( !finished )
             {
@@ -533,12 +511,12 @@ namespace Unity_Inspector_Mod
 
         private static string ComputeHash( string source )
         {
-            using ( var md5 = MD5.Create() )
+            using ( MD5 md5 = MD5.Create() )
             {
-                var bytes = Encoding.UTF8.GetBytes( source );
-                var hash = md5.ComputeHash( bytes );
-                var sb = new StringBuilder();
-                foreach ( var b in hash )
+                byte[] bytes = Encoding.UTF8.GetBytes( source );
+                byte[] hash = md5.ComputeHash( bytes );
+                StringBuilder sb = new StringBuilder();
+                foreach ( byte b in hash )
                 {
                     sb.Append( b.ToString( "x2" ) );
                 }

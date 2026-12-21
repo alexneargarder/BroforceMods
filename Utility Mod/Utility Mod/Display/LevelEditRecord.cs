@@ -23,31 +23,23 @@ namespace Utility_Mod
     [Serializable]
     public class LevelEditAction
     {
-        [XmlAttribute]
-        public LevelEditActionType ActionType { get; set; }
+        [XmlAttribute] public LevelEditActionType ActionType { get; set; }
 
-        [XmlAttribute]
-        public float X { get; set; }
+        [XmlAttribute] public float X { get; set; }
 
-        [XmlAttribute]
-        public float Y { get; set; }
+        [XmlAttribute] public float Y { get; set; }
 
         // For zipline - second point position
-        [XmlAttribute]
-        public float X2 { get; set; }
+        [XmlAttribute] public float X2 { get; set; }
 
-        [XmlAttribute]
-        public float Y2 { get; set; }
+        [XmlAttribute] public float Y2 { get; set; }
 
         // For spawn actions - XML serializer doesn't handle nullable enums well
-        [XmlIgnore]
-        public UnitType? UnitType { get; set; }
+        [XmlIgnore] public UnitType? UnitType { get; set; }
 
-        [XmlIgnore]
-        public BlockType? BlockType { get; set; }
+        [XmlIgnore] public BlockType? BlockType { get; set; }
 
-        [XmlIgnore]
-        public SpawnableDoodadType? DoodadType { get; set; }
+        [XmlIgnore] public SpawnableDoodadType? DoodadType { get; set; }
 
         // Workarounds for XML serialization of nullable enums
         [XmlAttribute( "UnitType" )]
@@ -240,12 +232,16 @@ namespace Utility_Mod
             {
                 case LevelEditActionType.SpawnUnit:
                     if ( UnitType.HasValue )
+                    {
                         Main.SpawnUnit( UnitType.Value, position );
+                    }
                     break;
 
                 case LevelEditActionType.SpawnBlock:
                     if ( BlockType.HasValue )
+                    {
                         Main.SpawnBlock( position, BlockType.Value );
+                    }
                     break;
 
                 case LevelEditActionType.DestroyBlock:
@@ -255,7 +251,9 @@ namespace Utility_Mod
 
                 case LevelEditActionType.SpawnDoodad:
                     if ( DoodadType.HasValue )
+                    {
                         Main.SpawnDoodad( position, DoodadType.Value );
+                    }
                     break;
 
                 case LevelEditActionType.Teleport:
@@ -285,18 +283,30 @@ namespace Utility_Mod
             // Spawn first zipline point
             Vector3 position1 = new Vector3( X, Y, 0 );
             GameObject firstPoint = Main.SpawnDoodad( position1, SpawnableDoodadType.ZiplinePoint );
-            if ( firstPoint == null ) return;
+            if ( firstPoint == null )
+            {
+                return;
+            }
 
             ZiplinePoint ziplinePoint1 = firstPoint.GetComponent<ZiplinePoint>();
-            if ( ziplinePoint1 == null ) return;
+            if ( ziplinePoint1 == null )
+            {
+                return;
+            }
 
             // Spawn second zipline point
             Vector3 position2 = new Vector3( X2, Y2, 0 );
             GameObject secondPoint = Main.SpawnDoodad( position2, SpawnableDoodadType.ZiplinePoint );
-            if ( secondPoint == null ) return;
+            if ( secondPoint == null )
+            {
+                return;
+            }
 
             ZiplinePoint ziplinePoint2 = secondPoint.GetComponent<ZiplinePoint>();
-            if ( ziplinePoint2 == null ) return;
+            if ( ziplinePoint2 == null )
+            {
+                return;
+            }
 
             // Connect the two points
             ziplinePoint1.otherPoint = ziplinePoint2;
@@ -316,7 +326,7 @@ namespace Utility_Mod
         private void ExecuteMassDelete()
         {
             // Get the context menu manager and execute mass delete
-            var manager = ContextMenuManager.Instance;
+            ContextMenuManager manager = ContextMenuManager.Instance;
             if ( manager != null && manager.modes != null )
             {
                 Vector3 startPos = new Vector3( X, Y, 0 );
@@ -329,8 +339,7 @@ namespace Utility_Mod
     [Serializable]
     public class LevelEditRecord
     {
-        [XmlAttribute]
-        public string LevelKey { get; set; }
+        [XmlAttribute] public string LevelKey { get; set; }
 
         [XmlArray( "Actions" )]
         [XmlArrayItem( "Action" )]
@@ -344,11 +353,15 @@ namespace Utility_Mod
         public static void RecordAction( LevelEditAction action )
         {
             if ( action == null )
+            {
                 return;
+            }
 
             string levelKey = Main.GetCurrentLevelKey();
             if ( string.IsNullOrEmpty( levelKey ) )
+            {
                 return;
+            }
 
             if ( !Main.settings.levelEditRecords.ContainsKey( levelKey ) )
             {

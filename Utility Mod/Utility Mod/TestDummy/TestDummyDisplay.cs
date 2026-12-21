@@ -20,7 +20,7 @@ namespace Utility_Mod
             "HP:", "Current DPS:", "Avg DPS:", "Total:", "Hits:", "Last Hit:", "Avg/Min/Max:", "Time:"
         };
 
-        void Awake()
+        private void Awake()
         {
             displayMode = DisplayMode.WorldAnchored;
             screenOffset = new Vector2( 0, -200 );
@@ -70,11 +70,17 @@ namespace Utility_Mod
             if ( dummy != null )
             {
                 if ( dummy.currentDPS > 200 )
+                {
                     textColor = Color.red;
+                }
                 else if ( dummy.currentDPS > 100 )
+                {
                     textColor = Color.yellow;
+                }
                 else
+                {
                     textColor = Color.white;
+                }
 
                 lineStyle.normal.textColor = textColor;
             }
@@ -109,17 +115,23 @@ namespace Utility_Mod
         protected override void OnGUI()
         {
             if ( !enabled || ( autoHide && !ShouldDisplay() ) || dummy == null )
+            {
                 return;
+            }
 
             InitializeStyle();
 
             if ( Camera.main == null )
+            {
                 return;
+            }
 
             Vector3 worldAnchor = dummy.mode == TestDummyMode.Free ? dummy.transform.position : dummy.spawnPosition;
             Vector3 screenPos = Camera.main.WorldToScreenPoint( worldAnchor );
             if ( screenPos.z < 0 )
+            {
                 return;
+            }
 
             values[0] = dummy.health.ToString() + "/" + dummy.maxHealth.ToString();
             values[1] = dummy.currentDPS.ToString( "F0" );

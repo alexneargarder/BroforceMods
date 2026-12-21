@@ -6,9 +6,9 @@ using UnityEngine;
 
 namespace Randomizer_Mod
 {
-    static class BossCamera
+    internal static class BossCamera
     {
-        static readonly HashSet<MonoBehaviour> holding = new HashSet<MonoBehaviour>();
+        private static readonly HashSet<MonoBehaviour> holding = new HashSet<MonoBehaviour>();
 
         public static bool PullDisabled( Component boss )
         {
@@ -73,7 +73,7 @@ namespace Randomizer_Mod
 
     // Fixes camera locking onto satan after he dies
     [HarmonyPatch( typeof( SatanMiniboss ), "ForceCameraToFollow" )]
-    static class SatanMiniboss_ForceCameraToFollow_Patch
+    internal static class SatanMiniboss_ForceCameraToFollow_Patch
     {
         public static bool Prefix( SatanMiniboss __instance )
         {
@@ -87,7 +87,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( DolphLundrenSoldier ), "Gib" )]
-    static class DolphLundrenSoldier_Gib_Patch
+    internal static class DolphLundrenSoldier_Gib_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -96,7 +96,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( DolphLundrenSoldier ), "Update" )]
-    static class DolphLundrenSoldier_Update_Patch
+    internal static class DolphLundrenSoldier_Update_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -105,7 +105,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( DolphLundrenSoldier ), "SetSlowMotion" )]
-    static class DolphLundrenSoldier_SetSlowMotion_Patch
+    internal static class DolphLundrenSoldier_SetSlowMotion_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -114,7 +114,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( DolphLundrenSoldier ), "SetRegularMotion" )]
-    static class DolphLundrenSoldier_SetRegularMotion_Patch
+    internal static class DolphLundrenSoldier_SetRegularMotion_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -123,7 +123,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( GoliathMech ), "Update" )]
-    static class GoliathMech_Update_Patch
+    internal static class GoliathMech_Update_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -132,7 +132,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( MinibossEndCheck ), "Update" )]
-    static class MinibossEndCheck_Update_Patch
+    internal static class MinibossEndCheck_Update_Patch
     {
         public static IEnumerable<CodeInstruction> Transpiler( IEnumerable<CodeInstruction> instructions )
         {
@@ -141,7 +141,7 @@ namespace Randomizer_Mod
     }
 
     [HarmonyPatch( typeof( HeroController ), "TryFollow" )]
-    static class HeroController_TryFollow_Patch
+    internal static class HeroController_TryFollow_Patch
     {
         public static bool Prefix( Transform trans )
         {

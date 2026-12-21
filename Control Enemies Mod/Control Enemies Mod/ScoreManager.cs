@@ -58,7 +58,7 @@ namespace Control_Enemies_Mod
         {
             if ( !spriteSetup[playerNum] )
             {
-                int rows = ( int )Mathf.Ceil( currentScore[playerNum] / 5f );
+                int rows = (int)Mathf.Ceil( currentScore[playerNum] / 5f );
                 if ( rows == 0 )
                 {
                     rows = 1;
@@ -133,7 +133,7 @@ namespace Control_Enemies_Mod
 
         public static void UpdateScore( int playerNum )
         {
-            int rows = ( int )Mathf.Ceil( currentScore[playerNum] / 5f );
+            int rows = (int)Mathf.Ceil( currentScore[playerNum] / 5f );
             if ( rows == 0 )
             {
                 rows = 1;
@@ -186,7 +186,7 @@ namespace Control_Enemies_Mod
 
         public static void SetupFinalScoreSprites( int playerNum, Transform parentTransform )
         {
-            int rows = ( int )Mathf.Ceil( currentScore[playerNum] / 5f );
+            int rows = (int)Mathf.Ceil( currentScore[playerNum] / 5f );
             if ( rows == 0 )
             {
                 rows = 1;

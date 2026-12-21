@@ -8,12 +8,14 @@ namespace Swap_Bros_Mod
     public class HarmonyPatches
     {
         [HarmonyPatch( typeof( Player ), "SpawnHero" )]
-        static class Player_SpawnHero_Patch
+        private static class Player_SpawnHero_Patch
         {
             public static void Prefix( Player __instance, ref HeroType nextHeroType )
             {
                 if ( !Main.enabled )
+                {
                     return;
+                }
 
                 try
                 {
@@ -136,7 +138,9 @@ namespace Swap_Bros_Mod
                                 else
                                 {
                                     if ( Main.settings.enableBromaker )
+                                    {
                                         Main.DisableCustomBroSpawning( curPlayer );
+                                    }
 
                                     nextHeroType = API.StringToHeroType( Main.currentBroList[nextHero] );
                                 }
@@ -151,7 +155,9 @@ namespace Swap_Bros_Mod
                         return;
                     }
                     // Ensure we aren't overwriting forced bros or a versus mode's pick, even if always chosen is enabled
-                    else if ( !Main.settings.ignoreForcedBros && ( IsVersusPickMode() || ( Map.MapData != null && ( Map.MapData.forcedBro != HeroType.Random || ( Map.MapData.forcedBros != null && Map.MapData.forcedBros.Count() > 0 ) ) ) ) )
+                    else if ( !Main.settings.ignoreForcedBros && ( IsVersusPickMode() || ( Map.MapData != null &&
+                                                                                           ( Map.MapData.forcedBro != HeroType.Random ||
+                                                                                             ( Map.MapData.forcedBros != null && Map.MapData.forcedBros.Count() > 0 ) ) ) ) )
                     {
                         return;
                     }
@@ -180,7 +186,9 @@ namespace Swap_Bros_Mod
                     else
                     {
                         if ( Main.settings.enableBromaker )
+                        {
                             Main.DisableCustomBroSpawning( curPlayer );
+                        }
                         nextHeroType = API.GetSelectedBroHeroType( curPlayer );
                     }
 
@@ -190,7 +198,8 @@ namespace Swap_Bros_Mod
                     Main.Log( "Exception occurred while spawning bro: " + ex.ToString() );
                 }
             }
-            static bool IsVersusPickMode()
+
+            private static bool IsVersusPickMode()
             {
                 if ( GameModeController.GameMode == GameMode.BroDown )
                 {
@@ -201,10 +210,12 @@ namespace Swap_Bros_Mod
                 return GameModeController.IsDeathMatchMode || GameModeController.GameMode == GameMode.Race;
             }
 
-            static void Postfix( Player __instance, ref HeroType nextHeroType )
+            private static void Postfix( Player __instance, ref HeroType nextHeroType )
             {
                 if ( !Main.enabled )
+                {
                     return;
+                }
 
                 if ( Main.settings.enableBromaker )
                 {
@@ -254,7 +265,7 @@ namespace Swap_Bros_Mod
 
 
         [HarmonyPatch( typeof( Player ), "GetInput" )]
-        static class Player_GetInput_Patch
+        private static class Player_GetInput_Patch
         {
             public static void Postfix( Player __instance )
             {
@@ -267,7 +278,8 @@ namespace Swap_Bros_Mod
                 bool leftPressed = Main.swapLeftKey.IsDown( __instance.playerNum );
                 bool rightPressed = Main.swapRightKey.IsDown( __instance.playerNum );
 
-                if ( ( ( ( leftPressed || rightPressed ) && Main.cooldown == 0f && __instance.IsAlive() ) || ( Main.settings.clickingEnabled && Main.switched[curPlayer] ) ) && __instance.character.pilottedUnit == null )
+                if ( ( ( ( leftPressed || rightPressed ) && Main.cooldown == 0f && __instance.IsAlive() ) || ( Main.settings.clickingEnabled && Main.switched[curPlayer] ) ) &&
+                     __instance.character.pilottedUnit == null )
                 {
                     // If clicking is enabled and player clicked a bro
                     if ( Main.settings.clickingEnabled && Main.switched[curPlayer] )
@@ -309,9 +321,9 @@ namespace Swap_Bros_Mod
         }
 
         [HarmonyPatch( typeof( Player ), "Update" )]
-        static class Player_Update_Patch
+        private static class Player_Update_Patch
         {
-            static void Prefix( Player __instance )
+            private static void Prefix( Player __instance )
             {
                 if ( !Main.enabled )
                 {
@@ -330,9 +342,9 @@ namespace Swap_Bros_Mod
         }
 
         [HarmonyPatch( typeof( TestVanDammeAnim ), "SetInvulnerable" )]
-        static class TestVanDammeAnim_SetInvulnerable_Patch
+        private static class TestVanDammeAnim_SetInvulnerable_Patch
         {
-            static bool Prefix( TestVanDammeAnim __instance, float time, bool restartBubble = true )
+            private static bool Prefix( TestVanDammeAnim __instance, float time, bool restartBubble = true )
             {
                 if ( !Main.enabled )
                 {
@@ -350,9 +362,9 @@ namespace Swap_Bros_Mod
         }
 
         [HarmonyPatch( typeof( Map ), "Awake" )]
-        static class Map_Awake_Patch
+        private static class Map_Awake_Patch
         {
-            static void Postfix()
+            private static void Postfix()
             {
                 if ( !Main.enabled )
                 {
