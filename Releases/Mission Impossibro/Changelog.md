@@ -1,4 +1,4 @@
-## v1.1.1 (unreleased)
+## v1.2.0 (unreleased)
 - Updates for new BroMaker version.
 
 ## v1.1.0

@@ -1,4 +1,4 @@
-## v1.1.1 (unreleased)
+## v1.2.0 (unreleased)
 - Fixed the ghost trap eating enemies after closing or leaving them unkillable.
 - Updates for new BroMaker version.
 

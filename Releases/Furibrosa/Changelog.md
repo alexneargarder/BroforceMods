@@ -1,4 +1,4 @@
-## v1.1.2 (unreleased)
+## v1.2.0 (unreleased)
 - Updates for new BroMaker version.
 - Fixed several weapon sprite bugs.
 

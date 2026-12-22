@@ -1,4 +1,4 @@
-## v1.0.2 (unreleased)
+## v1.1.0 (unreleased)
 - Updates for new BroMaker version.
 - Fixed bug when using melee on certain terrain.
 - Fixed several bugs with melee attacks.
