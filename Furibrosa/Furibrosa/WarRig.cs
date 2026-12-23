@@ -31,7 +31,6 @@ namespace Furibrosa
         protected int knockCount;
         public bool alwaysKnockOnExplosions = false;
         protected float pilotUnitDelay;
-        protected bool fixedBubbles = false;
         public Material specialSprite;
         protected PlayerHUD hud;
         public const int maxDamageBeforeExploding = 100;
@@ -276,6 +275,11 @@ namespace Furibrosa
             }
 
             gameObject.SetActive( false );
+
+            FixPlayerBubble( player1Bubble );
+            FixPlayerBubble( player2Bubble );
+            FixPlayerBubble( player3Bubble );
+            FixPlayerBubble( player4Bubble );
         }
 
         protected override void Awake()
@@ -316,6 +320,7 @@ namespace Furibrosa
             canTumble = false;
             canDuck = false;
             canLedgeGrapple = false;
+            canUnFreeze = true;
             jumpForce = 360;
             gunSprite.gameObject.layer = 19;
             originalSpecialAmmo = 3;
@@ -401,11 +406,9 @@ namespace Furibrosa
 
         protected void FixPlayerBubble( ReactionBubble bubble )
         {
+            // The bubble's Awake takes its resting height from this position, then hides it
             bubble.transform.localPosition = new Vector3( 0f, 53f, 0f );
-            bubble.SetPosition( bubble.transform.localPosition );
-            Traverse bubbleTrav = Traverse.Create( bubble );
-            bubble.RestartBubble();
-            bubbleTrav.Field( "yStart" ).SetValue( bubble.transform.localPosition.y + 5 );
+            bubble.gameObject.SetActive( true );
         }
 
         protected void CreateGib( string name, Vector2 lowerLeftPixel, Vector2 pixelDimensions, float width, float height, Vector3 localPositionOffset )
@@ -3219,15 +3222,6 @@ namespace Furibrosa
 
         public override void PilotUnitRPC( Unit newPilotUnit )
         {
-            if ( !fixedBubbles )
-            {
-                FixPlayerBubble( player1Bubble );
-                FixPlayerBubble( player2Bubble );
-                FixPlayerBubble( player3Bubble );
-                FixPlayerBubble( player4Bubble );
-                fixedBubbles = true;
-            }
-
             pilotUnitDelay = 0.2f;
             if ( pilotted && pilotUnit != newPilotUnit )
             {
