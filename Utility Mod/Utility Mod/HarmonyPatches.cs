@@ -312,6 +312,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( MapController ), "SpawnMook_Networked" )]
+        [HarmonyPriority( Priority.First )]
         private static class MapController_SpawnMook_Networked
         {
             public static bool Prefix( Mook mookPrefab )
@@ -432,6 +433,7 @@ namespace Utility_Mod
         }
 
         [HarmonyPatch( typeof( Map ), "PlaceDoodad" )]
+        [HarmonyPriority( Priority.First )]
         private static class Map_PlaceDoodad
         {
             public static bool Prefix( Map __instance, ref DoodadInfo doodad, ref GameObject __result )
