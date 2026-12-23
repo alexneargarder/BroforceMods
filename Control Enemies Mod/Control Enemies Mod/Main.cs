@@ -1062,6 +1062,15 @@ namespace Control_Enemies_Mod
             {
                 for ( int i = 0; i < 4; ++i )
                 {
+                    // A drop-out leaves this slot's timers and held button set for the next player to join
+                    if ( HeroController.players[i] == null )
+                    {
+                        countdownToRespawn[i] = 0f;
+                        findNewEnemyCooldown[i] = 0f;
+                        holdingGesture[i] = false;
+                        continue;
+                    }
+
                     // Disable possession bullets and normal enemy release
                     if ( !settings.competitiveModeEnabled )
                     {
@@ -1111,7 +1120,7 @@ namespace Control_Enemies_Mod
                         if ( countdownToRespawn[i] <= 0f )
                         {
                             // Respawn as normal player
-                            if ( settings.competitiveModeEnabled && HeroController.players[i] != null )
+                            if ( settings.competitiveModeEnabled )
                             {
                                 HarmonyPatches.Player_WorkOutSpawnScenario_Patch.forceCheckpointSpawn = true;
                                 HeroController.players[i].RespawnBro();

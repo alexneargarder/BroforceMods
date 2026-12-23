@@ -249,7 +249,8 @@ namespace Control_Enemies_Mod
 
                 try
                 {
-                    if ( __instance.playerNum >= 0 && __instance.playerNum < 4 && HeroController.players[__instance.playerNum].character == __instance )
+                    if ( __instance.playerNum >= 0 && __instance.playerNum < 4 && HeroController.players[__instance.playerNum] != null &&
+                         HeroController.players[__instance.playerNum].character == __instance )
                     {
                         if ( Main.settings.competitiveModeEnabled )
                         {
@@ -3259,6 +3260,9 @@ namespace Control_Enemies_Mod
                 {
                     return;
                 }
+
+                Main.waitingToBecomeEnemy.Remove( playerNum );
+                ScoreManager.spriteSetup[playerNum] = false;
 
                 // Delete ghost if bro is dropping out of the game
                 if ( Main.settings.competitiveModeEnabled && Main.currentGhosts[playerNum] != null )

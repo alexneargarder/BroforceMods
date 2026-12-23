@@ -219,6 +219,14 @@ namespace Control_Enemies_Mod
             }
         }
 
+        public virtual void OnDestroy()
+        {
+            if ( characterToPossess != null )
+            {
+                characterToPossess.name = "enemy";
+            }
+        }
+
         public void HandleTransparency()
         {
             if ( currentTransparency < finalTransparency )
