@@ -9,7 +9,7 @@ Setup, Unity Mod Manager, logs and debugging, multiplayer testing and Thundersto
 - Each project is `<Name>/<Name>/<Name>.csproj` with its own `.sln`. Run `make -C .. <target>` from `<Name>/`.
 - After changing RocketLib or BroMakerLib, rebuild the library with `make -C ../RocketLib build` or `make -C ../Bro-Maker build` from this repo's root, with the clones side by side: mods compile against its installed build.
 - `Scripts/BroforceModBuild.targets`, `Scripts/Makefile.common`, `Scripts/BroforceMods.DotSettings`, the root `.editorconfig` and `LocalBroforcePath.example.props` are edited in [Broforce-Templates](https://github.com/Broforce-Modding/Broforce-Templates) and synced here, never edited in this repo; their facts are in [its `Scripts/AGENTS.md`](https://github.com/Broforce-Modding/Broforce-Templates/blob/master/Scripts/AGENTS.md).
-- Projects target .NET Framework 3.5 (the game's Mono): no `Task`/`async`, `Tuple`, `ConcurrentDictionary`, `string.IsNullOrWhiteSpace`, `Enum.HasFlag`, `IReadOnly*` or `Dictionary.GetValueOrDefault`. Use `Thread`/`ThreadPool` or coroutines.
+- Projects target .NET Framework 3.5 (the game's Mono): no `Task`/`async`, `Tuple`, `ConcurrentDictionary`, `string.IsNullOrWhiteSpace`, `Enum.HasFlag`, `IReadOnly*` or `Dictionary.GetValueOrDefault`. Use `Thread` or coroutines.
 - Namespace: the project folder's name with spaces turned to underscores; subfolders add sub-namespaces.
 - Install a mod only through its build, never by copying a DLL by hand into `_ModContent/` or the game; never commit a built DLL.
 

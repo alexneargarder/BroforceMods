@@ -113,9 +113,7 @@ namespace Unity_Inspector_Mod
         {
             if ( !value )
             {
-                Lockstep.Release( "the Unity Inspector Mod was disabled" );
-                StopServer();
-                InputSimulator.StopAll( "the Unity Inspector Mod was disabled" );
+                Shutdown( "the Unity Inspector Mod was disabled" );
             }
             else if ( settings.autoStartServer )
             {
@@ -126,11 +124,16 @@ namespace Unity_Inspector_Mod
 
         private static bool OnUnload( UnityModManager.ModEntry modEntry )
         {
-            Lockstep.Release( "the Unity Inspector Mod was unloaded" );
-            StopServer();
-            InputSimulator.StopAll( "the Unity Inspector Mod was unloaded" );
-            FlushPendingLog();
+            Shutdown( "the Unity Inspector Mod was unloaded" );
             return true;
+        }
+
+        internal static void Shutdown( string reason )
+        {
+            Lockstep.Release( reason );
+            StopServer();
+            InputSimulator.StopAll( reason );
+            FlushPendingLog();
         }
 
         private static void StartServer()

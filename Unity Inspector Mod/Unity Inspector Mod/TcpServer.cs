@@ -16,6 +16,7 @@ namespace Unity_Inspector_Mod
     {
         internal const int Protocol = 2;
         private const int MaxAwaitingHello = 16;
+        private const int StopWaitMs = 500;
 
         private Socket listener;
         private Thread listenerThread;
@@ -133,6 +134,13 @@ namespace Unity_Inspector_Mod
                 listener = null;
             }
 
+            // A thread still blocked in a receive holds the Windows build's process open at quit
+            long deadline = MainThreadDispatcher.Now() + StopWaitMs;
+            foreach ( ClientHandler client in toDisconnect )
+            {
+                client.receiveThread.Join( (int)System.Math.Max( 0, deadline - MainThreadDispatcher.Now() ) );
+            }
+
             if ( listenerThread != null )
             {
                 listenerThread.Join( 1000 );
@@ -221,6 +229,16 @@ namespace Unity_Inspector_Mod
                     if ( currentListener == null )
                     {
                         break;
+                    }
+
+                    ClientHandler[] connected;
+                    lock ( clientsLock )
+                    {
+                        connected = clients.ToArray();
+                    }
+                    foreach ( ClientHandler client in connected )
+                    {
+                        client.Tick();
                     }
 
                     if ( !currentListener.Poll( 100000, SelectMode.SelectRead ) )
@@ -326,14 +344,16 @@ namespace Unity_Inspector_Mod
         private readonly TcpServer server;
         private readonly string token;
         private readonly string remote;
-        private readonly Thread receiveThread;
+        internal readonly Thread receiveThread;
         private readonly NetworkStream stream;
         private readonly StreamReader reader;
         private readonly StreamWriter writer;
         private volatile bool isConnected;
         private int helloState = HelloWaiting;
+        private readonly long connectedMs = MainThreadDispatcher.Now();
         private readonly object writeLock = new object();
-        private object unanswered;
+        private string unanswered;
+        private long progressDueMs;
 
         [ThreadStatic] internal static ClientHandler serving;
 
@@ -386,8 +406,6 @@ namespace Unity_Inspector_Mod
                     string message = reader.ReadLine();
                     if ( message != null )
                     {
-                        object request = new object();
-                        Timer progress = null;
                         JToken id = null;
                         try
                         {
@@ -398,33 +416,11 @@ namespace Unity_Inspector_Mod
                         }
                         if ( id != null && id.Type != JTokenType.Null )
                         {
-                            string echoed = id.ToString();
                             lock ( writeLock )
                             {
-                                unanswered = request;
+                                unanswered = id.ToString();
+                                progressDueMs = MainThreadDispatcher.Now() + ProgressMs;
                             }
-                            progress = new Timer( _ =>
-                            {
-                                string line = new JObject
-                                {
-                                    ["id"] = echoed,
-                                    ["progress"] = new JObject
-                                        { ["cpuMs"] = MainThreadDispatcher.RunClockMs(), ["frame"] = Lockstep.Held ? Lockstep.heldFrame : MainThreadDispatcher.finishedFrame }
-                                }.ToString( Formatting.None );
-                                try
-                                {
-                                    lock ( writeLock )
-                                    {
-                                        if ( unanswered == request )
-                                        {
-                                            writer.WriteLine( AsciiOnly( line ) );
-                                        }
-                                    }
-                                }
-                                catch ( Exception ex ) when ( ex is IOException || ex is ObjectDisposedException )
-                                {
-                                }
-                            }, null, ProgressMs, ProgressMs );
                         }
                         try
                         {
@@ -449,7 +445,6 @@ namespace Unity_Inspector_Mod
                             {
                                 unanswered = null;
                             }
-                            progress?.Dispose();
                         }
                     }
                     else
@@ -474,24 +469,47 @@ namespace Unity_Inspector_Mod
             Disconnect();
         }
 
+        internal void Tick()
+        {
+            long now = MainThreadDispatcher.Now();
+            if ( now - connectedMs >= HelloTimeoutMs && Interlocked.CompareExchange( ref helloState, HelloTimedOut, HelloWaiting ) == HelloWaiting )
+            {
+                // ReceiveTimeout doesn't end a blocking recv on this Mono
+                socket.Close();
+                return;
+            }
+
+            if ( !Monitor.TryEnter( writeLock ) )
+            {
+                return;
+            }
+            try
+            {
+                if ( unanswered != null && now >= progressDueMs && socket.Poll( 0, SelectMode.SelectWrite ) )
+                {
+                    progressDueMs = now + ProgressMs;
+                    writer.WriteLine( AsciiOnly( new JObject
+                    {
+                        ["id"] = unanswered,
+                        ["progress"] = new JObject
+                            { ["cpuMs"] = MainThreadDispatcher.RunClockMs(), ["frame"] = Lockstep.Held ? Lockstep.heldFrame : MainThreadDispatcher.finishedFrame }
+                    }.ToString( Formatting.None ) ) );
+                }
+            }
+            catch ( Exception ex ) when ( ex is IOException || ex is SocketException || ex is ObjectDisposedException )
+            {
+            }
+            finally
+            {
+                Monitor.Exit( writeLock );
+            }
+        }
+
         private bool Handshake()
         {
-            // ReceiveTimeout does not bound a blocking recv on this game's Mono; shutting the socket down makes it return 0.
             string line = null;
             bool tooLong = false;
             Exception readError = null;
-            Timer timer = new Timer( _ =>
-            {
-                if ( Interlocked.CompareExchange( ref helloState, HelloTimedOut, HelloWaiting ) != HelloWaiting )
-                {
-                    return;
-                }
-                try
-                {
-                    socket.Shutdown( SocketShutdown.Both );
-                }
-                catch ( Exception ) { }
-            }, null, HelloTimeoutMs, Timeout.Infinite );
 
             try
             {
@@ -504,7 +522,6 @@ namespace Unity_Inspector_Mod
             finally
             {
                 Interlocked.CompareExchange( ref helloState, HelloDone, HelloWaiting );
-                timer.Dispose();
             }
 
             if ( helloState == HelloTimedOut )

@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 using UnityEngine;
 
@@ -12,6 +14,11 @@ namespace Unity_Inspector_Mod
         public const int MaxAdvanceFrames = 3600;
         public const int IdleLimitMs = 120000;
         private const string OwnerClosed = "the connection that began it closed";
+        private const uint SdlQuit = 0x100;
+        private const uint WmClose = 0x10, WmNcLButtonDown = 0xA1, WmNcLButtonUp = 0xA2, WmNcLButtonDblClk = 0xA3, WmSysKeyDown = 0x104, WmSysCommand = 0x112;
+        private const long HtCaption = 2, HtSysMenu = 3, HtMinButton = 8, HtClose = 20, ScMinimize = 0xF020, ScClose = 0xF060;
+        private const int VkMenu = 0x12, VkF4 = 0x73, GwlpWndProc = -4;
+
         private const string OnMainThreadNote = ", and this call was made on the main thread, where no frame passes until it returns";
 
         private static readonly Stopwatch clock = Stopwatch.StartNew();
@@ -38,6 +45,74 @@ namespace Unity_Inspector_Mod
         private static long untilDeadlineMs;
         private static bool resume;
         private static bool loopRunning;
+        private static bool closeSent;
+        private static IntPtr gameProcedure;
+
+        private static readonly WindowProcedure holdProcedure = ( window, message, wParam, lParam ) =>
+        {
+            if ( message == WmClose )
+            {
+                putBack.Add( new WindowMessage { window = window, message = message, wParam = wParam, lParam = lParam } );
+                closeSent = true;
+                return IntPtr.Zero;
+            }
+            return CallWindowProcW( gameProcedure, window, message, wParam, lParam );
+        };
+
+        private static readonly List<WindowMessage> putBack = new List<WindowMessage>();
+
+        [StructLayout( LayoutKind.Sequential )]
+        private struct WindowMessage
+        {
+            public IntPtr window;
+            public uint message;
+            public IntPtr wParam;
+            public IntPtr lParam;
+            public uint time;
+            public int x;
+            public int y;
+        }
+
+        private delegate IntPtr WindowProcedure( IntPtr window, uint message, IntPtr wParam, IntPtr lParam );
+
+        [DllImport( "user32" )]
+        private static extern bool PeekMessageW( out WindowMessage message, IntPtr window, uint first, uint last, uint flags );
+
+        [DllImport( "user32" )]
+        private static extern IntPtr DispatchMessageW( ref WindowMessage message );
+
+        [DllImport( "user32" )]
+        private static extern bool PostMessageW( IntPtr window, uint message, IntPtr wParam, IntPtr lParam );
+
+        [DllImport( "user32" )]
+        private static extern void DisableProcessWindowsGhosting();
+
+        [DllImport( "user32" )]
+        private static extern short GetAsyncKeyState( int key );
+
+        [DllImport( "user32" )]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport( "user32", CharSet = CharSet.Unicode )]
+        private static extern IntPtr FindWindowExW( IntPtr parent, IntPtr previous, string className, string title );
+
+        [DllImport( "user32" )]
+        private static extern uint GetWindowThreadProcessId( IntPtr window, IntPtr process );
+
+        [DllImport( "kernel32" )]
+        private static extern uint GetCurrentThreadId();
+
+        [DllImport( "user32" )]
+        private static extern IntPtr SetWindowLongPtrW( IntPtr window, int index, IntPtr value );
+
+        [DllImport( "user32" )]
+        private static extern IntPtr CallWindowProcW( IntPtr procedure, IntPtr window, uint message, IntPtr wParam, IntPtr lParam );
+
+        [DllImport( "__Internal" )]
+        private static extern void SDL_PumpEvents_REAL();
+
+        [DllImport( "__Internal" )]
+        private static extern int SDL_HasEvent_REAL( uint type );
 
         public static bool Stepping => active && !freeRun;
 
@@ -103,6 +178,11 @@ namespace Unity_Inspector_Mod
 
                 if ( !active )
                 {
+                    // Windows covers a window that leaves a click unread for seconds with its own, which takes the next clicks
+                    if ( Application.platform == RuntimePlatform.WindowsPlayer )
+                    {
+                        DisableProcessWindowsGhosting();
+                    }
                     savedCaptureFramerate = Time.captureFramerate;
                     Time.captureFramerate = FrameRate;
                     active = true;
@@ -401,8 +481,22 @@ namespace Unity_Inspector_Mod
                                 holdSeq++;
                                 Monitor.PulseAll( holdSignal );
                             }
+                            IntPtr window = IntPtr.Zero;
                             try
                             {
+                                closeSent = false;
+                                if ( Application.platform == RuntimePlatform.WindowsPlayer )
+                                {
+                                    do
+                                    {
+                                        window = FindWindowExW( IntPtr.Zero, window, "UnityWndClass", null );
+                                    } while ( window != IntPtr.Zero && GetWindowThreadProcessId( window, IntPtr.Zero ) != GetCurrentThreadId() );
+                                    if ( window != IntPtr.Zero )
+                                    {
+                                        // Windows delivers a sent close, as the taskbar's is, during a peek, and the game's quit would shut Mono down under this loop
+                                        gameProcedure = SetWindowLongPtrW( window, GwlpWndProc, Marshal.GetFunctionPointerForDelegate( holdProcedure ) );
+                                    }
+                                }
                                 while ( active && !freeRun && !resume )
                                 {
                                     Main.FlushPendingLog();
@@ -414,6 +508,50 @@ namespace Unity_Inspector_Mod
                                     if ( !IsLive( owner ) )
                                     {
                                         Finish( OwnerClosed );
+                                        break;
+                                    }
+
+                                    // The game reads its window's events only between frames, so it can't see a close during a hold
+                                    bool closing = false;
+                                    if ( Application.platform == RuntimePlatform.LinuxPlayer )
+                                    {
+                                        SDL_PumpEvents_REAL();
+                                        closing = SDL_HasEvent_REAL( SdlQuit ) != 0;
+                                    }
+                                    else if ( Application.platform == RuntimePlatform.WindowsPlayer )
+                                    {
+                                        WindowMessage message;
+                                        while ( !closing && ( PeekMessageW( out message, IntPtr.Zero, WmSysCommand, WmSysCommand, 1 ) ||
+                                                              PeekMessageW( out message, IntPtr.Zero, WmNcLButtonDown, WmNcLButtonDblClk, 1 ) ) )
+                                        {
+                                            long code = message.wParam.ToInt64();
+                                            if ( message.message != WmSysCommand )
+                                            {
+                                                bool press = message.message == WmNcLButtonDown;
+                                                if ( press && code == HtCaption )
+                                                {
+                                                    // Unity finishes activating a window clicked on its title bar only at the next title bar message
+                                                    message.message = WmNcLButtonUp;
+                                                    DispatchMessageW( ref message );
+                                                }
+                                                code = ( press && code == HtClose ) || ( message.message == WmNcLButtonDblClk && code == HtSysMenu ) ? ScClose :
+                                                    press && code == HtMinButton ? ScMinimize : 0;
+                                                message.message = WmSysCommand;
+                                                message.wParam = new IntPtr( code );
+                                            }
+                                            if ( code != 0 )
+                                            {
+                                                putBack.Add( message );
+                                            }
+                                            closing = ( code & 0xFFF0 ) == ScClose;
+                                        }
+                                        closing = closing || PeekMessageW( out message, IntPtr.Zero, WmClose, WmClose, 0 ) || ( GetAsyncKeyState( VkF4 ) < 0 &&
+                                            GetAsyncKeyState( VkMenu ) < 0 && PeekMessageW( out message, IntPtr.Zero, WmSysKeyDown, WmSysKeyDown, 0 ) &&
+                                            GetForegroundWindow() == message.window );
+                                    }
+                                    if ( closing || closeSent )
+                                    {
+                                        Finish( "the game's window was closed" );
                                         break;
                                     }
 
@@ -429,6 +567,15 @@ namespace Unity_Inspector_Mod
                             finally
                             {
                                 held = false;
+                                if ( window != IntPtr.Zero )
+                                {
+                                    SetWindowLongPtrW( window, GwlpWndProc, gameProcedure );
+                                }
+                                foreach ( WindowMessage message in putBack )
+                                {
+                                    PostMessageW( message.window, message.message, message.wParam, message.lParam );
+                                }
+                                putBack.Clear();
                             }
                         }
                     }

@@ -655,6 +655,11 @@ namespace Unity_Inspector_Mod
             public RunawayRecursionException( string message ) : base( message ) { }
         }
 
+        private void OnApplicationQuit()
+        {
+            Main.Shutdown( "the game quit" );
+        }
+
         private void OnDestroy()
         {
             instance = null;
