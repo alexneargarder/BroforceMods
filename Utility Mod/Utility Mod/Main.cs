@@ -512,36 +512,18 @@ namespace Utility_Mod
             // Handle flight
             if ( settings.enableFlight )
             {
-                try
+                foreach ( Player player in HeroController.players )
                 {
-                    HeroController.players[0].character.speed = 300;
-                    if ( HeroController.players[0].character.up )
+                    if ( player == null || !player.IsMine || player.character == null || player.character.health <= 0 )
                     {
-                        HeroController.players[0].character.yI = 300;
-                    }
-                    else if ( HeroController.players[0].character.down )
-                    {
-                        HeroController.players[0].character.yI = -300;
-                    }
-                    else
-                    {
-                        HeroController.players[0].character.yI = 0;
+                        continue;
                     }
 
-                    if ( HeroController.players[0].character.right )
-                    {
-                        HeroController.players[0].character.xI = 300;
-                    }
-                    else if ( HeroController.players[0].character.left )
-                    {
-                        HeroController.players[0].character.xI = -300;
-                    }
-                    else
-                    {
-                        HeroController.players[0].character.xI = 0;
-                    }
+                    TestVanDammeAnim character = player.character;
+                    character.speed = 300;
+                    character.yI = character.up ? 300 : character.down ? -300 : 0;
+                    character.xI = character.right ? 300 : character.left ? -300 : 0;
                 }
-                catch { }
             }
 
         }
