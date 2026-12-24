@@ -164,6 +164,7 @@ namespace Mission_Impossibro
 
             RegisterTintMaterial( normalMaterial );
             RegisterTintMaterial( stealthMaterial );
+            RegisterTintMaterial( normalGunMaterial );
         }
 
         protected override void Update()
