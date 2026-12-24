@@ -2817,7 +2817,6 @@ namespace Drunken_Broster
 
         protected void ClearHeldItem()
         {
-            canChimneyFlip = true;
             throwingHeldItem = false;
             holdingItem = false;
             heldItem = MeleeItem.None;
@@ -3098,7 +3097,6 @@ namespace Drunken_Broster
                         StopRolling();
                     }
                     wasDrunk = false;
-                    canChimneyFlip = false;
                     usingSpecial = true;
                     frame = 0;
                     usingSpecialFrame = 0;
@@ -3227,7 +3225,6 @@ namespace Drunken_Broster
             ActivateGun();
             ChangeFrame();
             speed = originalSpeed;
-            canChimneyFlip = true;
             usedSpecial = false;
             playedSpecialSound = false;
         }
@@ -3253,7 +3250,6 @@ namespace Drunken_Broster
         {
             if ( !hasBeenCoverInAcid && !doingMelee && !usingSpecial )
             {
-                canChimneyFlip = false;
                 wasDrunk = true;
                 usingSpecial = true;
                 frame = 0;
@@ -3349,6 +3345,7 @@ namespace Drunken_Broster
             {
                 xIAttackExtra = 0f;
             }
+            canChimneyFlip = !usingSpecial;
             base.RunMovement();
         }
 
