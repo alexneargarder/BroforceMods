@@ -29,7 +29,6 @@ namespace Captain_Ameribro
 
         // Special variables
         protected Shield shield;
-        protected Shield thrownShield;
         public const float shieldSpeed = 400f;
         protected bool grabbingShield;
         protected int grabbingFrame;
@@ -245,23 +244,36 @@ namespace Captain_Ameribro
         protected override void OnDeath()
         {
             base.OnDeath();
-            if ( thrownShield != null && !thrownShield.dropping )
-            {
-                thrownShield.StartDropping();
-            }
+            DropThrownShields();
             gunFrame = 0;
             currentSpecialCharge = 0f;
             animateSpecial = usingSpecial = isHoldingSpecial = doingMelee = usingShieldMelee = false;
         }
 
+        protected void DropThrownShields()
+        {
+            foreach ( Shield thrown in FindObjectsOfType<Shield>() )
+            {
+                if ( thrown.throwingPlayer == this && !thrown.dropping )
+                {
+                    thrown.StartDropping();
+                }
+            }
+        }
+
         protected override void OnRevived()
         {
             base.OnRevived();
-            if ( thrownShield != null )
+            int returned = 0;
+            foreach ( Shield thrown in FindObjectsOfType<Shield>() )
             {
-                thrownShield.ReturnShieldSilent();
+                if ( thrown.throwingPlayer == this )
+                {
+                    thrown.ReturnShieldSilent();
+                    ++returned;
+                }
             }
-            SpecialAmmo = 1;
+            SpecialAmmo = Mathf.Max( 1, _specialAmmo + returned );
         }
 
         protected override void ChangeFrame()
@@ -813,6 +825,7 @@ namespace Captain_Ameribro
 
                 float chargedShieldSpeed = shieldSpeed + Shield.ChargeSpeedScalar * currentSpecialCharge;
 
+                Shield thrownShield;
                 if ( Physics.Raycast( transform.position, Vector3.up, out raycastHit, 22, groundLayer ) )
                 {
                     thrownShield = ProjectileController.SpawnProjectileLocally( shield, this, X + transform.localScale.x * 6f, Y + 10f, transform.localScale.x * chargedShieldSpeed,
@@ -916,10 +929,7 @@ namespace Captain_Ameribro
         // Make shield drop if character is destroyed
         protected override void OnDestroy()
         {
-            if ( thrownShield != null && !thrownShield.dropping )
-            {
-                thrownShield.StartDropping();
-            }
+            DropThrownShields();
             base.OnDestroy();
         }
 
