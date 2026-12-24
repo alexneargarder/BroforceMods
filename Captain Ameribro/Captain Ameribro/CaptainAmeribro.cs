@@ -211,7 +211,7 @@ namespace Captain_Ameribro
             // Reflect projectiles if using melee
             if ( doingMelee && usingShieldMelee && frame > 0 )
             {
-                if ( Map.DeflectProjectiles( this, playerNum, 10, X, Y, transform.localScale.x * 300, true ) )
+                if ( Map.DeflectProjectiles( this, playerNum, 16f, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 6f, transform.localScale.x * 300, true ) )
                 {
                     Sound.GetInstance().PlaySoundEffectAt( ricochetSounds, 0.6f, transform.position, 1f, true, false, false, 0f );
                 }
@@ -222,14 +222,14 @@ namespace Captain_Ameribro
             {
                 if ( chargedAirDash )
                 {
-                    if ( Map.DeflectProjectiles( this, playerNum, 8f, X, Y, transform.localScale.x * 300, true ) )
+                    if ( Map.DeflectProjectiles( this, playerNum, 16f, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 6f, transform.localScale.x * 300, true ) )
                     {
                         Sound.GetInstance().PlaySoundEffectAt( ricochetSounds, 0.6f, transform.position, 1f, true, false, false, 0f );
                     }
                 }
                 else if ( airdashTime < 0.27 )
                 {
-                    if ( Map.DeflectProjectiles( this, playerNum, 8f, X, Y, transform.localScale.x * 300, true ) )
+                    if ( Map.DeflectProjectiles( this, playerNum, 16f, X + Mathf.Sign( transform.localScale.x ) * 6f, Y + 6f, transform.localScale.x * 300, true ) )
                     {
                         Sound.GetInstance().PlaySoundEffectAt( ricochetSounds, 0.6f, transform.position, 1f, true, false, false, 0f );
                     }
