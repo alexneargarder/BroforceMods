@@ -961,6 +961,16 @@ namespace Captain_Ameribro
             base.ReleaseSpecial();
         }
 
+        protected override void CheckInput()
+        {
+            base.CheckInput();
+            // The game clears the button in a stun, a freeze, acid, a melee or a scripted move, so its release never arrives
+            if ( isHoldingSpecial && !special && !hasBeenCoverInAcid && !IsLockedInMelee() )
+            {
+                ReleaseSpecial();
+            }
+        }
+
         protected void CancelSpecial()
         {
             isHoldingSpecial = false;
