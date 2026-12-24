@@ -298,8 +298,9 @@ namespace Randomizer_Mod
 
         public static Map mapInstance;
 
-        public static bool Prefix( Map __instance, ref DoodadInfo doodad, ref GameObject __result )
+        public static bool Prefix( Map __instance, ref DoodadInfo doodad, ref GameObject __result, out DoodadInfo __state )
         {
+            __state = null;
             if ( !Main.enabled )
             {
                 return true;
@@ -310,16 +311,19 @@ namespace Randomizer_Mod
             if ( Main.settings.enableEnemyRandomization && ( doodad.type == DoodadType.Mook || doodad.type == DoodadType.Alien || doodad.type == DoodadType.HellEnemy ) &&
                  ( Main.settings.enableNormal || Main.settings.enableWorms || Main.settings.enableBosses || Main.settings.enableLargeBosses || Main.settings.enableVehicles ) )
             {
+                GridPoint position = doodad.position - new GridPoint( Map.lastXLoadOffset, Map.lastYLoadOffset );
+                if ( ( doodad.onlyInHardMode && !GameModeController.IsInHardMode() && !Map.isEditing ) || position.c < 0 || position.r < 0 || doodad.position.c >= Map.Width ||
+                     doodad.position.r >= Map.Height )
+                {
+                    return true;
+                }
+
                 double enemyConvertChance = rnd.NextDouble() * 100;
 
                 if ( enemyConvertChance > Main.settings.enemyPercent )
                 {
                     return true;
                 }
-
-                GridPoint position = doodad.position;
-                position.c -= Map.lastXLoadOffset;
-                position.r -= Map.lastYLoadOffset;
 
                 Vector3 vector = new Vector3( (float)( position.c * 16 ), (float)( position.r * 16 ), 5f );
 
@@ -880,12 +884,22 @@ namespace Randomizer_Mod
             {
                 if ( Main.settings.ammoRandomizationPercent > rnd.NextDouble() * 100 )
                 {
-                    doodad.type = DoodadType.AmmoCrate;
+                    // The game places the same DoodadInfo again on every restart of the level
+                    __state = doodad;
+                    doodad = new DoodadInfo( doodad ) { type = DoodadType.AmmoCrate };
                     doodad.variation = Main.settings.enabledAmmoTypes[rnd.Next( 0, Main.settings.enabledAmmoTypes.Count )];
                 }
             }
 
             return true;
+        }
+
+        public static void Postfix( GameObject __result, DoodadInfo __state )
+        {
+            if ( __state != null )
+            {
+                __state.entity = __result;
+            }
         }
     }
 
