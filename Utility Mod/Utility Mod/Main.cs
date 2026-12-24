@@ -164,6 +164,7 @@ namespace Utility_Mod
 
         public static TestVanDammeAnim currentCharacter;
         public static Helicopter helicopter;
+        public static readonly HashSet<Unit> newlySpawnedUnits = new HashSet<Unit>();
 
         private static bool keybindingMode = false;
 
@@ -2537,15 +2538,24 @@ namespace Utility_Mod
             }
 
             // Instantiate the unit
-            GameObject spawnedUnit = UnityEngine.Object.Instantiate( unitPrefab, vector, Quaternion.identity ).gameObject;
+            Unit spawnedUnit = UnityEngine.Object.Instantiate( unitPrefab, vector, Quaternion.identity );
 
             if ( spawnedUnit == null )
             {
                 return false;
             }
 
+            if ( spawnedUnit is Tank )
+            {
+                Traverse.Create( spawnedUnit ).Field( "forceToGroundHeight" ).SetValue( false );
+            }
+            else if ( spawnedUnit is MookJetpack || spawnedUnit is Satan )
+            {
+                newlySpawnedUnits.Add( spawnedUnit );
+            }
+
             spawnedUnit.transform.parent = Map.Instance.transform;
-            Registry.RegisterDeterminsiticGameObject( spawnedUnit );
+            Registry.RegisterDeterminsiticGameObject( spawnedUnit.gameObject );
 
             return true;
         }

@@ -852,6 +852,24 @@ namespace Utility_Mod
             }
         }
 
+        [HarmonyPatch( typeof( TestVanDammeAnim ), "CalculateGroundHeight" )]
+        private static class TestVanDammeAnim_CalculateGroundHeight_Patch
+        {
+            public static void Postfix( TestVanDammeAnim __instance )
+            {
+                if ( !Main.enabled || !Main.newlySpawnedUnits.Remove( __instance ) )
+                {
+                    return;
+                }
+
+                // The game's search answers -200 with no ground within about 4 blocks, and some units start by moving to its answer
+                if ( __instance.groundHeight <= -200f )
+                {
+                    __instance.groundHeight = __instance.Y;
+                }
+            }
+        }
+
         [HarmonyPatch( typeof( Sound ), "PlayAudioClip" )]
         private static class Sound_PlayAudioClip_Patch
         {
@@ -1125,6 +1143,7 @@ namespace Utility_Mod
         {
             private static void Postfix()
             {
+                Main.newlySpawnedUnits.Clear();
                 if ( ContextMenuManager.Instance != null )
                 {
                     ContextMenuManager.Instance.contextMap = null;
