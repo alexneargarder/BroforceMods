@@ -350,7 +350,15 @@ namespace Utility_Mod
                             }
 
                             // Execute action on click
-                            item.OnClick?.Invoke();
+                            if ( item.IsToggleAction )
+                            {
+                                item.IsChecked = !item.IsChecked;
+                                item.OnToggle?.Invoke( item.IsChecked );
+                            }
+                            else
+                            {
+                                item.OnClick?.Invoke();
+                            }
                         }
                     }
 

@@ -1374,11 +1374,7 @@ namespace Utility_Mod
 
         private void AddSetAllDummiesModeItem( MenuItem parentMenu, string label, TestDummyMode itemMode )
         {
-            MenuItem item = new MenuItem( label, () =>
-            {
-                TestDummyManager.SetAllDummiesMode( itemMode );
-                manager.CloseMenu();
-            } )
+            MenuItem item = new MenuItem( label, (Action)null )
             {
                 ShowCheckbox = true,
                 IsToggleAction = true,
