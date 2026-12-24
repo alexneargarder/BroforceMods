@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Drunken_Broster
 {
-    public static class DrunkenCameraManager
+    public class DrunkenCameraManager : MonoBehaviour
     {
         private static readonly List<DrunkenBroster> drunkBros = new List<DrunkenBroster>();
 
@@ -18,8 +18,6 @@ namespace Drunken_Broster
         private static Vector3 originalCameraRotation;
         private static bool hasSavedRotation;
 
-        private static float lastUpdateTime = -1f;
-
         private const float BASE_MAX_TILT = 5f;
         private const float BASE_TILT_SPEED = 1.5f;
         private const float ATTACK_TILT_MULTIPLIER = 1.8f;
@@ -32,6 +30,11 @@ namespace Drunken_Broster
             {
                 drunkBros.Add( bro );
 
+                if ( CameraController.MainCam && !CameraController.MainCam.GetComponent<DrunkenCameraManager>() )
+                {
+                    CameraController.MainCam.gameObject.AddComponent<DrunkenCameraManager>();
+                }
+
                 // Save original camera rotation on first drunk bro
                 if ( !hasSavedRotation && CameraController.MainCam )
                 {
@@ -43,7 +46,6 @@ namespace Drunken_Broster
                 if ( drunkBros.Count == 1 )
                 {
                     cameraTiltTime = 0f;
-                    currentTilt = 0f;
                     currentMaxTilt = BASE_MAX_TILT;
                     currentTiltSpeed = BASE_TILT_SPEED;
                     isSoberingUp = false;
@@ -51,34 +53,22 @@ namespace Drunken_Broster
             }
         }
 
-        public static void UnregisterDrunk( DrunkenBroster bro, bool immediateReset = false )
+        public static void UnregisterDrunk( DrunkenBroster bro )
         {
-            drunkBros.Remove( bro );
-
             // If no drunk bros remain, start sobering animation
-            if ( drunkBros.Count == 0 )
+            if ( drunkBros.Remove( bro ) && drunkBros.Count == 0 )
             {
-                // If immediate reset is true then it indicates we should immediately reset the camera tilt if no drunken bros are left
-                if ( immediateReset )
-                {
-                    ResetCamera();
-                }
-                else
-                {
-                    isSoberingUp = true;
-                }
+                isSoberingUp = true;
             }
         }
 
-        public static void UpdateCameraTilt()
+        private void OnDestroy()
         {
-            // Only update once per frame
-            if ( Time.time == lastUpdateTime )
-            {
-                return;
-            }
-            lastUpdateTime = Time.time;
+            ResetCamera();
+        }
 
+        private void Update()
+        {
             // Check if we should be tilting
             if ( !DrunkenBroster.enableCameraTilt || CameraController.MainCam == null )
             {

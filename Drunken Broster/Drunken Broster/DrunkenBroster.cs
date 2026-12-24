@@ -250,8 +250,6 @@ namespace Drunken_Broster
                 }
             }
 
-            DrunkenCameraManager.UpdateCameraTilt();
-
             postAttackHitPauseTime -= t;
             if ( ( attackForwards || attackUpwards || attackDownwards ) && xIAttackExtra != 0f )
             {
@@ -3281,13 +3279,25 @@ namespace Drunken_Broster
 
         public override void Death( float xI, float yI, DamageObject damage )
         {
-            DrunkenCameraManager.UnregisterDrunk( this );
+            if ( !WillReviveAlready )
+            {
+                DrunkenCameraManager.UnregisterDrunk( this );
+            }
             base.Death( xI, yI, damage );
+        }
+
+        protected override void OnRevived()
+        {
+            base.OnRevived();
+            if ( drunk && !isZombie )
+            {
+                DrunkenCameraManager.RegisterDrunk( this );
+            }
         }
 
         protected override void OnDestroy()
         {
-            DrunkenCameraManager.UnregisterDrunk( this, true );
+            DrunkenCameraManager.UnregisterDrunk( this );
         }
 
         public static void ForceAllDrunk()
