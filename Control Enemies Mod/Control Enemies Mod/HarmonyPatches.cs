@@ -2940,6 +2940,11 @@ namespace Control_Enemies_Mod
                     }
                     #endregion
 
+                    // Neither has a projectile, so firing throws
+                    if ( Main.currentUnitType[playerNum] == UnitType.Baneling || Main.currentUnitType[playerNum] == UnitType.LostSoul )
+                    {
+                        fire = false;
+                    }
                 }
             }
         }
