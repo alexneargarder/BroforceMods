@@ -3139,7 +3139,7 @@ namespace Utility_Mod
             int row = (int)Mathf.Round( position.y / 16f );
 
             // Bounds checking
-            if ( column < 0 || column >= Map.MapData.Width || row < 0 || row >= Map.MapData.Height )
+            if ( doodadType != SpawnableDoodadType.ZiplinePoint && !IsInsideMap( column, row ) )
             {
                 return null;
             }
@@ -3150,14 +3150,12 @@ namespace Utility_Mod
         private static GameObject SpawnDoodadInternal( int row, int column, SpawnableDoodadType doodadType )
         {
             DoodadInfo doodad = new DoodadInfo();
-            doodad.position = new GridPoint( column, row );
+            doodad.position = new GridPoint( column + Map.lastXLoadOffset, row + Map.lastYLoadOffset );
             doodad.variation = 0;
 
             GameObject result = null;
 
-            GridPoint gridPoint = new GridPoint( doodad.position.collumn, doodad.position.row );
-            gridPoint.collumn -= Map.lastXLoadOffset;
-            gridPoint.row -= Map.lastYLoadOffset;
+            GridPoint gridPoint = new GridPoint( column, row );
 
             Vector3 vector = new Vector3( (float)( gridPoint.c * 16 ), (float)( gridPoint.r * 16 ), 5f );
 

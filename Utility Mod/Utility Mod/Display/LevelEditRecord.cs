@@ -226,12 +226,15 @@ namespace Utility_Mod
         // Execute the action
         public void Execute()
         {
-            Vector3 position = new Vector3( X, Y, 0 );
+            Vector3 loadOffset = new Vector3( Map.lastXLoadOffset * 16f, Map.lastYLoadOffset * 16f, 0 );
+            Vector3 position = new Vector3( X, Y, 0 ) - loadOffset;
+            Vector3 position2 = new Vector3( X2, Y2, 0 ) - loadOffset;
+            bool isLoaded = Mathf.Round( position.x / 16f ) >= 0 && Mathf.Round( position.y / 16f ) >= 0;
 
             switch ( ActionType )
             {
                 case LevelEditActionType.SpawnUnit:
-                    if ( UnitType.HasValue )
+                    if ( UnitType.HasValue && isLoaded )
                     {
                         Main.SpawnUnit( UnitType.Value, position );
                     }
@@ -257,19 +260,28 @@ namespace Utility_Mod
                     break;
 
                 case LevelEditActionType.Teleport:
-                    Main.TeleportToCoords( X, Y );
+                    if ( isLoaded )
+                    {
+                        Main.TeleportToCoords( position.x, position.y );
+                    }
                     break;
 
                 case LevelEditActionType.SpawnZipline:
-                    SpawnAndConnectZipline();
+                    SpawnAndConnectZipline( position, position2 );
                     break;
 
                 case LevelEditActionType.MassDelete:
-                    ExecuteMassDelete();
+                    if ( Mathf.Round( Mathf.Max( position.x, position2.x ) / 16f ) >= 0 && Mathf.Round( Mathf.Max( position.y, position2.y ) / 16f ) >= 0 )
+                    {
+                        ExecuteMassDelete( position, position2 );
+                    }
                     break;
 
                 case LevelEditActionType.SpawnTestDummy:
-                    TestDummyManager.SpawnTestDummy( position );
+                    if ( isLoaded )
+                    {
+                        TestDummyManager.SpawnTestDummy( position );
+                    }
                     break;
 
                 case LevelEditActionType.ClearTestDummies:
@@ -278,10 +290,9 @@ namespace Utility_Mod
             }
         }
 
-        private void SpawnAndConnectZipline()
+        private void SpawnAndConnectZipline( Vector3 position1, Vector3 position2 )
         {
             // Spawn first zipline point
-            Vector3 position1 = new Vector3( X, Y, 0 );
             GameObject firstPoint = Main.SpawnDoodad( position1, SpawnableDoodadType.ZiplinePoint );
             if ( firstPoint == null )
             {
@@ -295,7 +306,6 @@ namespace Utility_Mod
             }
 
             // Spawn second zipline point
-            Vector3 position2 = new Vector3( X2, Y2, 0 );
             GameObject secondPoint = Main.SpawnDoodad( position2, SpawnableDoodadType.ZiplinePoint );
             if ( secondPoint == null )
             {
@@ -323,14 +333,12 @@ namespace Utility_Mod
             Map.ClearForegroundBlock( blockX, blockY );
         }
 
-        private void ExecuteMassDelete()
+        private void ExecuteMassDelete( Vector3 startPos, Vector3 endPos )
         {
             // Get the context menu manager and execute mass delete
             ContextMenuManager manager = ContextMenuManager.Instance;
             if ( manager != null && manager.modes != null )
             {
-                Vector3 startPos = new Vector3( X, Y, 0 );
-                Vector3 endPos = new Vector3( X2, Y2, 0 );
                 manager.modes.PerformMassDelete( startPos, endPos );
             }
         }
@@ -368,6 +376,10 @@ namespace Utility_Mod
                 Main.settings.levelEditRecords[levelKey] = new LevelEditRecord { LevelKey = levelKey };
             }
 
+            action.X += Map.lastXLoadOffset * 16f;
+            action.Y += Map.lastYLoadOffset * 16f;
+            action.X2 += Map.lastXLoadOffset * 16f;
+            action.Y2 += Map.lastYLoadOffset * 16f;
             Main.settings.levelEditRecords[levelKey].Actions.Add( action );
         }
     }
