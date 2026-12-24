@@ -41,6 +41,7 @@ namespace Utility_Mod
                 DontDestroyOnLoad( go );
             }
 
+            instance.gameObject.SetActive( true );
             instance.OpenWindow();
         }
 
@@ -76,6 +77,7 @@ namespace Utility_Mod
 
         private void RefreshCurrentLevel()
         {
+            string selectedSlot = slotNames != null ? slotNames[selectedSlotIndex] : null;
             currentLevelKey = Main.GetCurrentLevelKey();
 
             // Get the current level's edit record (normal system)
@@ -99,8 +101,7 @@ namespace Utility_Mod
             }
             slotNames = slots.ToArray();
 
-            // Reset selection
-            selectedSlotIndex = 0;
+            selectedSlotIndex = Mathf.Max( 0, System.Array.IndexOf( slotNames, selectedSlot ) );
         }
 
         private void InitStyles()
@@ -180,11 +181,13 @@ namespace Utility_Mod
                 return;
             }
 
-            // Check if the level has changed
             string newLevelKey = Main.GetCurrentLevelKey();
-            if ( newLevelKey != currentLevelKey )
+            Main.settings.levelEditRecords.TryGetValue( newLevelKey, out LevelEditRecord record );
+            if ( newLevelKey != currentLevelKey || record != currentRecord )
             {
                 RefreshCurrentLevel();
+                selectedIndices.Clear();
+                lastClickedIndex = -1;
             }
         }
 
@@ -677,7 +680,12 @@ namespace Utility_Mod
                 if ( GUILayout.Button( $"Save to New Slot ({currentRecord.Actions.Count} actions)", buttonStyle, GUILayout.Height( 35 ) ) )
                 {
                     showNewSlotDialog = true;
-                    newSlotName = "Slot " + ( ( currentSlots != null ? currentSlots.Slots.Count : 0 ) + 1 );
+                    int slotNumber = ( currentSlots != null ? currentSlots.Slots.Count : 0 ) + 1;
+                    while ( slotNames.Contains( "Slot " + slotNumber ) )
+                    {
+                        slotNumber++;
+                    }
+                    newSlotName = "Slot " + slotNumber;
                 }
                 GUI.color = Color.white;
             }
@@ -769,6 +777,7 @@ namespace Utility_Mod
                 currentSlots.SaveSlot( slotName, currentRecord );
                 currentSlots.SyncToList();
                 RefreshCurrentLevel();
+                selectedSlotIndex = System.Array.IndexOf( slotNames, slotName );
                 Main.settings.Save( Main.mod );
 
             }
