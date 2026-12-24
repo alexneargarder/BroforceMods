@@ -472,6 +472,12 @@ namespace Drunken_Broster
                 return;
             }
 
+            // The game never animates a special on a ceiling, so one left running there would block his attacks
+            if ( actionState == ActionState.Hanging )
+            {
+                usingSpecial = false;
+            }
+
             // Don't allow attacking while drinking / becoming sober / using melee
             if ( usingSpecial || doingMelee )
             {
