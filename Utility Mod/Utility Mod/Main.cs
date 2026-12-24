@@ -1342,17 +1342,13 @@ namespace Utility_Mod
                         {
                             if ( currentCharacter != null )
                             {
-                                settings.waypointsX[i] = currentCharacter.X;
-                                settings.waypointsY[i] = currentCharacter.Y;
+                                SetWaypoint( i, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                             }
                         }
 
                         if ( GUILayout.Button( "Teleport to Waypoint " + ( i + 1 ), WindowScaling.ScaledWidth( 200 ) ) )
                         {
-                            if ( currentCharacter != null )
-                            {
-                                TeleportToCoords( settings.waypointsX[i], settings.waypointsY[i] );
-                            }
+                            GoToWaypoint( i );
                         }
 
                         GUILayout.Label( "Saved position: " + settings.waypointsX[i] + ", " + settings.waypointsY[i] );
@@ -2361,61 +2357,56 @@ namespace Utility_Mod
                 case "Save Position to Waypoint 1":
                     if ( currentCharacter != null )
                     {
-                        settings.waypointsX[0] = currentCharacter.X;
-                        settings.waypointsY[0] = currentCharacter.Y;
+                        SetWaypoint( 0, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                     }
                     break;
 
                 case "Save Position to Waypoint 2":
                     if ( currentCharacter != null )
                     {
-                        settings.waypointsX[1] = currentCharacter.X;
-                        settings.waypointsY[1] = currentCharacter.Y;
+                        SetWaypoint( 1, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                     }
                     break;
 
                 case "Save Position to Waypoint 3":
                     if ( currentCharacter != null )
                     {
-                        settings.waypointsX[2] = currentCharacter.X;
-                        settings.waypointsY[2] = currentCharacter.Y;
+                        SetWaypoint( 2, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                     }
                     break;
 
                 case "Save Position to Waypoint 4":
                     if ( currentCharacter != null )
                     {
-                        settings.waypointsX[3] = currentCharacter.X;
-                        settings.waypointsY[3] = currentCharacter.Y;
+                        SetWaypoint( 3, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                     }
                     break;
 
                 case "Save Position to Waypoint 5":
                     if ( currentCharacter != null )
                     {
-                        settings.waypointsX[4] = currentCharacter.X;
-                        settings.waypointsY[4] = currentCharacter.Y;
+                        SetWaypoint( 4, new Vector2( currentCharacter.X, currentCharacter.Y ) );
                     }
                     break;
 
                 case "Teleport to Waypoint 1":
-                    TeleportToCoords( settings.waypointsX[0], settings.waypointsY[0] );
+                    GoToWaypoint( 0 );
                     break;
 
                 case "Teleport to Waypoint 2":
-                    TeleportToCoords( settings.waypointsX[1], settings.waypointsY[1] );
+                    GoToWaypoint( 1 );
                     break;
 
                 case "Teleport to Waypoint 3":
-                    TeleportToCoords( settings.waypointsX[2], settings.waypointsY[2] );
+                    GoToWaypoint( 2 );
                     break;
 
                 case "Teleport to Waypoint 4":
-                    TeleportToCoords( settings.waypointsX[3], settings.waypointsY[3] );
+                    GoToWaypoint( 3 );
                     break;
 
                 case "Teleport to Waypoint 5":
-                    TeleportToCoords( settings.waypointsX[4], settings.waypointsY[4] );
+                    GoToWaypoint( 4 );
                     break;
 
                 // Debug Options
@@ -3713,7 +3704,8 @@ namespace Utility_Mod
         public static bool HasCustomSpawnForCurrentLevel()
         {
             string key = GetCurrentLevelKey();
-            return settings.levelSpawnPositions.ContainsKey( key );
+            Vector2 spawn = GetCustomSpawnForCurrentLevel();
+            return settings.levelSpawnPositions.ContainsKey( key ) && spawn.x >= 0 && spawn.y >= 0;
         }
 
         public static Vector2 GetCustomSpawnForCurrentLevel()
@@ -3721,7 +3713,7 @@ namespace Utility_Mod
             string key = GetCurrentLevelKey();
             if ( settings.levelSpawnPositions.TryGetValue( key, out Vector2 position ) )
             {
-                return position;
+                return position - new Vector2( Map.lastXLoadOffset * 16f, Map.lastYLoadOffset * 16f );
             }
             return Vector2.zero;
         }
@@ -3729,7 +3721,7 @@ namespace Utility_Mod
         public static void SaveCustomSpawnForCurrentLevel( float x, float y )
         {
             string key = GetCurrentLevelKey();
-            settings.levelSpawnPositions[key] = new Vector2( x, y );
+            settings.levelSpawnPositions[key] = new Vector2( x + Map.lastXLoadOffset * 16f, y + Map.lastYLoadOffset * 16f );
         }
 
         public static void ClearCustomSpawnForCurrentLevel()
@@ -3742,8 +3734,8 @@ namespace Utility_Mod
         {
             if ( index >= 0 && index < settings.waypointsX.Length )
             {
-                settings.waypointsX[index] = position.x;
-                settings.waypointsY[index] = position.y;
+                settings.waypointsX[index] = position.x + Map.lastXLoadOffset * 16f;
+                settings.waypointsY[index] = position.y + Map.lastYLoadOffset * 16f;
             }
         }
 
@@ -3751,7 +3743,11 @@ namespace Utility_Mod
         {
             if ( index >= 0 && index < settings.waypointsX.Length )
             {
-                TeleportToCoords( settings.waypointsX[index], settings.waypointsY[index] );
+                Vector2 waypoint = new Vector2( settings.waypointsX[index], settings.waypointsY[index] ) - new Vector2( Map.lastXLoadOffset * 16f, Map.lastYLoadOffset * 16f );
+                if ( waypoint.x >= 0 && waypoint.y >= 0 )
+                {
+                    TeleportToCoords( waypoint.x, waypoint.y );
+                }
             }
         }
 
@@ -3762,9 +3758,9 @@ namespace Utility_Mod
 
         public static void GoToCustomSpawn()
         {
-            Vector2 spawn = GetCustomSpawnForCurrentLevel();
-            if ( spawn != Vector2.zero )
+            if ( HasCustomSpawnForCurrentLevel() )
             {
+                Vector2 spawn = GetCustomSpawnForCurrentLevel();
                 TeleportToCoords( spawn.x, spawn.y );
             }
         }
