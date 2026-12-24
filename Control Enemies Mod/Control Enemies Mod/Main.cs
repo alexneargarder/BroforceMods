@@ -1058,6 +1058,12 @@ namespace Control_Enemies_Mod
         // Update Everything
         private static void OnUpdate( UnityModManager.ModEntry modEntry, float dt )
         {
+            // Online, only a cutscene pause stops the game; the pause menu doesn't
+            if ( PauseController.Paused && ( Connect.IsOffline || PauseController.pauseStatus == PauseStatus.CutscenePause ) )
+            {
+                return;
+            }
+
             try
             {
                 for ( int i = 0; i < 4; ++i )
