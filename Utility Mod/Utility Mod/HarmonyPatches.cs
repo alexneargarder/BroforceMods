@@ -1249,19 +1249,43 @@ namespace Utility_Mod
         [HarmonyPatch( typeof( CutsceneController ), "LoadCutScene" )]
         private static class CutsceneController_LoadCutScene_Patch
         {
-            public static bool Prefix( CutsceneController __instance, ref CutsceneName name )
+            public static bool Prefix( CutsceneName name )
             {
-                if ( !Main.enabled )
+                if ( !Main.enabled || !Main.settings.skipAllCutscenes )
                 {
                     return true;
                 }
 
-                if ( Main.settings.skipAllCutscenes )
+                // HellCutscene2 has no scene, and starting it leaves CutsceneController.InCutscene set for the rest of the level
+                if ( name >= CutsceneName.HellCutscene1 )
                 {
-                    return false;
+                    return !string.IsNullOrEmpty( CutsceneController.GetCustsceneSceneName( name ) );
                 }
 
-                return true;
+                return Traverse.CreateWithType( "BroMakerLib.Cutscenes.CustomCutsceneController" ).Field( "finishCampaignAfterCutscene" ).GetValue<bool>();
+            }
+        }
+
+        [HarmonyPatch( typeof( Cutscene ), "OnEnable" )]
+        private static class Cutscene_OnEnable_Patch
+        {
+            private static void Postfix( Cutscene __instance )
+            {
+                if ( !Main.enabled || !Main.settings.skipAllCutscenes )
+                {
+                    return;
+                }
+
+                LoadNextCutscene nextScene = __instance.GetComponent<LoadNextCutscene>();
+                if ( nextScene == null )
+                {
+                    __instance.isFinished = true;
+                }
+                // The credits and the graveyard are the active scene, a cutscene is loaded on top of its level
+                else if ( __instance.gameObject.scene != SceneManager.GetActiveScene() )
+                {
+                    nextScene.Invoke( "SkipToNextScene", 0f );
+                }
             }
         }
 
