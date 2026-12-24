@@ -25,6 +25,7 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 - On the main thread no frame passes until the call returns, so a frame wait there never waits: a confirmation reads once at once, and a command that needs frames to complete fails at once, saying so.
 - A stop requested by `EnqueueAndWaitStoppable` lands at `StopPoint()`, which compiled user code calls before every backward branch and at every method entry. It aborts the main thread from the main thread itself and `RunStoppable` resets the abort; never abort the main thread from another thread.
 - UMM's `Logger` is unsynchronized: log through `Main.Log`, which queues off-main-thread lines for `MainThreadDispatcher.Update` to drain in order.
+- The MCP server's `lib/log-delta.js` parses the line `OnUnityLog` writes: change the two together.
 
 ## Adding a command
 

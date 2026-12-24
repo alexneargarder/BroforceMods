@@ -114,12 +114,26 @@ namespace Unity_Inspector_Mod
             if ( !value )
             {
                 Shutdown( "the Unity Inspector Mod was disabled" );
+                Application.logMessageReceivedThreaded -= OnUnityLog;
             }
-            else if ( settings.autoStartServer )
+            else
             {
-                StartServer();
+                if ( settings.autoStartServer )
+                {
+                    StartServer();
+                }
+                Application.logMessageReceivedThreaded += OnUnityLog;
             }
             return true;
+        }
+
+        // Unity runs this before writing the call to its log. Console.WriteLine is two writes, which another thread's line can split.
+        private static void OnUnityLog( string condition, string stackTrace, LogType type )
+        {
+            if ( type != LogType.Log && type != LogType.Warning )
+            {
+                Console.Write( $"[Unity Inspector Mod] Next Unity log call: {type}\n" );
+            }
         }
 
         private static bool OnUnload( UnityModManager.ModEntry modEntry )
