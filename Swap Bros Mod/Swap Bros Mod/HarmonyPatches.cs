@@ -267,8 +267,8 @@ namespace Swap_Bros_Mod
                 bool leftPressed = Main.swapLeftKey.IsDown( __instance.playerNum );
                 bool rightPressed = Main.swapRightKey.IsDown( __instance.playerNum );
 
-                if ( ( ( ( leftPressed || rightPressed ) && Main.cooldown == 0f && __instance.IsAlive() ) || ( Main.settings.clickingEnabled && Main.switched[curPlayer] ) ) &&
-                     __instance.character.pilottedUnit == null )
+                if ( ( ( ( leftPressed || rightPressed ) && Main.cooldown[curPlayer] == 0f && __instance.IsAlive() ) ||
+                       ( Main.settings.clickingEnabled && Main.switched[curPlayer] ) ) && __instance.character.pilottedUnit == null )
                 {
                     // If clicking is enabled and player clicked a bro
                     if ( Main.settings.clickingEnabled && Main.switched[curPlayer] )
@@ -302,7 +302,7 @@ namespace Swap_Bros_Mod
 
                     if ( API.SwapToSpecificBro( curPlayer, targetIndex ) )
                     {
-                        Main.cooldown = Main.settings.swapCoolDown;
+                        Main.cooldown[curPlayer] = Main.settings.swapCoolDown;
                     }
                 }
                 return;
@@ -318,13 +318,14 @@ namespace Swap_Bros_Mod
                 {
                     return;
                 }
-                if ( Main.cooldown > 0f )
+                int curPlayer = __instance.playerNum;
+                if ( Main.cooldown[curPlayer] > 0f )
                 {
-                    __instance.character.SetInvulnerable( 0f, false );
-                    Main.cooldown -= Time.unscaledDeltaTime;
-                    if ( Main.cooldown < 0f )
+                    __instance.character?.SetInvulnerable( 0f, false );
+                    Main.cooldown[curPlayer] -= Time.unscaledDeltaTime;
+                    if ( Main.cooldown[curPlayer] < 0f )
                     {
-                        Main.cooldown = 0f;
+                        Main.cooldown[curPlayer] = 0f;
                     }
                 }
             }

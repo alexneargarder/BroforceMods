@@ -19,7 +19,7 @@ namespace Swap_Bros_Mod
         public static KeyBindingForPlayers swapRightKey;
         public static UnityModManager.ModEntry mod;
         public static bool enabled;
-        public static float cooldown = 0;
+        public static float[] cooldown = { 0f, 0f, 0f, 0f };
         public static Settings settings;
         public static int currentCharIndex = 0;
         public static bool[] switched = { false, false, false, false };
