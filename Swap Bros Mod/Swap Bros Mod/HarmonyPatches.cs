@@ -247,18 +247,7 @@ namespace Swap_Bros_Mod
 
                 if ( Main.currentBroListUnseen.Count() == 0 )
                 {
-                    if ( !Main.settings.ignoreForcedBros && Map.MapData != null && Map.MapData.forcedBros != null && Map.MapData.forcedBros.Count > 0 )
-                    {
-                        Main.currentBroListUnseen.Clear();
-                        for ( int i = 0; i < Map.MapData.forcedBros.Count(); ++i )
-                        {
-                            Main.currentBroListUnseen.Add( API.HeroTypeToString( Map.MapData.forcedBros[i] ) );
-                        }
-                    }
-                    else
-                    {
-                        Main.currentBroListUnseen.AddRange( Main.currentBroList );
-                    }
+                    Main.ResetUnseenBros();
                 }
             }
         }
@@ -371,21 +360,7 @@ namespace Swap_Bros_Mod
                     return;
                 }
 
-                // Clear bro list
-                Main.currentBroListUnseen.Clear();
-
-                if ( !Main.settings.ignoreForcedBros && Map.MapData != null && Map.MapData.forcedBros != null && Map.MapData.forcedBros.Count > 0 )
-                {
-                    Main.currentBroListUnseen.Clear();
-                    for ( int i = 0; i < Map.MapData.forcedBros.Count(); ++i )
-                    {
-                        Main.currentBroListUnseen.Add( API.HeroTypeToString( Map.MapData.forcedBros[i] ) );
-                    }
-                }
-                else
-                {
-                    Main.currentBroListUnseen.AddRange( Main.currentBroList );
-                }
+                Main.ResetUnseenBros();
             }
         }
     }

@@ -191,10 +191,13 @@ namespace Swap_Bros_Mod
                 CreateBroList();
             }
 
-            settings.ignoreForcedBros = GUILayout.Toggle( settings.ignoreForcedBros,
-                new GUIContent( "Ignore Forced Bros",
-                    "Controls whether levels which force you to use specific bros, and the bro each player picks in Deathmatch, Bro Down, and Race, can be overidden by filtering or always spawn as chosen." ),
-                GUILayout.ExpandWidth( false ) );
+            if ( settings.ignoreForcedBros != ( settings.ignoreForcedBros = GUILayout.Toggle( settings.ignoreForcedBros,
+                    new GUIContent( "Ignore Forced Bros",
+                        "Controls whether levels which force you to use specific bros, and the bro each player picks in Deathmatch, Bro Down, and Race, can be overidden by filtering or always spawn as chosen." ),
+                    GUILayout.ExpandWidth( false ) ) ) )
+            {
+                ResetUnseenBros();
+            }
 
             // Display the tooltip from the element that has mouseover or keyboard focus
             Rect lastRect = GUILayoutUtility.GetLastRect();
@@ -527,7 +530,7 @@ namespace Swap_Bros_Mod
 
             for ( int i = 0; i < 4; ++i )
             {
-                if ( currentBroList != null && settings.selGridInt[i] > 0 && settings.selGridInt[i] < currentBroList.Count() )
+                if ( currentBroList != null && settings.selGridInt[i] >= 0 && settings.selGridInt[i] < currentBroList.Count() )
                 {
                     previousSelection[i] = currentBroList[settings.selGridInt[i]];
                 }
@@ -667,9 +670,16 @@ namespace Swap_Bros_Mod
                 }
             }
 
-            currentBroListUnseen.Clear();
-            currentBroListUnseen.AddRange( currentBroList );
+            ResetUnseenBros();
             creatingBroList = false;
+        }
+
+        public static void ResetUnseenBros()
+        {
+            // Clear bro list
+            currentBroListUnseen.Clear();
+            currentBroListUnseen.AddRange(
+                !settings.ignoreForcedBros && Map.MapData?.forcedBros?.Count > 0 ? Map.MapData.forcedBros.Select( API.HeroTypeToString ) : currentBroList );
         }
 
         public static void CreateFilteredBroList()
