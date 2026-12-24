@@ -3762,6 +3762,28 @@ namespace Control_Enemies_Mod
             }
         }
 
+        [HarmonyPatch( typeof( CutsceneFinishCampaign ), "Finish" )]
+        public static class CutsceneFinishCampaign_Finish_Patch
+        {
+            public static bool Prefix( CutsceneFinishCampaign __instance, Cutscene ___cutscene, ref bool ___finished )
+            {
+                if ( !Main.enabled || !Main.settings.competitiveModeEnabled || !Main.onWinAttempt || ___finished )
+                {
+                    return true;
+                }
+
+                ___finished = true;
+                ___cutscene.isFinished = true;
+                Object.Destroy( __instance.gameObject );
+                // The cutscene's pause deactivates GameModeController, which has to run to end the level
+                PauseController.SetIntermissionPause( false );
+                // Satan's death leaves the sound slowed down
+                Sound.SetPitch( 1f );
+                GameModeController.LevelFinish( LevelResult.Success );
+                return false;
+            }
+        }
+
         // Show win screen if player won boss level
         [HarmonyPatch( typeof( LevelOverScreen ), "Show" )]
         public static class LevelOverScreen_Show_Patch
