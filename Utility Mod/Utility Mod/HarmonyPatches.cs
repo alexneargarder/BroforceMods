@@ -76,10 +76,6 @@ namespace Utility_Mod
                 {
                     return true;
                 }
-                if ( !Main.settings.cameraShake )
-                {
-                    PlayerOptions.Instance.cameraShakeAmount = 0f;
-                }
                 if ( !Main.settings.enableSkip )
                 {
                     return true;
@@ -1134,6 +1130,10 @@ namespace Utility_Mod
                 Helicopter_Leave_Patch.attachCalled = false;
                 HeroController_Update_Patch.playerArrived = false;
                 Main.helicopter = null;
+                if ( Main.enabled && !Main.settings.cameraShake )
+                {
+                    PlayerOptions.Instance.cameraShakeAmount = 0f;
+                }
             }
         }
 

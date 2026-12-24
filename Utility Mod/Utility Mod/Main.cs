@@ -481,11 +481,6 @@ namespace Utility_Mod
                 {
                     try
                     {
-                        if ( !settings.cameraShake )
-                        {
-                            PlayerOptions.Instance.cameraShakeAmount = 0f;
-                        }
-
                         Utility.SceneLoader.LoadScene( "WorldMap3D" );
                         Utility.SceneLoader.LoadScene( settings.sceneToLoad );
                     }
@@ -1131,11 +1126,6 @@ namespace Utility_Mod
 
                 if ( GUILayout.Button( "Load Current Scene", GUILayout.Width( 200 ) ) )
                 {
-                    if ( !settings.cameraShake )
-                    {
-                        PlayerOptions.Instance.cameraShakeAmount = 0f;
-                    }
-
                     Utility.SceneLoader.LoadScene( settings.sceneToLoad );
                 }
 
@@ -3392,11 +3382,6 @@ namespace Utility_Mod
                 return;
             }
 
-            if ( !settings.cameraShake )
-            {
-                PlayerOptions.Instance.cameraShakeAmount = 0f;
-            }
-
             if ( !HeroController.IsPlayerPlaying( 0 ) || GameState.Instance.currentWorldmapSave == null )
             {
                 // Setup save slot
@@ -3490,11 +3475,6 @@ namespace Utility_Mod
 
         public static void GoToOnlineCampaignLevel( string workshopId, int levelIndex )
         {
-            if ( !settings.cameraShake )
-            {
-                PlayerOptions.Instance.cameraShakeAmount = 0f;
-            }
-
             // Setup player 1 if they haven't yet joined
             if ( !HeroController.IsPlayerPlaying( 0 ) )
             {
