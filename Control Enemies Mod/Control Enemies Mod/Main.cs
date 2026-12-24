@@ -2697,22 +2697,9 @@ namespace Control_Enemies_Mod
                         // Died from other stuff
                         else
                         {
-                            List<int> players = new List<int>();
-                            for ( int i = 0; i < 4; ++i )
-                            {
-                                if ( i != currentHeroNum && HeroController.PlayerIsAlive( i ) && HeroController.players[i].Lives > 0 )
-                                {
-                                    players.Add( i );
-                                }
-                            }
-
                             // If other ghost players have lives, respawn one of them
-                            if ( players.Count > 0 )
+                            if ( TryHandOverHero() )
                             {
-                                int chosenPlayer = players[Random.Range( 0, players.Count )];
-
-                                ResurrectGhost( chosenPlayer );
-
                                 if ( settings.spawnMode == SpawnMode.Automatic )
                                 {
                                     // Respawn player and allow them to look for a new character to possess
@@ -2772,6 +2759,26 @@ namespace Control_Enemies_Mod
             {
                 Log( "Exception on player death: " + ex.ToString() );
             }
+        }
+
+        public static bool TryHandOverHero()
+        {
+            List<int> players = new List<int>();
+            for ( int i = 0; i < 4; ++i )
+            {
+                if ( i != currentHeroNum && HeroController.PlayerIsAlive( i ) && HeroController.players[i].Lives > 0 )
+                {
+                    players.Add( i );
+                }
+            }
+
+            if ( players.Count == 0 )
+            {
+                return false;
+            }
+
+            ResurrectGhost( players[Random.Range( 0, players.Count )] );
+            return true;
         }
 
         // Turns a character into a ghost, reusing the ghost if it already exists

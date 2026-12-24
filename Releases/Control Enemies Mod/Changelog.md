@@ -6,6 +6,7 @@
 - Fixed the possess shot missing enemies an ordinary bullet would hit.
 - Fixed possessed enemies costing extra lives when blown up.
 - Fixed possessed enemies' attacks hurting or aiming at their own side.
+- Fixed competitive levels being unwinnable once the hero player drops out.
 
 ## v1.0.3
 - Updated to work with new RocketLib version.

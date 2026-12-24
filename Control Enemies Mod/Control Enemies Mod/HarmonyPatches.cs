@@ -772,9 +772,21 @@ namespace Control_Enemies_Mod
                 Main.ClearVariables();
 
                 // Randomize hero num among starting players
-                if ( Main.settings.competitiveModeEnabled && Main.currentHeroNum == -1 )
+                if ( Main.settings.competitiveModeEnabled )
                 {
-                    Main.currentHeroNum = Random.Range( 0, HeroController.NumberOfPlayers() );
+                    List<int> players = new List<int>();
+                    for ( int i = 0; i < 4; ++i )
+                    {
+                        if ( HeroController.IsPlayerPlaying( i ) )
+                        {
+                            players.Add( i );
+                        }
+                    }
+
+                    if ( !players.Contains( Main.currentHeroNum ) )
+                    {
+                        Main.currentHeroNum = players.Count > 0 ? players[Random.Range( 0, players.Count )] : 0;
+                    }
                 }
             }
         }
@@ -3281,6 +3293,22 @@ namespace Control_Enemies_Mod
                     }
 
                     Main.currentGhosts[playerNum] = null;
+                }
+
+                // Returning to the menu drops everyone out after the level is gone
+                if ( Main.settings.competitiveModeEnabled && HeroController.players[playerNum] != null )
+                {
+                    try
+                    {
+                        if ( playerNum == Main.currentHeroNum && ( Main.anyAttemptingWin || !Main.TryHandOverHero() ) )
+                        {
+                            GameModeController.LevelFinish( LevelResult.ForcedFail );
+                        }
+                    }
+                    catch ( Exception ex )
+                    {
+                        Main.Log( "Exception handing over hero: " + ex.ToString() );
+                    }
                 }
             }
         }
