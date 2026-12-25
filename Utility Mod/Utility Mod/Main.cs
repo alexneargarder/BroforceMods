@@ -467,7 +467,8 @@ namespace Utility_Mod
             bool shiftHeld = Input.GetKey( KeyCode.LeftShift ) || Input.GetKey( KeyCode.RightShift );
             foreach ( string action in activeKeybindings )
             {
-                if ( keybindings[action].PressedDown( 0 ) )
+                // A level load makes a held key read as pressed again, so the keys that change the level act on release
+                if ( action == "Previous Level" || action == "Next Level" ? keybindings[action].Released( 0 ) : keybindings[action].PressedDown( 0 ) )
                 {
                     ExecuteAction( action, shiftHeld );
                 }
