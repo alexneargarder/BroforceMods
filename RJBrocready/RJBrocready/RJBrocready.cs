@@ -1253,6 +1253,7 @@ namespace RJBrocready
             }
 
             releasedFire = false;
+            holdingHighFive = false;
             firedOnce = false;
 
             if ( attachedToZipline != null )
@@ -1465,7 +1466,7 @@ namespace RJBrocready
             {
                 return;
             }
-            if ( MustIgnoreHighFiveMeleePress() )
+            if ( MustIgnoreHighFiveMeleePress() || ( forceHighFive && currentState > ThingState.HumanForm ) )
             {
                 return;
             }
@@ -1508,7 +1509,7 @@ namespace RJBrocready
             }
             else if ( !GameModeController.IsDeathMatchMode || !doingMelee )
             {
-                if ( Map.IsCitizenNearby( X, Y, 32, 32 ) )
+                if ( currentState <= ThingState.HumanForm && Map.IsCitizenNearby( X, Y, 32, 32 ) )
                 {
                     if ( !doingMelee )
                     {
@@ -1531,7 +1532,7 @@ namespace RJBrocready
                 {
                     StartMelee();
                 }
-                else if ( HeroController.IsAnotherPlayerNearby( playerNum, X, Y, 32f, 32f ) )
+                else if ( currentState <= ThingState.HumanForm && HeroController.IsAnotherPlayerNearby( playerNum, X, Y, 32f, 32f ) )
                 {
                     if ( !doingMelee )
                     {
