@@ -185,7 +185,7 @@ namespace Captain_Ameribro
         protected override void Update()
         {
             base.Update();
-            if ( acceptedDeath )
+            if ( acceptedDeath || IsFrozen )
             {
                 return;
             }
@@ -459,6 +459,10 @@ namespace Captain_Ameribro
 
         protected override void RunGun()
         {
+            if ( IsFrozen )
+            {
+                return;
+            }
             if ( specialAttackDashTime > 0f )
             {
                 gunFrame = 11;
