@@ -342,7 +342,7 @@ namespace Swap_Bros_Mod
                 }
                 if ( time == 0f && !restartBubble )
                 {
-                    Traverse.Create( typeof( TestVanDammeAnim ) ).Field( "invulnerableTime" ).SetValue( 0 );
+                    Traverse.Create( __instance ).Field( "_invulnerableTime" ).SetValue( 0f );
                     __instance.invulnerable = false;
                     return false;
                 }
