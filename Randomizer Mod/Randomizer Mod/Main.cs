@@ -219,6 +219,10 @@ namespace Randomizer_Mod
             "Ammo", "Slow Time", "RC Car", "Air Strike", "Mech Drop", "Alien Pheromones", "Steroids", "Pig", "Flex Power"
         };
 
+        // Smallest width of each of the lists' columns, enough for its longest name at UI scale 1.
+        // Only the last may be under 175, or a list's short last row gets out of line.
+        public static float[] columnMinimums = { 175, 175, 188, 175, 152 };
+
         private static void OnGUI( UnityModManager.ModEntry modEntry )
         {
             WindowScaling.Enabled = settings.scaleUIWithWindowWidth;
@@ -283,7 +287,7 @@ namespace Randomizer_Mod
                         }
                         bool containsBefore = settings.enabledNormal.Contains( i );
 
-                        if ( containsBefore != GUILayout.Toggle( containsBefore, normalList[i], WindowScaling.ScaledWidth( 175 ) ) )
+                        if ( containsBefore != GUILayout.Toggle( containsBefore, normalList[i], WindowScaling.ScaledWidth( 175 ), GUILayout.MinWidth( columnMinimums[i % 5] ) ) )
                         {
                             if ( containsBefore )
                             {
@@ -303,7 +307,7 @@ namespace Randomizer_Mod
                 GUILayout.EndVertical();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledNormal.Clear();
                     for ( int i = 0; i < normalList.Length; ++i )
@@ -312,7 +316,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledNormal.Clear();
                 }
@@ -367,7 +371,7 @@ namespace Randomizer_Mod
                 GUILayout.EndHorizontal();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledWorms.Clear();
                     for ( int i = 0; i < wormList.Length; ++i )
@@ -376,7 +380,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledWorms.Clear();
                 }
@@ -438,7 +442,7 @@ namespace Randomizer_Mod
                 GUILayout.EndHorizontal();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledBosses.Clear();
                     for ( int i = 0; i < bossList.Length; ++i )
@@ -447,7 +451,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledBosses.Clear();
                 }
@@ -497,7 +501,7 @@ namespace Randomizer_Mod
                 GUILayout.EndHorizontal();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledLargeBosses.Clear();
                     for ( int i = 0; i < largeBossList.Length; ++i )
@@ -506,7 +510,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledLargeBosses.Clear();
                 }
@@ -551,7 +555,7 @@ namespace Randomizer_Mod
                     }
                     bool containsBefore = settings.enabledVehicles.Contains( i );
 
-                    if ( containsBefore != GUILayout.Toggle( containsBefore, vehicleList[i], WindowScaling.ScaledWidth( 175 ) ) )
+                    if ( containsBefore != GUILayout.Toggle( containsBefore, vehicleList[i], WindowScaling.ScaledWidth( 175 ), GUILayout.MinWidth( columnMinimums[i % 5] ) ) )
                     {
                         if ( containsBefore )
                         {
@@ -570,7 +574,7 @@ namespace Randomizer_Mod
                 GUILayout.EndVertical();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledVehicles.Clear();
                     for ( int i = 0; i < vehicleList.Length; ++i )
@@ -579,7 +583,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledVehicles.Clear();
                 }
@@ -634,7 +638,7 @@ namespace Randomizer_Mod
                     }
                     bool containsBefore = settings.enabledAmmoTypes.Contains( i );
 
-                    if ( containsBefore != GUILayout.Toggle( containsBefore, ammoList[i], WindowScaling.ScaledWidth( 175 ) ) )
+                    if ( containsBefore != GUILayout.Toggle( containsBefore, ammoList[i], WindowScaling.ScaledWidth( 175 ), GUILayout.MinWidth( columnMinimums[i % 5] ) ) )
                     {
                         if ( containsBefore )
                         {
@@ -653,7 +657,7 @@ namespace Randomizer_Mod
                 GUILayout.EndVertical();
                 GUILayout.Space( 20 );
                 GUILayout.BeginHorizontal();
-                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Select All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledAmmoTypes.Clear();
                     for ( int i = 0; i < ammoList.Length; ++i )
@@ -662,7 +666,7 @@ namespace Randomizer_Mod
                     }
                 }
                 GUILayout.Space( 10 );
-                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 100 ) ) )
+                if ( GUILayout.Button( "Deselect All", WindowScaling.ScaledWidth( 140 ) ) )
                 {
                     settings.enabledAmmoTypes.Clear();
                 }
