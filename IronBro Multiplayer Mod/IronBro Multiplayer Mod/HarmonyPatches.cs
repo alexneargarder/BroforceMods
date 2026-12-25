@@ -1,4 +1,5 @@
-﻿using HarmonyLib;
+﻿using System.Collections.Generic;
+using HarmonyLib;
 
 namespace IronBro_Multiplayer_Mod
 {
@@ -122,6 +123,7 @@ namespace IronBro_Multiplayer_Mod
         {
             Helicopter_Leave_Patch.attachCalled = false;
             HeroController_Update_Patch.playerArrived = false;
+            Player_RemoveLife_Patch.lostBros.Clear();
             Main.heli = null;
         }
     }
@@ -169,6 +171,24 @@ namespace IronBro_Multiplayer_Mod
     [HarmonyPatch( typeof( Player ), "RemoveLife" )]
     internal static class Player_RemoveLife_Patch
     {
+        public static readonly Dictionary<string, int> lostBros = new Dictionary<string, int>();
+
+        public static void Prefix( Player __instance )
+        {
+            if ( !Main.enabled || !GameModeController.IsHardcoreMode )
+            {
+                return;
+            }
+
+            string bro = __instance.character.heroType + Traverse.Create( __instance.character ).Property( "Info" ).Field( "name" ).GetValue<string>();
+            // The game takes a life right after this
+            if ( lostBros.TryGetValue( bro, out int player ) && player != __instance.playerNum )
+            {
+                GameState.Instance.currentWorldmapSave.hardcoreLives++;
+            }
+            lostBros[bro] = __instance.playerNum;
+        }
+
         public static void Postfix( Player __instance )
         {
             if ( !Main.enabled )
@@ -176,7 +196,9 @@ namespace IronBro_Multiplayer_Mod
                 return;
             }
 
-            if ( GameModeController.IsHardcoreMode && ( Main.AllPlayersAboard() || HeroController.GetTotalLives() == 0 ) )
+            // The Broniversal Soldier and Predabro can still count as alive here; the game ends the run once they don't
+            if ( GameModeController.IsHardcoreMode && ( Main.AllPlayersAboard() ||
+                                                        ( HeroController.GetTotalLives() == 0 && !( __instance.IsAlive() && HeroController.GetPlayersAliveCount() == 1 ) ) ) )
             {
                 GameModeController.LevelFinish( LevelResult.ForcedFail );
             }
@@ -185,6 +207,38 @@ namespace IronBro_Multiplayer_Mod
                 GameModeController.LevelFinish( LevelResult.Success );
             }
 
+        }
+    }
+
+    [HarmonyPatch( typeof( TestVanDammeAnim ), "Revive" )]
+    internal static class TestVanDammeAnim_Revive_Patch
+    {
+        public static void Prefix( bool ___reducedLife, out int __state )
+        {
+            __state = ___reducedLife && GameModeController.IsHardcoreMode ? GameState.Instance.currentWorldmapSave.hardcoreLives : -1;
+        }
+
+        public static void Postfix( TestVanDammeAnim __instance, bool ___reducedLife, ref bool ___hasReportedKill, int __state )
+        {
+            // The game clears this when it gives a raised player his life back
+            if ( !Main.enabled || __state < 0 || ___reducedLife )
+            {
+                return;
+            }
+
+            string customName = Traverse.Create( __instance ).Property( "Info" ).Field( "name" ).GetValue<string>();
+            bool lost = Player_RemoveLife_Patch.lostBros.Remove( __instance.heroType + customName );
+            if ( lost && customName == null )
+            {
+                GameState.Instance.currentWorldmapSave.hardcoreModeAvailableBros.Add( __instance.heroType );
+            }
+            else if ( lost )
+            {
+                Traverse.CreateWithType( "BroMakerLib.Storages.BroSpawnManager" ).Property( "HardcoreAvailableBros" ).GetValue<List<string>>().Add( customName );
+            }
+            // BroMaker can refuse the life the game has just given
+            HeroController.players[__instance.playerNum].Lives = __state + ( lost ? 1 : 0 );
+            ___hasReportedKill = false;
         }
     }
 
