@@ -561,6 +561,7 @@ namespace Swap_Bros_Mod
             }
             else
             {
+                allCustomBros = actuallyAllCustomBros;
                 if ( settings.filterBros && settings.enabledBros.Count() > 0 )
                 {
                     currentBroList = new List<string>();
@@ -696,7 +697,7 @@ namespace Swap_Bros_Mod
             }
             if ( settings.enableBromaker )
             {
-                allBros.AddRange( allCustomBros );
+                allBros.AddRange( actuallyAllCustomBros );
             }
 
             if ( settings.sorting == SortingMethod.AlphabeticalAZ )

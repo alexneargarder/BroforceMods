@@ -41,7 +41,7 @@ namespace Swap_Bros_Mod
 
                     if ( !Main.settings.alwaysChosen )
                     {
-                        if ( GameState.Instance.hardCoreMode && !Main.settings.ignoreCurrentUnlocked )
+                        if ( GameModeController.IsHardcoreMode && !Main.settings.ignoreCurrentUnlocked )
                         {
                             Main.CreateBroList();
                         }
@@ -163,7 +163,7 @@ namespace Swap_Bros_Mod
                     }
 
                     // If we're in IronBro and don't want to force spawn a bro we haven't unlocked
-                    if ( GameState.Instance.hardCoreMode && !Main.settings.ignoreCurrentUnlocked )
+                    if ( GameModeController.IsHardcoreMode && !Main.settings.ignoreCurrentUnlocked )
                     {
                         // Make sure list of available hardcore bros is up-to-date
                         Main.CreateBroList();
@@ -361,7 +361,7 @@ namespace Swap_Bros_Mod
                     return;
                 }
 
-                Main.ResetUnseenBros();
+                Main.CreateBroList();
             }
         }
     }
