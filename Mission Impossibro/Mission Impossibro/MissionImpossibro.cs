@@ -974,6 +974,7 @@ namespace Mission_Impossibro
                 {
                     usingSpecialFrame = 0;
                 }
+                wallHangFiring = false;
                 usingSpecial = true;
                 specialTime = 7f;
                 stealthActive = true;
