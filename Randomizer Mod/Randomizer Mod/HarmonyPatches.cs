@@ -267,6 +267,21 @@ namespace Randomizer_Mod
         }
     }
 
+    [HarmonyPatch( typeof( CharacterAction ), "GetCurrentCommand", typeof( int ) )]
+    internal static class CharacterAction_GetCurrentCommand_Patch
+    {
+        public static void Postfix( CharacterAction __instance, int characterIndex, ref CharacterCommand __result )
+        {
+            Unit unit = __instance.characters[characterIndex];
+            if ( Main.enabled && __result != null && RandomizedUnit.IsRandomized( unit ) && unit.GetComponent<PathAgent>() == null &&
+                 ( __result.type == CharacterCommandType.Move || __result.aiCommandType == EnemyActionType.FollowPath ) )
+            {
+                // The game ends an AI order as soon as its action has run out
+                __result = new CharacterCommand { type = CharacterCommandType.AICommand, target = new GridPoint(), maxTime = 0f };
+            }
+        }
+    }
+
     [HarmonyPatch( typeof( HellDogEgg ), "MakeEffects" )]
     internal static class HellDogEgg_MakeEffects
     {
