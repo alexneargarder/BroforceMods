@@ -356,7 +356,7 @@ namespace RJBrocready
             }
 
             // Count down thing timer
-            if ( MonsterFormCounter > 0f )
+            if ( MonsterFormCounter > 0f && !IsFrozen )
             {
                 if ( down && ducking )
                 {
@@ -995,6 +995,12 @@ namespace RJBrocready
             }
         }
 
+        public override void Stop()
+        {
+            CancelMelee();
+            base.Stop();
+        }
+
         protected override void CancelMelee()
         {
             if ( theThing && currentMeleeType != MeleeType.Knife )
@@ -1072,6 +1078,7 @@ namespace RJBrocready
             health = 1;
             currentState = ThingState.FakeDeath;
             CancelMelee();
+            usingSpecial = usingPockettedSpecial = false;
             rollingFrames = 0;
             doRollOnLand = false;
             canWallClimb = false;
@@ -1331,6 +1338,7 @@ namespace RJBrocready
 
         protected void ExitMonsterForm()
         {
+            CancelMelee();
             MonsterFormCounter = -1f;
             speed = OriginalSpeed;
             currentState = ThingState.HumanForm;
@@ -1688,7 +1696,8 @@ namespace RJBrocready
         protected void ThingRunGun()
         {
             firePressed += t;
-            if ( hasBeenCoverInAcid || doingMelee || usingSpecial || actionState == ActionState.Recalling )
+            if ( ( IsFrozen && ( releasedFire || currentState != ThingState.MonsterForm ) ) || hasBeenCoverInAcid || doingMelee || usingSpecial ||
+                 actionState == ActionState.Recalling )
             {
                 // Do nothing
             }
@@ -1715,6 +1724,7 @@ namespace RJBrocready
             // Human form
             else if ( currentState == ThingState.HumanForm )
             {
+                releasedFire = false;
                 gunFrame = 0;
                 SetGunSprite( 0, 0 );
             }
@@ -1839,7 +1849,8 @@ namespace RJBrocready
 
         protected void ThingPressSpecial()
         {
-            if ( !usingSpecial && SpecialAmmo > 0 && !hasBeenCoverInAcid && !doingMelee && !acceptedDeath && !IsInseminated() && !HasFaceHugger() )
+            if ( !usingSpecial && SpecialAmmo > 0 && !hasBeenCoverInAcid && !doingMelee && !acceptedDeath && !IsInseminated() && !HasFaceHugger() &&
+                 controllingProjectileDelay <= 0f )
             {
                 SetGestureAnimation( GestureElement.Gestures.None );
                 usingSpecial = true;
@@ -1921,6 +1932,7 @@ namespace RJBrocready
                     invulnerable = false;
                     GetComponent<InvulnerabilityFlash>().enabled = true;
                     EnterMonsterFormIdle();
+                    fire = wasFire = false;
                 }
 
                 if ( currentTentacleState == TentacleState.ReadyToEat )
