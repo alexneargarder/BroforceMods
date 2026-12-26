@@ -2933,7 +2933,7 @@ namespace Control_Enemies_Mod
             attemptingWin = -1;
             playerWon = false;
             onWinAttempt = false;
-            ScoreManager.requiredScore = new int[] { settings.scoreToWin, settings.scoreToWin, settings.scoreToWin, settings.scoreToWin };
+            ScoreManager.requiredScore = settings.scoreHandicap.Select( handicap => settings.scoreToWin + handicap ).ToArray();
             switchCounter = 0f;
         }
         #endregion

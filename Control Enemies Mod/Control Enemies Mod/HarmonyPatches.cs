@@ -774,6 +774,9 @@ namespace Control_Enemies_Mod
                 // Randomize hero num among starting players
                 if ( Main.settings.competitiveModeEnabled )
                 {
+                    ScoreManager.requiredScore = ScoreManager.requiredScore.Select( ( score, i ) => score > 0 ? score : Main.settings.scoreToWin + Main.settings.scoreHandicap[i] )
+                        .ToArray();
+
                     List<int> players = new List<int>();
                     for ( int i = 0; i < 4; ++i )
                     {
