@@ -282,6 +282,30 @@ namespace Randomizer_Mod
         }
     }
 
+    // Entering either fight undoes what the level did at an earlier death
+    [HarmonyPatch( typeof( TriggerManager ), "ExecuteTrigger_Local" )]
+    internal static class TriggerManager_ExecuteTrigger_Local_Patch
+    {
+        public static void Prefix( Trigger trigger )
+        {
+            if ( !Main.enabled || ( trigger.name != "Activate Worms" && trigger.name != "Brute Fight" ) )
+            {
+                return;
+            }
+
+            foreach ( Trigger death in TriggerManager.Triggers.Values )
+            {
+                bool belongs = trigger.name == "Brute Fight" ? death.tag == "Brute" : death.tag == "Worm1" || death.tag == "Worm2";
+                if ( belongs && death.type == TriggerType.Entity && death.hasBeenTriggered && Map_PlaceDoodad.swappedTags.Contains( death.tag ) )
+                {
+                    trigger.actions.RemoveAll( undoing => death.actions.Exists( done => undoing.Info.type == done.Info.type &&
+                                                                                        ( undoing.Info as VariableActionInfo )?.variableName ==
+                                                                                        ( done.Info as VariableActionInfo )?.variableName ) );
+                }
+            }
+        }
+    }
+
     [HarmonyPatch( typeof( HellDogEgg ), "MakeEffects" )]
     internal static class HellDogEgg_MakeEffects
     {
@@ -311,11 +335,15 @@ namespace Randomizer_Mod
         private const int NUMBOSSES = 2;
         private const int NUMLARGEBOSSES = 4;
 
+        // A dead unit's own mark is gone once the game destroys it
+        public static readonly HashSet<string> swappedTags = new HashSet<string>();
+
         public static Map mapInstance;
 
         public static bool Prefix( Map __instance, ref DoodadInfo doodad, ref GameObject __result, out DoodadInfo __state )
         {
             __state = null;
+            swappedTags.Remove( doodad.tag );
             if ( !Main.enabled )
             {
                 return true;
@@ -878,6 +906,7 @@ namespace Randomizer_Mod
                 if ( __result != null )
                 {
                     __result.AddComponent<RandomizedUnit>();
+                    swappedTags.Add( doodad.tag );
                     doodad.entity = __result;
                     __result.transform.parent = __instance.transform;
                     Block component = __result.GetComponent<Block>();
