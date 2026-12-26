@@ -166,7 +166,7 @@ namespace Utility_Mod
                     if ( ter.properties.state == TerritoryState.TerroristBase || ter.properties.state == TerritoryState.Hell || ter.properties.state == TerritoryState.Infested ||
                          ter.properties.state == TerritoryState.TerroristBurning || ter.properties.state == TerritoryState.TerroristAirBase )
                     {
-                        if ( ter.properties.territoryName == Main.campaignList[nextCampaign] && GameState.Instance.campaignName != ter.GetCampaignName() &&
+                        if ( ter.properties.territoryName == Main.campaignList[nextCampaign] && GameState.Instance.campaignName != ter.GetCampaignName() && !Main.stayOnMap &&
                              ( !ter.properties.IsWhiteHouse || opensWhiteHouse ) )
                         {
                             WorldMapController.RestTransport( ter );
@@ -269,6 +269,15 @@ namespace Utility_Mod
                 __instance.CloseMenu();
                 GameModeController.Instance.ReturnToWorldMap();
                 return false;
+            }
+        }
+
+        [HarmonyPatch( typeof( GameModeController ), "ReturnToWorldMap" )]
+        private static class GameModeController_ReturnToWorldMap_Patch
+        {
+            private static void Prefix()
+            {
+                Main.stayOnMap = Main.enabled && Main.settings.enableSkip && GameState.Instance.returnToWorldMap && !Main.missionWon;
             }
         }
 
@@ -638,9 +647,11 @@ namespace Utility_Mod
         {
             public static void Prefix( MainMenu __instance )
             {
-                // Runs while the mod is disabled too, or a level jump's flag outlives the jump
+                // Runs while the mod is disabled too, or these flags outlive the campaign they were set in
                 Main.goToLevelWithoutSave = false;
                 Main.goToLevelCreditBlocked = false;
+                Main.missionWon = false;
+                Main.stayOnMap = false;
 
                 if ( !Main.enabled || !Main.settings.quickMainMenu )
                 {
@@ -729,6 +740,7 @@ namespace Utility_Mod
             public static void Prefix()
             {
                 Main.goToLevelCreditBlocked = false;
+                Main.missionWon = false;
             }
         }
 
@@ -747,6 +759,12 @@ namespace Utility_Mod
             public static bool Prefix()
             {
                 return !Main.enabled || !Main.GoToLevelCreditBlocked();
+            }
+
+            public static void Postfix()
+            {
+                Main.missionWon = true;
+                Main.stayOnMap = false;
             }
         }
 
@@ -1113,6 +1131,8 @@ namespace Utility_Mod
             // Runs while the mod is disabled too, or a skipped load's target stays recorded.
             private static void Prefix()
             {
+                Main.stayOnMap = false;
+
                 if ( GameState_LoadLevel_Patch.skippedLoadTarget == null )
                 {
                     return;

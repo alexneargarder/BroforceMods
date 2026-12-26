@@ -17,6 +17,7 @@
 - Fixed the settings profile buttons.
 - Added Improve Performance option for faster startup and less stutter in play.
 - Added Skip Loading Screen option for faster level loads.
+- Fixed Return to Map flying back into the mission with Helicopter Skip.
 
 ## v2.4.1
 - Added option to go to custom campaigns from right click menu.

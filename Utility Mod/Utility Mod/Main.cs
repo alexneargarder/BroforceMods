@@ -148,6 +148,10 @@ namespace Utility_Mod
 
         public static bool goToLevelCreditBlocked = false;
 
+        public static bool missionWon = false;
+
+        public static bool stayOnMap = false;
+
         public static bool TimeIsStopped => Time.timeScale == 0f;
 
         public static float levelStartedCounter = 0f;
