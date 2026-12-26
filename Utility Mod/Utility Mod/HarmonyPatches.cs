@@ -81,7 +81,7 @@ namespace Utility_Mod
                     return true;
                 }
 
-
+                bool opensWhiteHouse = false;
                 if ( ___actionQueue.Count > 0 )
                 {
                     WorldMapController.QueuedAction queuedAction = ___actionQueue[0];
@@ -91,6 +91,8 @@ namespace Utility_Mod
                             WorldCamera.instance.MoveToHelicopter( 0f );
                             break;
                         case WorldMapController.QueuedActions.Terrorist:
+                            // The game makes the White House an enemy base again on every visit after Hell, won or not
+                            opensWhiteHouse = queuedAction.territory.properties.IsWhiteHouse && queuedAction.territory.properties.state == TerritoryState.Empty;
                             queuedAction.territory.BecomeEnemyBase();
                             break;
                         case WorldMapController.QueuedActions.Alien:
@@ -164,7 +166,8 @@ namespace Utility_Mod
                     if ( ter.properties.state == TerritoryState.TerroristBase || ter.properties.state == TerritoryState.Hell || ter.properties.state == TerritoryState.Infested ||
                          ter.properties.state == TerritoryState.TerroristBurning || ter.properties.state == TerritoryState.TerroristAirBase )
                     {
-                        if ( ter.properties.territoryName == Main.campaignList[nextCampaign] && GameState.Instance.campaignName != ter.GetCampaignName() )
+                        if ( ter.properties.territoryName == Main.campaignList[nextCampaign] && GameState.Instance.campaignName != ter.GetCampaignName() &&
+                             ( !ter.properties.IsWhiteHouse || opensWhiteHouse ) )
                         {
                             WorldMapController.RestTransport( ter );
                             WorldMapController.EnterMission( ter.GetCampaignName(), ter.properties.loadingText, ter.properties );

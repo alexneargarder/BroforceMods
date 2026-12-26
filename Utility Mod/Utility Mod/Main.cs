@@ -53,17 +53,7 @@ namespace Utility_Mod
             "HAWAII",
             "THE AMAZON RAINFOREST",
             "UNITED STATES OF AMERICA",
-            "WHITE HOUSE",
-            "Alien Challenge",
-            "Ammo Challenge",
-            "Dash Challenge",
-            "Mech Challenge",
-            "MacBrover Challenge",
-            "Time Bro Challenge",
-            "MUSCLETEMPLE1",
-            "MUSCLETEMPLE2",
-            "MUSCLETEMPLE3",
-            "MUSCLETEMPLE4"
+            "WHITE HOUSE"
         };
 
         public static string[] campaignDisplayNames = new string[]
@@ -3542,7 +3532,6 @@ namespace Utility_Mod
                 case "Dash Challenge": territory.SetState( TerritoryState.TerroristBase ); break;
                 case "THE AMAZON RAINFOREST": territory.SetState( TerritoryState.Infested ); break;
                 case "PANAMA": territory.SetState( TerritoryState.TerroristBase ); break;
-                case "WHITE HOUSE": territory.SetState( TerritoryState.Empty ); break;
                 case "UNITED STATES OF AMERICA": territory.SetState( TerritoryState.Hell ); break;
                 case "HONG KONG": territory.SetState( TerritoryState.TerroristBase ); break;
                 case "Mech Challenge": territory.SetState( TerritoryState.TerroristBase ); break;
