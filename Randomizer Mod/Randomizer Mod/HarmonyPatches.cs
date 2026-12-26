@@ -1119,6 +1119,38 @@ namespace Randomizer_Mod
         }
     }
 
+    // An exit area wins the level again after a boss's death has, which would skip the next level
+    [HarmonyPatch( typeof( GameModeController ), "DetermineLevelOutcome" )]
+    internal static class GameModeController_DetermineLevelOutcome_Patch
+    {
+        private static GameModeController wonLevel;
+
+        public static bool Prefix( GameModeController __instance, LevelResult ___levelResult, ref float ___switchLevelDelay )
+        {
+            if ( !Main.enabled || wonLevel != __instance || ___levelResult != LevelResult.Success )
+            {
+                return true;
+            }
+
+            Map.ClearSuperCheckpointStatus();
+            if ( __instance.switchSilently )
+            {
+                // The game's wait after a silent ending, unless the next level is already closer
+                ___switchLevelDelay = Mathf.Min( ___switchLevelDelay, 2f );
+            }
+
+            return false;
+        }
+
+        public static void Postfix( GameModeController __instance, LevelResult ___levelResult )
+        {
+            if ( Main.enabled && Main.settings.enableInstantWin && GameModeController.GameMode == GameMode.Campaign && ___levelResult == LevelResult.Success )
+            {
+                wonLevel = __instance;
+            }
+        }
+    }
+
     // The map gives a won place's pickup again if the save lacks it, but names another temple's flex for Muscle Temple 4
     [HarmonyPatch( typeof( WorldMapProgressController ), "CheckProgressDiscrepancies" )]
     internal static class WorldMapProgressController_CheckProgressDiscrepancies_Patch
