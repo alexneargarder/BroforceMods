@@ -829,7 +829,8 @@ namespace Unity_Inspector_Mod
             {
                 slot.State = "dead";
             }
-            else if ( slot.Piloting == null && ( character.isOnHelicopter || character.HidingPlayer ) )
+            // BroMaker disables a custom bro whose setup threw, who has to stay replaceable.
+            else if ( slot.Piloting == null && ( character.isOnHelicopter || ( !character.enabled && ( character.HidingPlayer || !character.gameObject.activeInHierarchy ) ) ) )
             {
                 slot.State = InOpeningTransport( character ) ? "arriving" : "held";
             }
@@ -2670,7 +2671,7 @@ namespace Unity_Inspector_Mod
             {
                 return "the slot's bro is inactive";
             }
-            if ( !character.enabled || character.isOnHelicopter || character.HidingPlayer )
+            if ( !character.enabled || character.isOnHelicopter )
             {
                 return "the slot's bro is held by the game";
             }
