@@ -3643,7 +3643,7 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( GameModeController ), "LoadNextScene" )]
         public static class GameModeController_LoadNextScene_Patch
         {
-            public static void Prefix( GameModeController __instance )
+            public static void Prefix( GameModeController __instance, GameState sceneAndGameState )
             {
                 if ( !Main.enabled || !Main.settings.competitiveModeEnabled )
                 {
@@ -3722,6 +3722,11 @@ namespace Control_Enemies_Mod
                     {
                         Main.ResetAll();
                     }
+                }
+                else if ( sceneAndGameState.sceneToLoad != LevelSelectionController.CampaignScene )
+                {
+                    Main.anyAttemptingWin = false;
+                    Main.onWinAttempt = false;
                 }
             }
         }
