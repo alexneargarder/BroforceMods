@@ -1319,7 +1319,8 @@ namespace Utility_Mod
                             GoToWaypoint( i );
                         }
 
-                        GUILayout.Label( "Saved position: " + settings.waypointsX[i] + ", " + settings.waypointsY[i] );
+                        Vector2 waypoint = new Vector2( settings.waypointsX[i], settings.waypointsY[i] ) - new Vector2( Map.lastXLoadOffset * 16f, Map.lastYLoadOffset * 16f );
+                        GUILayout.Label( "Saved position: " + ( waypoint.x >= 0 && waypoint.y >= 0 ? waypoint.x + ", " + waypoint.y : "None" ) );
                     }
                     GUILayout.EndHorizontal();
                 }
