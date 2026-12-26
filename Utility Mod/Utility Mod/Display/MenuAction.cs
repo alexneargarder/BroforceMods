@@ -1006,7 +1006,7 @@ namespace Utility_Mod
                     int campaignIndex = -1;
                     for ( int i = 0; i < Main.actualCampaignNames.Length; i++ )
                     {
-                        if ( Main.actualCampaignNames[i] == campaignName )
+                        if ( string.Equals( Main.actualCampaignNames[i], campaignName, StringComparison.OrdinalIgnoreCase ) )
                         {
                             campaignIndex = i;
                             break;

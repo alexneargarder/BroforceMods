@@ -3643,7 +3643,7 @@ namespace Utility_Mod
             {
                 for ( int i = 0; i < actualCampaignNames.Length && i < campaignDisplayNames.Length; i++ )
                 {
-                    if ( actualCampaignNames[i] == GameState.Instance.campaignName )
+                    if ( string.Equals( actualCampaignNames[i], GameState.Instance.campaignName, StringComparison.OrdinalIgnoreCase ) )
                     {
                         return campaignDisplayNames[i];
                     }
