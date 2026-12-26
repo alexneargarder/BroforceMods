@@ -764,6 +764,15 @@ namespace Control_Enemies_Mod
         {
             public static void Prefix( Map __instance )
             {
+                // A campaign's levels and restarts share one Campaign object, and entering a campaign again loads a new one
+                if ( Main.levelCampaign != null && LevelSelectionController.currentCampaign != Main.levelCampaign )
+                {
+                    Main.onWinAttempt = false;
+                    Main.returnToPreviousLevel &= Main.playerWon;
+                }
+                Main.anyAttemptingWin = Main.onWinAttempt;
+                Main.levelCampaign = LevelSelectionController.currentCampaign;
+
                 if ( !Main.enabled )
                 {
                     return;
@@ -3653,10 +3662,11 @@ namespace Control_Enemies_Mod
                     return;
                 }
 
-                if ( Main.anyAttemptingWin && !Main.onWinAttempt )
+                if ( Main.anyAttemptingWin && !Main.onWinAttempt && LevelSelectionController.currentCampaign == Main.levelCampaign )
                 {
                     Main.previousSceneName = GameState.Instance.sceneToLoad;
                     Main.previousCampaignName = GameState.Instance.campaignName;
+                    Main.previousCampaign = LevelSelectionController.currentCampaign;
                     Main.previousLevel = LevelSelectionController.CurrentLevelNum;
 
                     LevelSelectionController.ResetLevelAndGameModeToDefault();
@@ -3704,6 +3714,7 @@ namespace Control_Enemies_Mod
                     GameState.Instance.sceneToLoad = LevelSelectionController.CampaignScene;
                     GameState.Instance.sessionID = Connect.GetIncrementedSessionID().AsByte;
                     Main.onWinAttempt = true;
+                    Main.levelCampaign = null;
                 }
                 else if ( Main.returnToPreviousLevel )
                 {
@@ -3726,7 +3737,7 @@ namespace Control_Enemies_Mod
                         Main.ResetAll();
                     }
                 }
-                else if ( sceneAndGameState.sceneToLoad != LevelSelectionController.CampaignScene )
+                else if ( sceneAndGameState.sceneToLoad != LevelSelectionController.CampaignScene || Main.levelCampaign == null )
                 {
                     Main.anyAttemptingWin = false;
                     Main.onWinAttempt = false;
@@ -3756,6 +3767,8 @@ namespace Control_Enemies_Mod
                         // Return to main menu
                         Main.previousSceneName = GameState.Instance.sceneToLoad = LevelSelectionController.MainMenuScene;
                         Main.returnToPreviousLevel = true;
+                        LevelSelectionController.currentCampaign = Main.previousCampaign;
+                        LevelSelectionController.CurrentLevelNum = Main.previousLevel - 1;
                     }
                     // Fail and return to previous level
                     else

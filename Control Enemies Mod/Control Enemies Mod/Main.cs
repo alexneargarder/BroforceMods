@@ -1048,7 +1048,9 @@ namespace Control_Enemies_Mod
         public static bool playerWon;
         public static string previousSceneName;
         public static string previousCampaignName;
+        public static Campaign previousCampaign;
         public static int previousLevel;
+        public static Campaign levelCampaign;
         public static float switchCounter;
         public static float disableElevatorCounter;
         public static bool isBurning;
