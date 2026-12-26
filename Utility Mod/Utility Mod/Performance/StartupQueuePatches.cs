@@ -28,10 +28,11 @@ namespace Utility_Mod.Performance
         private static int IssueEarlyRequests( LoadQueue queue )
         {
             int inFlight = 0;
-            for ( LinkedListNode<ContentLoadOperation> node = queue.First; node != null && inFlight < 32; node = node.Next )
+            // Unity 2017.4 can lose an async load once 1,024 objects wait in it; two loads at once stay under that, except these two prefabs
+            for ( LinkedListNode<ContentLoadOperation> node = queue.First; node != null && inFlight < 1; node = node.Next )
             {
                 BundleContentLoadOperation op = node.Value as BundleContentLoadOperation;
-                if ( op == null || !op.Async || op.DoingMultiLoad )
+                if ( op == null || !op.Async || op.DoingMultiLoad || op.ResourceName == "networkobjects:Boss_Tank" || op.ResourceName == "networkobjects:AlienGiantBoss SandWorm" )
                 {
                     continue;
                 }
