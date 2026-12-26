@@ -9,6 +9,7 @@ using RocketLib;
 using RocketLib.UMM;
 using RocketLib.Utils;
 using Steamworks;
+using TFBGames.Systems;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityModManagerNet;
@@ -472,7 +473,7 @@ namespace Utility_Mod
             if ( settings.quickLoadScene && !loadedScene )
             {
                 waitForLoad -= dt;
-                if ( waitForLoad < 0 )
+                if ( waitForLoad < 0 && GameSystems.ResourceManager.AllPersistentAssetsLoaded )
                 {
                     try
                     {
