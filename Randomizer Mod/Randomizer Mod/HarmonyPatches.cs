@@ -1119,6 +1119,19 @@ namespace Randomizer_Mod
         }
     }
 
+    // The map gives a won place's pickup again if the save lacks it, but names another temple's flex for Muscle Temple 4
+    [HarmonyPatch( typeof( WorldMapProgressController ), "CheckProgressDiscrepancies" )]
+    internal static class WorldMapProgressController_CheckProgressDiscrepancies_Patch
+    {
+        public static void Postfix()
+        {
+            if ( Main.enabled && WorldMapProgressController.currentProgress.GetTerritoryProgress( "chileTerrainMuscle" ).state == TerritoryState.Liberated )
+            {
+                PlayerProgress.UnlockPickupable( PickupType.FlexTeleport );
+            }
+        }
+    }
+
     // Enables all pickup powers if setting is checked
     [HarmonyPatch( typeof( PlayerProgress ), "GetUnlockedFlexPickups" )]
     internal static class PlayerProgress_GetUnlockedFlexPickups
