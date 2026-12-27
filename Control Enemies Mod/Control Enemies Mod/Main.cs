@@ -997,7 +997,6 @@ namespace Control_Enemies_Mod
         public static List<Unit> currentUnit = new List<Unit> { null, null, null, null };
         public static HashSet<Unit> controlledUnits = new HashSet<Unit>();
         public static UnitType[] currentUnitType = { UnitType.None, UnitType.None, UnitType.None, UnitType.None };
-        public static float[] currentSpriteHeight = { 0f, 0f, 0f, 0f };
         public static bool[] currentlyEnemy = { false, false, false, false };
         public static int[] previousPlayerNum = { -1, -1, -1, -1 };
         public static TestVanDammeAnim[] previousCharacter = { null, null, null, null };
@@ -1278,7 +1277,6 @@ namespace Control_Enemies_Mod
             HarmonyPatches.overrideNextVisibilityCheck = false;
             HarmonyPatches.MookJetpack_StartJetPacks_Patch.allowJetpack = false;
             createdSandworms = false;
-            currentSpriteHeight = new float[] { 0f, 0f, 0f, 0f };
             previousDeathType = new DeathType[] { DeathType.None, DeathType.None, DeathType.None, DeathType.None };
             previousJumpForce = new float[] { 0f, 0f, 0f, 0f };
 
@@ -1340,7 +1338,6 @@ namespace Control_Enemies_Mod
                     controlledUnits.Add( unit );
                     unitsAwaitingLanding.Remove( unit );
                     currentUnitType[playerNum] = unit.GetUnitType();
-                    currentSpriteHeight[playerNum] = currentUnitType[playerNum].GetSpriteHeight();
                     previousDeathType[playerNum] = DeathType.None;
 
                     // Overwrite unit's info
@@ -1362,7 +1359,8 @@ namespace Control_Enemies_Mod
                     }
 
                     unit.SpecialAmmo = 0;
-                    unit.canWallClimb = settings.allowWallClimbing;
+                    unit.canWallClimb = settings.allowWallClimbing && !( unit is MookArmouredGuy );
+                    SetHeavyLedgeGrab( unit, settings.allowWallClimbing );
                     unit.canDash = settings.enableSprinting;
                     unit.canPushBlocks = true;
                     Mook mook = unit as Mook;
@@ -1545,7 +1543,6 @@ namespace Control_Enemies_Mod
                 mook.firingPlayerNum = playerNum;
             }
 
-            unit.canWallClimb = settings.allowWallClimbing;
             unit.canDash = settings.enableSprinting;
         }
 
@@ -1623,8 +1620,19 @@ namespace Control_Enemies_Mod
             }
         }
 
+        // Their prefabs have the ledge grab off, which leaves them stuck below the top of a wall
+        private static void SetHeavyLedgeGrab( TestVanDammeAnim unit, bool on )
+        {
+            if ( unit is MookHellBoomer || ( unit is MookBigGuy && !( unit is MookArmouredGuy ) ) )
+            {
+                unit.canLedgeGrapple = on;
+            }
+        }
+
         private static void RestoreReleasedUnit( TestVanDammeAnim unit, UnitType type, float originalJumpForce )
         {
+            SetHeavyLedgeGrab( unit, false );
+
             switch ( type )
             {
                 // Fix heavy units having too low of a jump
@@ -2650,6 +2658,8 @@ namespace Control_Enemies_Mod
                 {
                     if ( settings.spawnMode == SpawnMode.Automatic )
                     {
+                        SetHeavyLedgeGrab( character, false );
+
                         // Respawn player and allow them to look for a new character to possess
                         findNewEnemyCooldown[playerNum] = settings.automaticallyFindEnemyCooldown;
                         HarmonyPatches.Player_WorkOutSpawnScenario_Patch.forceCheckpointSpawn = true;

@@ -807,7 +807,7 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( TestVanDammeAnim ), "AnimateWallAnticipation" )]
         public static class TestVanDammeAnim_AnimateWallAnticipation_Patch
         {
-            public static bool Prefix( TestVanDammeAnim __instance )
+            public static bool Prefix( TestVanDammeAnim __instance, int ___spritePixelHeight )
             {
                 if ( !Main.enabled )
                 {
@@ -816,7 +816,7 @@ namespace Control_Enemies_Mod
 
                 if ( Main.IsControlledUnit( __instance ) )
                 {
-                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, Main.currentSpriteHeight[__instance.playerNum] );
+                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, ___spritePixelHeight );
                     return false;
                 }
 
@@ -828,7 +828,7 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( TestVanDammeAnim ), "AnimateWallClimb" )]
         public static class TestVanDammeAnim_AnimateWallClimb_Patch
         {
-            public static bool Prefix( TestVanDammeAnim __instance )
+            public static bool Prefix( TestVanDammeAnim __instance, int ___spritePixelHeight, bool ___wallDrag )
             {
                 if ( !Main.enabled )
                 {
@@ -837,7 +837,14 @@ namespace Control_Enemies_Mod
 
                 if ( Main.IsControlledUnit( __instance ) )
                 {
-                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, Main.currentSpriteHeight[__instance.playerNum] );
+                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, ___spritePixelHeight );
+                    // The skipped method also sets the climbing speed, once every five frames.
+                    // wallClimbing stays set after taking flight from a wall, so it doesn't mean the unit is still climbing.
+                    if ( __instance.frame % 5 == 1 && ___wallDrag && __instance.buttonJump )
+                    {
+                        __instance.yI = 190f;
+                    }
+
                     return false;
                 }
 
@@ -849,7 +856,7 @@ namespace Control_Enemies_Mod
         [HarmonyPatch( typeof( TestVanDammeAnim ), "AnimateWallDrag" )]
         public static class TestVanDammeAnim_AnimateWallDrag_Patch
         {
-            public static bool Prefix( TestVanDammeAnim __instance )
+            public static bool Prefix( TestVanDammeAnim __instance, int ___spritePixelHeight )
             {
                 if ( !Main.enabled )
                 {
@@ -858,7 +865,7 @@ namespace Control_Enemies_Mod
 
                 if ( Main.IsControlledUnit( __instance ) )
                 {
-                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, Main.currentSpriteHeight[__instance.playerNum] );
+                    __instance.GetComponent<SpriteSM>().SetLowerLeftPixel( 0f, ___spritePixelHeight );
                     return false;
                 }
 
