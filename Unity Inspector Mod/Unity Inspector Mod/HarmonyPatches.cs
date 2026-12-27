@@ -349,4 +349,37 @@ namespace Unity_Inspector_Mod
             CodeExecutor.RebuildIfDue();
         }
     }
+
+    [HarmonyPatch( typeof( WorldMapProgressController ), "SetCurrentTerritoryStartLevel" )]
+    internal static class WorldMapProgressController_SetCurrentTerritoryStartLevel_Patch
+    {
+        private static bool Prefix()
+        {
+            return StateModifier.uncreditedCampaign == null ||
+                   !string.Equals( LevelSelectionController.currentCampaign?.name, StateModifier.uncreditedCampaign, StringComparison.OrdinalIgnoreCase );
+        }
+    }
+
+    [HarmonyPatch( typeof( WorldMapProgressController ), "FinishCampaign" )]
+    internal static class WorldMapProgressController_FinishCampaign_Patch
+    {
+        private static bool Prefix()
+        {
+            return StateModifier.uncreditedCampaign == null ||
+                   !string.Equals( LevelSelectionController.currentCampaign?.name, StateModifier.uncreditedCampaign, StringComparison.OrdinalIgnoreCase );
+        }
+    }
+
+    [HarmonyPatch( typeof( WorldMapProgressController ), "Awake" )]
+    internal static class WorldMapProgressController_Awake_Patch
+    {
+        private static void Prefix()
+        {
+            // A map whose load a level jump replaced still awakes before the jumped level loads
+            if ( GameState.Instance.sceneToLoad == LevelSelectionController.WorldMapScene )
+            {
+                StateModifier.uncreditedCampaign = null;
+            }
+        }
+    }
 }

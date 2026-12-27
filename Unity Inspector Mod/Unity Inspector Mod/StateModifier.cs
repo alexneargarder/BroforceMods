@@ -1984,6 +1984,39 @@ namespace Unity_Inspector_Mod
             "MuscleTemple_4"
         };
 
+        // WM_Intro is also chinaWestTerrain's campaign, but that territory never unlocks
+        private static readonly string[] CampaignTerritories = new string[]
+        {
+            "vietnamTerrain",
+            "cambodiaTerrain",
+            "indonesiaTerrain",
+            "hongkongTerrain",
+            "indiaTerrain",
+            "philippinesTerrain",
+            "southKoreaTerrain",
+            "newGuineaTerrain",
+            "kazakhstanTerrain",
+            "ukraineTerrain",
+            "panamaTerrain",
+            "congoTerrain",
+            "hawaiiTerrain",
+            "amazonTerrain",
+            "hellTerrain",
+            "usaTerrain",
+            "ellenChallengeTerrain",
+            "ammoChallengeTerrain",
+            "dashChallengeTerrain",
+            "mechChallengeTerrain",
+            "macbroverChallengeTerrain",
+            "timebroChallengeTerrain",
+            "chinaEastTerrainMuscle",
+            "australiaTerrainMuscle",
+            "afghanistanTerrainMuscle",
+            "chileTerrainMuscle"
+        };
+
+        internal static string uncreditedCampaign;
+
         // The game stores the campaign name with runtime capitalization ("WM_Hell"); the roster spelling is what go_to_level and list_campaigns use.
         public static string GetCanonicalCampaignName( string campaignName )
         {
@@ -2080,7 +2113,16 @@ namespace Unity_Inspector_Mod
                     MainThreadDispatcher.EnqueueAndWait( () =>
                     {
                         bool joinPlayer = !HeroController.IsPlayerPlaying( 0 );
-                        if ( joinPlayer || GameState.Instance.currentWorldmapSave == null )
+                        bool playing = HeroController.GetPlayersPlayingCount() > 0;
+                        // The main menu takes the slot away and leaves the save open
+                        if ( playing && PlayerProgress.currentWorldMapSaveSlot < 0 && SaveSlotUsable( GameState.Instance.currentWorldmapSave ) )
+                        {
+                            PlayerProgress.currentWorldMapSaveSlot = Array.IndexOf( PlayerProgress.Instance.saveSlots, GameState.Instance.currentWorldmapSave );
+                        }
+
+                        // The game empties the slot of an IronBro run that lost its last life
+                        if ( PlayerProgress.currentWorldMapSaveSlot < 0 || GameState.Instance.currentWorldmapSave == null ||
+                             PlayerProgress.Instance.saveSlots[PlayerProgress.currentWorldMapSaveSlot] == null )
                         {
                             int slot = UsableSaveSlot( out refusal );
                             if ( refusal != null )
@@ -2088,8 +2130,6 @@ namespace Unity_Inspector_Mod
                                 return;
                             }
 
-                            PlayerProgress.currentWorldMapSaveSlot = slot;
-                            GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[slot];
                             saveSlot = slot;
                         }
 
@@ -2105,8 +2145,34 @@ namespace Unity_Inspector_Mod
                         loadedFrom = current != null ? current.GetInstanceID() : 0;
                         ReleasePause();
 
+                        if ( saveSlot.HasValue )
+                        {
+                            PlayerProgress.currentWorldMapSaveSlot = saveSlot.Value;
+                            GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[saveSlot.Value];
+                        }
+
+                        if ( playing )
+                        {
+                            // A new campaign that was backed out of leaves this set, and the next world map then starts the open save over
+                            GameState.Instance.startNewWorldMapGame &= GameState.Instance.currentWorldmapSave.currentWorldMapProgress.territoryProgress.Count == 0;
+                        }
+
                         LevelSelectionController.ResetLevelAndGameModeToDefault();
                         GameState.Instance.ResetToDefault();
+
+                        TerritoryProgress territory = WorldMapProgressController.currentProgress.GetTerritoryProgress( CampaignTerritories[campaignIndex] );
+                        TerritoryState state = territory != null ? territory.state : TerritoryState.Unknown;
+                        if ( state == TerritoryState.TerroristBase || state == TerritoryState.Infested || state == TerritoryState.TerroristBurning || state == TerritoryState.Hell )
+                        {
+                            WorldMapProgressController.SetCurrentTerritoryName( territory.name );
+                            WorldMapProgressController.SaveProgress( true );
+                            WorldMapProgressController.SavePreviousProgress();
+                            uncreditedCampaign = null;
+                        }
+                        else
+                        {
+                            uncreditedCampaign = CampaignNames[campaignIndex];
+                        }
 
                         GameState.Instance.campaignName = CampaignNames[campaignIndex];
                         LevelSelectionController.CurrentLevelNum = levelIndex;
@@ -2380,6 +2446,18 @@ namespace Unity_Inspector_Mod
         // A load from any pause would leave the objects the pause deactivated, persistent ones included, inactive for good.
         private static void ReleasePause()
         {
+            if ( CutsceneFinishCampaign.instance != null )
+            {
+                // A cutscene that already finished its campaign has nulled currentCampaign
+                if ( LevelSelectionController.returnToWorldMap && LevelSelectionController.currentCampaign != null )
+                {
+                    WorldMapProgressController.FinishCampaign();
+                }
+
+                // While enabled, its OnDestroy finishes the campaign and loads the world map over the requested level
+                CutsceneFinishCampaign.instance.enabled = false;
+            }
+
             // CutsceneController.cutSceneInProgress is static and outlives the scene.
             if ( CutsceneController.InCutscene && CutsceneController.Instance != null )
             {
