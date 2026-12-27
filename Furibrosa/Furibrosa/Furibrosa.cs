@@ -1044,6 +1044,10 @@ namespace Furibrosa
                 // Pickup unit if not heavy and not a dog and not on the ground
                 if ( !unit.IsHeavy() && unit.actionState != ActionState.Fallen && !( unit is MookDog || ( unit is AlienMosquito && !( unit is HellLostSoul ) ) ) )
                 {
+                    if ( grabbedUnit != null )
+                    {
+                        return;
+                    }
                     meleeHasHit = true;
                     grabbedUnit = unit;
                     grabbedUnits.Add( unit );
