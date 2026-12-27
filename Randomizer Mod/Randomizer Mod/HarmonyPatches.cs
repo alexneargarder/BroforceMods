@@ -947,6 +947,25 @@ namespace Randomizer_Mod
         }
     }
 
+    // Worms stand on the large objects' layer while a level's elevators look for the ground
+    [HarmonyPatch( typeof( Elevator ), "Start" )]
+    internal static class Elevator_Start_Patch
+    {
+        public static void Prefix( out LayerMask __state )
+        {
+            __state = Map.groundLayer;
+            if ( Main.enabled )
+            {
+                Map.groundLayer = Map.groundLayerStrict;
+            }
+        }
+
+        public static void Postfix( LayerMask __state )
+        {
+            Map.groundLayer = __state;
+        }
+    }
+
     [HarmonyPatch( typeof( Map ), "PlaceGround" )]
     internal static class Map_PlaceGround
     {
