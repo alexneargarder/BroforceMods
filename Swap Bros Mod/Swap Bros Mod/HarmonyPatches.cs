@@ -321,7 +321,6 @@ namespace Swap_Bros_Mod
                 int curPlayer = __instance.playerNum;
                 if ( Main.cooldown[curPlayer] > 0f )
                 {
-                    __instance.character?.SetInvulnerable( 0f, false );
                     Main.cooldown[curPlayer] -= Time.unscaledDeltaTime;
                     if ( Main.cooldown[curPlayer] < 0f )
                     {
@@ -344,6 +343,12 @@ namespace Swap_Bros_Mod
                 {
                     Traverse.Create( __instance ).Field( "_invulnerableTime" ).SetValue( 0f );
                     __instance.invulnerable = false;
+                    return false;
+                }
+
+                // Start gives 2 seconds before UpdateHasRunAtleastOnce is set; a freed or respawned bro is already invulnerable by then
+                if ( !__instance.invulnerable && !__instance.UpdateHasRunAtleastOnce && __instance.player?.character == __instance && Main.cooldown[__instance.playerNum] > 0f )
+                {
                     return false;
                 }
 
