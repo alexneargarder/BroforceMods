@@ -123,7 +123,7 @@ namespace Drunken_Broster.MeleeItems
                 diveTarget = GetGroundPoint( attachedUnit.transform.localScale.x );
             }
 
-            if ( attachedUnit.enemyAI.mentalState != MentalState.Alerted || attachedUnit.enemyAI.GetSeenPlayerNum() >= 0 )
+            if ( attachedUnit.enemyAI.mentalState != MentalState.Alerted || !GameModeController.DoesPlayerNumDamage( playerNum, attachedUnit.enemyAI.GetSeenPlayerNum() ) )
             {
                 // A Suspicious or Alerted AI ignores a target that isn't below it
                 attachedUnit.enemyAI.mentalState = MentalState.Idle;
