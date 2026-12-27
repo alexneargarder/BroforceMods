@@ -1088,7 +1088,9 @@ namespace Control_Enemies_Mod
                     if ( !settings.competitiveModeEnabled )
                     {
                         fireDelay[i] -= dt;
-                        if ( possessEnemy.IsDown( i ) && HeroController.PlayerIsAlive( i ) && fireDelay[i] <= 0f )
+                        if ( possessEnemy.IsDown( i ) && HeroController.PlayerIsAlive( i ) && fireDelay[i] <= 0f && ( !settings.loseLifeOnSwitch ||
+                                                                                                                      HeroController.players[i].Lives > 1 ||
+                                                                                                                      !IsControlledUnit( HeroController.players[i].character ) ) )
                         {
                             FireBullet( i );
                         }
@@ -1588,6 +1590,13 @@ namespace Control_Enemies_Mod
             }
             else if ( !gentleRelease )
             {
+                if ( settings.loseLifeOnSwitch && !(bool)previous.GetFieldValue( "reducedLife" ) )
+                {
+                    // IronBro marks the player's current character as dead, which has to be the bro
+                    HeroController.players[playerNum].character = previousCharacter[playerNum];
+                    HeroController.players[playerNum].RemoveLife();
+                }
+
                 switch ( settings.swappingEnemies )
                 {
                     case SwapBehavior.KillEnemy:
@@ -1758,11 +1767,6 @@ namespace Control_Enemies_Mod
 
                             if ( !respawning )
                             {
-                                if ( settings.loseLifeOnSwitch )
-                                {
-                                    HeroController.players[playerNum].RemoveLife();
-                                }
-
                                 switch ( settings.releasingEnemy )
                                 {
                                     case SwapBehavior.KillEnemy:
