@@ -1060,6 +1060,10 @@ namespace Utility_Mod
                         PlayerProgress.currentWorldMapSaveSlot = saveSlot;
                         GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[saveSlot];
                     }
+                    else if ( PlayerProgress.currentWorldMapSaveSlot < 0 && !GameState.Instance.hardCoreMode && !GameState.Instance.startNewWorldMapGame )
+                    {
+                        PlayerProgress.currentWorldMapSaveSlot = Array.IndexOf( PlayerProgress.Instance.saveSlots, GameState.Instance.currentWorldmapSave );
+                    }
                     GameModeController.Instance.ReturnToWorldMap();
                 } ) );
             }

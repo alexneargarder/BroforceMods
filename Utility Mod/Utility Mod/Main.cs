@@ -3373,7 +3373,13 @@ namespace Utility_Mod
                 return;
             }
 
-            if ( !HeroController.IsPlayerPlaying( 0 ) || GameState.Instance.currentWorldmapSave == null )
+            // An ending cutscene still running finishes whatever area is current when its scene unloads
+            if ( CutsceneFinishCampaign.instance != null && CutsceneFinishCampaign.instance.enabled )
+            {
+                CutsceneFinishCampaign.instance.Finish();
+            }
+
+            if ( ( PlayerProgress.currentWorldMapSaveSlot < 0 && !HeroController.IsPlayerPlaying( 0 ) ) || GameState.Instance.currentWorldmapSave == null )
             {
                 // Setup save slot
                 if ( saveSlot >= 0 )
@@ -3385,6 +3391,10 @@ namespace Utility_Mod
                 {
                     GameState.Instance.currentWorldmapSave = null;
                 }
+            }
+            else if ( PlayerProgress.currentWorldMapSaveSlot < 0 && !GameState.Instance.hardCoreMode && !GameState.Instance.startNewWorldMapGame )
+            {
+                PlayerProgress.currentWorldMapSaveSlot = Array.IndexOf( PlayerProgress.Instance.saveSlots, GameState.Instance.currentWorldmapSave );
             }
 
             // Setup player 1 if they haven't yet joined (like if we're calling this function on the main menu
@@ -3469,8 +3479,11 @@ namespace Utility_Mod
             // Setup player 1 if they haven't yet joined
             if ( !HeroController.IsPlayerPlaying( 0 ) )
             {
-                PlayerProgress.currentWorldMapSaveSlot = 0;
-                GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[0];
+                if ( PlayerProgress.currentWorldMapSaveSlot < 0 )
+                {
+                    PlayerProgress.currentWorldMapSaveSlot = 0;
+                    GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[0];
+                }
 
                 int playerNumber = 0;
                 PID pid = PID.MyID;
