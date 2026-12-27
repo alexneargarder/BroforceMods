@@ -1672,6 +1672,15 @@ namespace Control_Enemies_Mod
                     break;
             }
 
+            if ( unit is MookArmouredGuy )
+            {
+                unit.GetComponent<Collider>().gameObject.layer = LayerMask.NameToLayer( type == UnitType.BrownMech ? "Units" : "MobileBarriers" );
+            }
+            else if ( unit is Alien alien && unit.GetUnitType() != UnitType.XenomorphBrainbox )
+            {
+                alien.playerNum = alien.firingPlayerNum = -2;
+            }
+
             // The AI only moves and fires on the ground, so a unit released while climbing a ladder would hang there forever
             if ( unit.actionState == ActionState.ClimbingLadder )
             {
