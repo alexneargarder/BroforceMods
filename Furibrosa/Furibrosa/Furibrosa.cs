@@ -1086,7 +1086,7 @@ namespace Furibrosa
             if ( grabbedUnit != null )
             {
                 unitWasGrabbed = false;
-                grabbedUnit.playerNum = -1;
+                grabbedUnit.playerNum = grabbedUnit is TestVanDammeAnim bro && bro.player != null && bro.actionState != ActionState.Recalling ? bro.player.playerNum : -1;
                 if ( grabbedUnit is Mook )
                 {
                     Mook grabbedMook = grabbedUnit as Mook;
