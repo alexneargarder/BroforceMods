@@ -1078,6 +1078,12 @@ namespace Control_Enemies_Mod
                         continue;
                     }
 
+                    // A mook leaving a door gets its invulnerability from Mook.Start only while this is still set
+                    if ( HeroController.players[i].character is Mook mook )
+                    {
+                        mook.exitingDoor = false;
+                    }
+
                     // Disable possession bullets and normal enemy release
                     if ( !settings.competitiveModeEnabled )
                     {
@@ -1413,25 +1419,29 @@ namespace Control_Enemies_Mod
                     holdingSpecial3[playerNum] = false;
                     holdingGesture[playerNum] = false;
 
+                    // Nothing clears these after the takeover if the AI's move doesn't finish
+                    if ( !( unit is AlienFaceHugger ) || trav.GetFieldValue<bool>( "chargingSpecial" ) )
+                    {
+                        trav.SetFieldValue( "usingSpecial", false );
+                    }
+
+                    trav.SetFieldValue( "usingSpecial2", false );
+                    trav.SetFieldValue( "usingSpecial3", false );
+                    trav.SetFieldValue( "usingSpecial4", false );
+
                     switch ( currentUnitType[playerNum] )
                     {
-                        case UnitType.AttackDog:
-                        case UnitType.Hellhound:
-                        case UnitType.MookGeneral:
-                            unit.SetFieldValue( "usingSpecial", false );
-                            break;
-                        case UnitType.SatanMiniboss:
-                            unit.SetFieldValue( "usingSpecial", false );
-                            unit.SetFieldValue( "usingSpecial2", false );
-                            break;
                         case UnitType.CR666:
-                            unit.SetFieldValue( "usingSpecial2", false );
                             unit.SetFieldValue( "isHoldingSuperJump", false );
-                            unit.SetFieldValue( "usingSpecial3", false );
                             Traverse.Create( unit.enemyAI ).SetFieldValue( "bombardmentPositions", new List<Vector3>() );
                             break;
                         case UnitType.Screecher:
-                            unit.SetFieldValue( "usingSpecial4", false );
+                            unit.SetFieldValue( "rollingIntoBall", false );
+                            break;
+                        case UnitType.SuicideMook:
+                        case UnitType.SuicideBruiser:
+                        case UnitType.UndeadSuicideMook:
+                            unit.SetFieldValue( "hasCharged", false );
                             break;
                         case UnitType.Baneling:
                             CancelDive( trav );
@@ -1441,15 +1451,11 @@ namespace Control_Enemies_Mod
                             trav.SetFieldValue( "seenEnemyNum", -1 );
                             break;
                         case UnitType.SkinnedMook:
-                            unit.SetFieldValue( "usingSpecial2", false );
                             if ( unit is SkinnedMook skinnedMook && ( skinnedMook.hanging || skinnedMook.strungUpBy != null || skinnedMook.onBackOf != null ) )
                             {
                                 trav.Method( "StopAllHangingStuff" ).GetValue();
                                 unit.playerNum = playerNum;
                             }
-                            break;
-                        case UnitType.ScoutMook:
-                            unit.SetFieldValue( "usingSpecial2", false );
                             break;
                     }
 
@@ -1892,6 +1898,12 @@ namespace Control_Enemies_Mod
                 // Manually set usingSpecial to true since satan ignores it from input
                 case UnitType.SatanMiniboss:
                     trav.SetFieldValue( "usingSpecial", true );
+                    break;
+
+                // The electrified frames from being possessed keep the leap charge from launching
+                case UnitType.Snake:
+                case UnitType.Facehugger:
+                    trav.SetFieldValue( "plasmaCounter", 0f );
                     break;
 
                 // Don't use special if we don't have one
