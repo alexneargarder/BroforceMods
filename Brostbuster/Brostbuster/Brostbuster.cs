@@ -234,6 +234,11 @@ namespace Brostbuster
                 return;
             }
 
+            if ( usingSlimerMelee && !doingMelee )
+            {
+                CancelMelee();
+            }
+
             // Stop proton gun when getting on helicopter
             if ( isOnHelicopter )
             {
@@ -319,6 +324,10 @@ namespace Brostbuster
             }
             else
             {
+                if ( playedBeamStartup && protonLine1.enabled )
+                {
+                    StopFiring();
+                }
                 if ( shutdownTime > 0f )
                 {
                     shutdownTime -= t;
@@ -329,6 +338,14 @@ namespace Brostbuster
                     }
                 }
             }
+        }
+
+        public override void StartPilotingUnit( Unit pilottedUnit )
+        {
+            // Update doesn't run while piloting
+            fire = false;
+            RunFiring();
+            base.StartPilotingUnit( pilottedUnit );
         }
 
         protected override void AddSpeedLeft()
@@ -914,7 +931,7 @@ namespace Brostbuster
                     slimerPortalSource = sound.PlaySoundEffectAt( slimerTrapOpen, 0.4f, transform.position, 1f, true, false, true, 0f );
                     playedSlimerAudio = true;
                 }
-                else if ( frame == 8 && !alreadySpawnedSlimer )
+                else if ( frame >= 8 && !alreadySpawnedSlimer )
                 {
                     counter -= 0.066f;
                     SpawnSlimer();
@@ -977,6 +994,11 @@ namespace Brostbuster
         {
             if ( usingSlimerMelee )
             {
+                if ( actionState == ActionState.Hanging )
+                {
+                    StopHanging();
+                }
+
                 if ( !jumpingMelee )
                 {
                     if ( frame < 9 )
@@ -1023,10 +1045,6 @@ namespace Brostbuster
                     if ( yI < -50f )
                     {
                         RunFalling();
-                    }
-                    if ( canCeilingHang && hangGrace > 0f )
-                    {
-                        RunCheckHanging();
                     }
                 }
 
