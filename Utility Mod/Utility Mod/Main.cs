@@ -522,6 +522,18 @@ namespace Utility_Mod
                 }
             }
 
+            if ( settings.invulnerable )
+            {
+                foreach ( TestVanDammeAnim bro in BroBase.bros )
+                {
+                    // Cherry Broling's special throws her up with the blast of her own rocket, which doesn't move an invulnerable bro
+                    if ( bro.health > 0 && !bro.GetFieldValue<bool>( "isZombie" ) && !Map.projectiles.Exists( p =>
+                            p is Rocket && p.firedBy == bro && Vector2.Distance( p.transform.position, bro.transform.position ) < 64f ) )
+                    {
+                        bro.SetInvulnerable( float.MaxValue, false );
+                    }
+                }
+            }
         }
 
         private static void OnLateUpdate( UnityModManager.ModEntry modEntry, float dt )

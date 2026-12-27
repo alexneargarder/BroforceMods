@@ -795,9 +795,9 @@ namespace Utility_Mod
         [HarmonyPatch( typeof( TestVanDammeAnim ), "SetInvulnerable" )]
         private static class TestVanDammeAnim_SetInvulnerable_Patch
         {
-            public static void Prefix( ref float time )
+            public static void Prefix( TestVanDammeAnim __instance, ref float time )
             {
-                if ( !Main.enabled || !Main.settings.invulnerable )
+                if ( !Main.enabled || !Main.settings.invulnerable || __instance.playerNum < 0 )
                 {
                     return;
                 }
