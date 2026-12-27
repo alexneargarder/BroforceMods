@@ -1046,7 +1046,7 @@ namespace Randomizer_Mod
     {
         public static void Prefix( SatanMiniboss __instance )
         {
-            if ( !Main.enabled || !Main.settings.enableDeathField )
+            if ( !Main.enabled || !Main.settings.enableDeathField || !RandomizedUnit.IsRandomized( __instance ) )
             {
                 return;
             }
