@@ -347,7 +347,6 @@ namespace Unity_Inspector_Mod
         internal readonly Thread receiveThread;
         private readonly NetworkStream stream;
         private readonly StreamReader reader;
-        private readonly StreamWriter writer;
         private volatile bool isConnected;
         private int helloState = HelloWaiting;
         private readonly long connectedMs = MainThreadDispatcher.Now();
@@ -367,11 +366,10 @@ namespace Unity_Inspector_Mod
             this.server = server;
             this.token = token;
             remote = socket.RemoteEndPoint?.ToString() ?? "unknown peer";
-            // Mono's WriteLine sends the newline as a write of its own, which Nagle holds until the client's delayed ACK.
+            // Nagle would hold a line until the client's delayed ACK of any line still unacknowledged, such as a progress line
             socket.NoDelay = true;
             stream = new NetworkStream( socket, true );
             reader = new StreamReader( stream, new UTF8Encoding( false ) );
-            writer = new StreamWriter( stream, new UTF8Encoding( false ) ) { AutoFlush = true };
             isConnected = true;
 
             receiveThread = new Thread( ReceiveMessages );
@@ -431,7 +429,7 @@ namespace Unity_Inspector_Mod
                                 lock ( writeLock )
                                 {
                                     unanswered = null;
-                                    writer.WriteLine( AsciiOnly( response ) );
+                                    WriteLine( response );
                                 }
                             }
                             catch ( Exception ex ) when ( ex is IOException || ex is ObjectDisposedException )
@@ -488,12 +486,12 @@ namespace Unity_Inspector_Mod
                 if ( unanswered != null && now >= progressDueMs && socket.Poll( 0, SelectMode.SelectWrite ) )
                 {
                     progressDueMs = now + ProgressMs;
-                    writer.WriteLine( AsciiOnly( new JObject
+                    WriteLine( new JObject
                     {
                         ["id"] = unanswered,
                         ["progress"] = new JObject
                             { ["cpuMs"] = MainThreadDispatcher.RunClockMs(), ["frame"] = Lockstep.Held ? Lockstep.heldFrame : MainThreadDispatcher.finishedFrame }
-                    }.ToString( Formatting.None ) ) );
+                    }.ToString( Formatting.None ) );
                 }
             }
             catch ( Exception ex ) when ( ex is IOException || ex is SocketException || ex is ObjectDisposedException )
@@ -640,26 +638,11 @@ namespace Unity_Inspector_Mod
             return line.ToString();
         }
 
-        // Mono's StreamWriter encodes each 1024-character block on its own and would split a surrogate pair that straddles two
-        private static string AsciiOnly( string json )
+        // One Write per line: each further write leaves as another packet, which a tunnel without TCP_NODELAY holds until the first is acknowledged
+        private void WriteLine( string json )
         {
-            StringBuilder escaped = null;
-            for ( int i = 0; i < json.Length; i++ )
-            {
-                char c = json[i];
-                if ( c < 0x80 )
-                {
-                    escaped?.Append( c );
-                    continue;
-                }
-                if ( escaped == null )
-                {
-                    escaped = new StringBuilder( json.Length + 16 );
-                    escaped.Append( json, 0, i );
-                }
-                escaped.Append( "\\u" ).Append( ( (int)c ).ToString( "x4" ) );
-            }
-            return escaped == null ? json : escaped.ToString();
+            byte[] line = Encoding.UTF8.GetBytes( json + "\n" );
+            stream.Write( line, 0, line.Length );
         }
 
         private static JObject Refusal( string id, string error )
@@ -678,7 +661,7 @@ namespace Unity_Inspector_Mod
             {
                 lock ( writeLock )
                 {
-                    writer.WriteLine( AsciiOnly( reply.ToString( Formatting.None ) ) );
+                    WriteLine( reply.ToString( Formatting.None ) );
                 }
                 return true;
             }
@@ -727,7 +710,6 @@ namespace Unity_Inspector_Mod
             try
             {
                 reader?.Close();
-                writer?.Close();
                 stream?.Close();
                 socket?.Close();
             }
