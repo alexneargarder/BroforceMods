@@ -118,6 +118,8 @@ namespace Unity_Inspector_Mod
 
         public static bool Held => held;
 
+        public static Func<bool> HoldWhen;
+
         private static long Now()
         {
             return clock.ElapsedMilliseconds;
@@ -194,6 +196,7 @@ namespace Unity_Inspector_Mod
 
                 freeRun = false;
                 until = null;
+                HoldWhen = null;
                 remaining = 0;
                 resume = false;
                 if ( held )
@@ -244,7 +247,7 @@ namespace Unity_Inspector_Mod
                 {
                     return;
                 }
-                Request( frames, null, 0, 0 );
+                Request( frames, HoldWhen, frames, 0 );
                 seq = holdSeq;
                 gen = generation;
             } );
@@ -258,7 +261,7 @@ namespace Unity_Inspector_Mod
             {
                 return Ended();
             }
-            return new { success = true, frame, frames };
+            return new { success = true, frame };
         }
 
         public static object RunFreely( object client )
@@ -273,6 +276,7 @@ namespace Unity_Inspector_Mod
                 }
                 freeRun = true;
                 until = null;
+                HoldWhen = null;
                 resume = true;
                 result = new { success = true, frame = Time.frameCount, captureFramerate = Time.captureFramerate };
             } );
@@ -452,6 +456,15 @@ namespace Unity_Inspector_Mod
                             catch ( Exception ex )
                             {
                                 Main.Log( $"[Lockstep] A frame-count wait's check threw: {ex.Message}" );
+                                if ( until == HoldWhen )
+                                {
+                                    HoldWhen = null;
+                                    until = () => false;
+                                }
+                            }
+                            if ( met && until == HoldWhen )
+                            {
+                                HoldWhen = null;
                             }
                             if ( !met && ( --untilFramesLeft > 0 || Now() < untilDeadlineMs ) )
                             {
@@ -601,6 +614,7 @@ namespace Unity_Inspector_Mod
             active = false;
             freeRun = false;
             until = null;
+            HoldWhen = null;
             remaining = 0;
             resume = true;
             owner = null;

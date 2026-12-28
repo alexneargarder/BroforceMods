@@ -39,6 +39,7 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 - While lockstep steps (`Lockstep.cs`), the game holds at the end of a frame and no queued action runs mid-frame; only the connection that began it may run frames.
 - A command that waits on frames counts them through `Lockstep.RunFrames` or `Lockstep.RunUntil`, which return false with lockstep off or on the main thread, and is listed in `MessageHandler.frameCommands`.
 - A coroutine started during the hold resumes only after the next advance: do end-of-frame work in the hold itself when `Lockstep.Held` reads true, as `take_screenshot` does.
+- unity-inspector-mcp's scripts set `Lockstep.HoldWhen` by name: keep an `advance` asking it at every frame's end, its last included, and dropping it once it returns true.
 
 ## Inspection and state
 
