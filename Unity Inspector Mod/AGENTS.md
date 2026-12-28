@@ -66,30 +66,36 @@ Besides `PatchAll` the mod patches by hand (`FrozenClock`, the binding patch, `S
 
 `ScriptCompiler` compiles `execute_script` scripts through mcs's `CSharpParser` → `ModuleContainer` → `AssemblyDefinitionDynamic` pipeline; `CodeExecutor` runs `execute_code` on `Mono.CSharp.Evaluator`. dnlib is UMM's copy in `UMM/Core` at run time. Every script command and `execute_code` call is one main-thread action, which serializes the compile, mcs statics and Harmony patching.
 
-Reach eval assemblies (`eval-N`) only through `ScriptCompiler`'s registry, which reads an eval assembly's types once after a newer one loads: nothing may add types to an eval assembly after that. In any other walk of `GetAssemblies()`, skip eval assemblies before reading a name: with an `is AssemblyBuilder` test when the walk needs no dynamic assembly, else through the registry.
+Compiled code runs only from a loaded copy: `SaveAndLoad` writes the finished module to a file that goes with its handle and loads it from its bytes, since this Mono lays out structs, generic classes and interface calls wrongly in code run from its builder.
+
+- Give the next compile only loaded types (`NewestEval`, `LatestEvalTypes()`, `LoadedScriptAssemblies`): naming a type of an earlier compile's builder ends the game.
+- Tell a script's or call's assembly from a mod's with `ScriptCompiler.IsGenerated`, never `is AssemblyBuilder`, which a loaded copy isn't. It is public for unity-inspector-mcp's scripts, which call it by name.
+- Other mods run mcs and Reflection.Emit too: Runtime Unity Editor's C# console shares this mod's loaded `mcs.dll`, and must behave as it does without this mod, failures included, except that `InteractiveBase.Evaluator`, which some of its commands act on, is whichever Evaluator was built last. A patch on either acts only while `ScriptCompiler.Compiling` is true: a transpiler replaces code through `ReplaceWhileCompiling`, a prefix or postfix returns early. Set `Compiling` around every call into mcs, and never while a script's or call's code runs.
+- Mono ends the game when its own write of a module fails, so anything that could make the write fail is refused before it.
+- Mono never frees a builder or an assembly: a new table or cache keyed on either grows with every run.
+- Check a change here on the Windows build's Mono too: it reads less of a module's security metadata than the Linux one.
 
 List a file-loaded assembly's or module's types only through `ScriptCompiler.ListTypes`.
 
 Each compiler patch below guards against a Mono or mcs failure; removing one brings it back:
 
 - `PatchNestedTypeImport`: mcs double-inflates a nested generic's declaring type, so `foreach` over `Dictionary.Keys`/`.Values` or a `SortedDictionary` fails to compile.
-- `BindGenericMethod`: binding a builder's generic instance copies its body with branches unpatched and drops its ILGenerator.
-- `PatchScriptMethodBodyGuard`: makes `GetMethodBody` throw for `AssemblyBuilder` methods, refusing Harmony patches of script code; if its install fails, input naming Harmony or method bodies is refused.
-- `PatchMethodEndPad`: a method ending in a try with an unreachable end would branch past its last byte and crash the JIT.
+- `PatchModuleLoading`: keeps the builder out of `GetAssemblies()`, gives its types no runtime class and has the module ask to skip verification, without which the copy can't reach private members.
+- `PatchEarlySizes`: Mono sizes a loaded generic type as soon as a module names it, so an enum or a generic struct of the input kept in a `Nullable<>` or `KeyValuePair<,>` ends the game while it compiles.
+- `PatchModuleDefine`: the Evaluator's module stays marked defined after its first compile, so a class can't derive from a generic class of the same input.
+- `PatchMethodEndPad`: a method ending in a try with an unreachable end would branch past its last byte, which the JIT refuses with `InvalidProgramException`.
 - `PatchLoopStopPoints` and `MethodEntry` (an `ILGenerator` constructor postfix) emit the stop points; `MethodEntry` also throws `RunawayRecursionException` past 512KB of stack, and `SkipHandler` skips deep finally and filter handlers after a grace period or unwind allowance, since Mono runs them on top of the throw's stack.
-- `ContainerType`, `RecordForeignGenericField`, `RefuseDynamicMethodGenericField`: generic classes; a foreign-module or DynamicMethod field reference to one asserts in the JIT.
 - `DropEndfilterWrite`: `BeginCatchBlock(null)` already writes `endfilter`.
 - `FunctionPointerSignatures` and the reflection guard: this Mono's type cache aborts the second time a function-pointer `Type` is requested, so flagged members are read from their assembly file with dnlib and every reflection read that would request such a `Type` is refused, `ToString` included.
 - `PatchPropertyDefine`: mcs calls a `DefineProperty` overload this mscorlib lacks, so every property, anonymous type and iterator fails without it.
 - `PatchGuardedReflection`: a reflection read on a member whose signature names an absent assembly would crash the game; script calls get a probe that throws `FileNotFoundException` first.
-- `LoadMembers` drops members whose signature names an absent assembly or holds a function pointer.
+- `PatchUnloadableMembers`: drops members whose signature names an absent assembly or holds a function pointer, and keeps an auto-property's private accessors, which mcs leaves out as compiler-generated.
 - `TypeInfo.Reset()` after each script compile: mcs's static flow-analysis cache keys on each compile's types, so every script compile's compiler data would stay in memory.
-- `PatchForeignBuilderTokens`: Mono tokens another module's `FieldBuilder`/`TypeBuilder` as the emitting module's, so naming an earlier `execute_code` call's static gives Invalid IL on a read and a GC crash after a write.
-- `TypeResolution`: mcs skips another assembly's top-level internal types, so naming one fails with CS0122. A name resolves to one only when it finds nothing public: a qualified name in its namespace, a simple name on a second lookup after the enclosing namespaces and the usings found nothing, so a public type keeps winning. On that second lookup two internal types the usings supply are a CS0104 ambiguity, an alias or `using static` defined during a lookup sees internal types, and the accessibility check treats another assembly's internal type as the compile's own. Its lookup patches go in all together or not at all.
+- `TypeResolution`: mcs skips another assembly's top-level internal types, so naming one fails with CS0122. A name resolves to one only when it finds nothing public: a qualified name in its namespace, a simple name on a second lookup after the enclosing namespaces and the usings found nothing, so a public type keeps winning. On that second lookup two internal types the usings supply are a CS0104 ambiguity, and an alias or `using static` defined during a lookup sees internal types. Its lookup patches go in all together or not at all.
 - `TypeResolution`'s `Is` patches: an `is` operand that resolves neither as a type nor as a pattern loses both errors and goes on with a null or error operand (CS0584 or CS0150); they report the type's own error, or the member's when the operand's left side is a type.
 - `TypeResolution`'s pattern-helper patches: the Evaluator prepares the helper a number or enum constant pattern creates a second time, and its module keeps the helper past the compile that built it, so `x is 3` on an object fails as an internal error without them.
-
-`DetectEnumUsageError` rejects, before compiling, a reference to an enum defined in the same script, another loaded script or an earlier `execute_code` call.
+- `TypeResolution.RefuseInterfaceVariance`: this Mono has no variant interfaces, so an `ICo<string>` that mcs passes as an `ICo<object>` ends the game at its first call; variant delegates work.
+- `TypeResolution.ResolveSharedName`: mcs calls a name two loaded types share defined multiple times. An `execute_code` input takes its own declaration, then the game's or a mod's type, then a script's; a script takes the game's or a mod's, then another script's, then a declaration, a public type before an internal one.
 
 Script teardown unpatches per method by owner, never `UnpatchAll`, which reads the body of every method any mod patched. It uses `DestroyImmediate` in `Unload()`'s frame so nothing of the script runs after it.
 
@@ -98,7 +104,7 @@ Script teardown unpatches per method by owner, never `UnpatchAll`, which reads t
 - Each call compiles as a bare `{ ... }` block returning through `CodeExecutor.__Set`, not mcs's `$retval`: mcs 6.13 fails to emit a top-level lambda whose local a nested lambda captures.
 - Readings are tried in order (expression, statements with value, statements, declarations), each its own `Evaluator.Compile`; only the first that compiles is invoked, so no side effect runs twice. `__At(k)` markers locate a failing statement, since this Mono reports no IL offsets.
 - `as declarations` is offered only when the input starts with `using`, a type-declaration keyword or modifier, or `[`: an unwrapped fallback would hoist an ordinary statement's locals into the session.
-- A compiler internal failure tears the Evaluator down; it is rebuilt then, after a declarations compile that declared a generic method or class or was refused, and before any compile that could reach an unloaded script's types through input naming them or a recorded `using`. A rebuild re-imports `LatestEvalTypes()` and replays the session's `using`s, dropping an alias that no longer compiles for good and leaving out any other until a rebuild where it compiles again; a loading script that declares its names forces one.
+- A compiler internal failure tears the Evaluator down; it is rebuilt then, after a declarations compile that was refused or that declared a type beside a `using` alias, and before any compile that could reach an unloaded script's types through input naming them or a recorded `using`. A rebuild re-imports `LatestEvalTypes()` and replays the session's `using`s, dropping an alias that no longer compiles for good and leaving out any other until a rebuild where it compiles again; a loading script that declares its names forces one.
 - At the start of a `Single` scene load, `RebuildIfDue` rebuilds the Evaluator once a script unload or a replaced declaration has happened since its last build, dropping its import of each unloaded script assembly and each replaced declaration; the assemblies themselves stay loaded. A load started from `execute_code`'s code or a script's `Main` or `Unload` skips it, leaving it to the next load. Call `RebuildIfDue` nowhere else.
 - The whole call is one `EnqueueAndWaitStoppable` action; the MCP server's `execute_code` timeouts mirror its run budget and ceiling, so change them together.
 - `runToEnd: true` exempts a call from the stop on its connection's close, `Unload()`s it runs included.

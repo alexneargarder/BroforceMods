@@ -488,7 +488,7 @@ namespace Unity_Inspector_Mod
             {
                 foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
                 {
-                    if ( assembly is System.Reflection.Emit.AssemblyBuilder || assembly.GetName().Name != "BroMakerLib" )
+                    if ( ScriptCompiler.IsGenerated( assembly ) || assembly.GetName().Name != "BroMakerLib" )
                     {
                         continue;
                     }
@@ -731,7 +731,7 @@ namespace Unity_Inspector_Mod
                 Type spawnManager = null;
                 foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
                 {
-                    if ( !( assembly is System.Reflection.Emit.AssemblyBuilder ) && assembly.GetName().Name == "BroMakerLib" )
+                    if ( !ScriptCompiler.IsGenerated( assembly ) && assembly.GetName().Name == "BroMakerLib" )
                     {
                         spawnManager = assembly.GetType( "BroMakerLib.Storages.BroSpawnManager" );
                         break;

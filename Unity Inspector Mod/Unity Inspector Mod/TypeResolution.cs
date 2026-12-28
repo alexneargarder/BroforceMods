@@ -36,23 +36,40 @@ namespace Unity_Inspector_Mod
 
             try
             {
+                harmony.Patch( AccessTools.Method( typeof( Namespace ), "IsImportedTypeOverride" ), postfix: new HarmonyMethod( typeof( TypeResolution ), "ResolveSharedName" ) );
+            }
+            catch ( Exception e )
+            {
+                Main.Log( "Failed to patch Mono.CSharp.Namespace.IsImportedTypeOverride (" + e.GetType().Name + ": " + e.Message +
+                          ") — a type declared by a script or by execute_code under the name of a game type makes that name fail as defined multiple times" );
+            }
+
+            try
+            {
+                harmony.Patch( AccessTools.Method( "Mono.CSharp.TypeSpecComparer+Variant:IsEqual" ),
+                    postfix: new HarmonyMethod( typeof( TypeResolution ), "RefuseInterfaceVariance" ) );
+            }
+            catch ( Exception e )
+            {
+                Main.Log( "Failed to patch Mono.CSharp.TypeSpecComparer.Variant.IsEqual (" + e.GetType().Name + ": " + e.Message +
+                          ") — using an ICo<string>, declared as ICo<out T>, as an ICo<object> ends the game" );
+            }
+
+            try
+            {
                 MethodInfo accessibleAs = AccessTools.Method( typeof( MemberCore ), "IsAccessibleAs", new[] { typeof( TypeSpec ) } );
-                Type importedDefinition = typeof( Evaluator ).Assembly.GetType( "Mono.CSharp.ImportedTypeDefinition" );
-                MethodInfo internalAsPublic = importedDefinition == null ? null : AccessTools.Method( importedDefinition, "Mono.CSharp.ITypeDefinition.IsInternalAsPublic" );
-                if ( accessibleAs == null || internalAsPublic == null )
+                if ( accessibleAs == null )
                 {
-                    Main.Log( "Mono.CSharp.MemberCore.IsAccessibleAs or ImportedTypeDefinition.IsInternalAsPublic not found — " + InternalSignatureWarning );
+                    Main.Log( "Mono.CSharp.MemberCore.IsAccessibleAs not found — " + LessAccessibleWarning );
                 }
                 else
                 {
-                    harmony.Patch( internalAsPublic, prefix: new HarmonyMethod( typeof( TypeResolution ), "InternalAsOwn" ) );
-                    harmony.Patch( accessibleAs, prefix: new HarmonyMethod( typeof( TypeResolution ), "BeginAccessCheck" ),
-                        finalizer: new HarmonyMethod( typeof( TypeResolution ), "EndAccessCheck" ) );
+                    harmony.Patch( accessibleAs, prefix: new HarmonyMethod( typeof( TypeResolution ), "AcceptLessAccessible" ) );
                 }
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp's accessibility check (" + e.GetType().Name + ": " + e.Message + ") — " + InternalSignatureWarning );
+                Main.Log( "Failed to patch Mono.CSharp.MemberCore.IsAccessibleAs (" + e.GetType().Name + ": " + e.Message + ") — " + LessAccessibleWarning );
             }
 
             try
@@ -79,19 +96,46 @@ namespace Unity_Inspector_Mod
             {
                 MethodInfo prepareEmit = AccessTools.DeclaredMethod( typeof( ClassOrStruct ), "PrepareEmit" );
                 MethodInfo compile = AccessTools.Method( typeof( Evaluator ), "Compile", new[] { typeof( string ), typeof( CompiledMethod ).MakeByRefType() } );
-                if ( prepareEmit == null || compile == null || PatternHelperField == null || ContainersField == null )
+                if ( prepareEmit == null || compile == null || PatternHelperField == null || ContainersField == null || AnonymousTypes == null )
                 {
                     Main.Log( "Mono.CSharp pattern helper members not found — " + NumberPatternWarning );
                 }
                 else
                 {
-                    harmony.Patch( compile, finalizer: new HarmonyMethod( typeof( TypeResolution ), "DropPatternHelper" ) );
+                    harmony.Patch( compile, finalizer: new HarmonyMethod( typeof( TypeResolution ), "DropBuiltTypes" ) );
                     harmony.Patch( prepareEmit, prefix: new HarmonyMethod( typeof( TypeResolution ), "SkipPreparedMatcher" ) );
                 }
             }
             catch ( Exception e )
             {
                 Main.Log( "Failed to patch Mono.CSharp's pattern helper (" + e.GetType().Name + ": " + e.Message + ") — " + NumberPatternWarning );
+            }
+        }
+
+        // This Mono converts variant delegates but no variant interface: a call through one so converted ends the game.
+        private static void RefuseInterfaceVariance( TypeSpec type1, ref bool __result )
+        {
+            __result &= !ScriptCompiler.Compiling || !type1.IsInterface;
+        }
+
+        private static void ResolveSharedName( ModuleContainer module, TypeSpec ts, TypeSpec found, ref TypeSpec __result )
+        {
+            // Usings also bring types of two namespaces here, a real ambiguity, and a type of the compile itself has no runtime type yet.
+            if ( !ScriptCompiler.Compiling || __result != null || ts.MemberDefinition.Namespace != found.MemberDefinition.Namespace || !ts.MemberDefinition.IsImported ||
+                 !found.MemberDefinition.IsImported )
+            {
+                return;
+            }
+
+            int Rank( Assembly assembly )
+            {
+                return ScriptCompiler.IsEval( assembly ) ? module.Evaluator != null ? 3 : 0 : ScriptCompiler.IsGenerated( assembly ) ? 1 : 2;
+            }
+
+            int rank = Rank( ts.GetMetaInfo().Assembly ), other = Rank( found.GetMetaInfo().Assembly );
+            if ( rank != other )
+            {
+                __result = rank > other ? ts : found;
             }
         }
 
@@ -145,15 +189,16 @@ namespace Unity_Inspector_Mod
         }
 
         private const string NumberPatternWarning =
-            "in execute_code, a number or enum constant pattern on a value of another type, such as `x is 3` on an object, fails as an internal compiler error";
+            "in execute_code, a number or enum constant pattern on a value of another type, such as `x is 3` on an object, fails as an internal compiler error, " +
+            "and two calls whose anonymous types name the same members with other types end the game";
 
         private static readonly FieldInfo PatternHelperField = typeof( ModuleContainer ).GetField( "pmh", BindingFlags.Instance | BindingFlags.NonPublic );
 
+        private static readonly FieldInfo AnonymousTypes = typeof( ModuleContainer ).GetField( "anonymous_types", BindingFlags.Instance | BindingFlags.NonPublic );
+
         private static readonly FieldInfo ContainersField = typeof( TypeContainer ).GetField( "containers", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private const string InternalSignatureWarning = "another assembly's internal type cannot be a base class or appear in an internal member's signature (CS0060, CS0051)";
-
-        private static int accessCheckDepth;
+        private const string LessAccessibleWarning = "a type or member cannot name a type less accessible than itself in its declaration (CS0051, CS0059, CS0060)";
 
         private const string InternalTypesWarning = "a top-level internal type of a loaded assembly cannot be named (CS0122)";
 
@@ -161,7 +206,7 @@ namespace Unity_Inspector_Mod
 
         private static void FindInternalType( Namespace __instance, string name, int arity, ref TypeSpec __result )
         {
-            if ( __result != null || hideInternal || arity < 0 )
+            if ( !ScriptCompiler.Compiling || __result != null || hideInternal || arity < 0 )
             {
                 return;
             }
@@ -197,7 +242,7 @@ namespace Unity_Inspector_Mod
         {
             hideInternal = __state.Hidden;
             retrying = __state.Retrying;
-            if ( __result != null || __state.Retry )
+            if ( !ScriptCompiler.Compiling || __result != null || __state.Retry )
             {
                 return;
             }
@@ -240,32 +285,16 @@ namespace Unity_Inspector_Mod
             return ( type.Modifiers & Modifiers.PUBLIC ) != 0 || type.MemberDefinition.IsInternalAsPublic( module.DeclaringAssembly );
         }
 
-        // The consistency check lets an internal member use an internal type of its own assembly only; another assembly's now counts the same.
-        private static void BeginAccessCheck()
+        // The runtime never checks the access of a declaration's types, and a class written without a modifier is internal.
+        private static bool AcceptLessAccessible( ref bool __result )
         {
-            accessCheckDepth++;
-        }
-
-        private static Exception EndAccessCheck( Exception __exception )
-        {
-            accessCheckDepth--;
-            return __exception;
-        }
-
-        private static bool InternalAsOwn( ref bool __result )
-        {
-            if ( accessCheckDepth == 0 )
-            {
-                return true;
-            }
-
-            __result = true;
-            return false;
+            __result = ScriptCompiler.Compiling;
+            return !ScriptCompiler.Compiling;
         }
 
         private static void KeepProbeType( Is __instance, out Expression __state )
         {
-            Expression operand = __instance.ProbeType;
+            Expression operand = ScriptCompiler.Compiling ? __instance.ProbeType : null;
             // mcs's pattern classes don't implement CloneTo, so Clone() throws for them.
             // Resolving the operand as an expression can replace its parts, so the failure is re-resolved from a copy taken first.
             __state = operand == null || operand is TypeExpr || IsPattern( operand ) ? operand : operand.Clone( new CloneContext() );
@@ -337,7 +366,7 @@ namespace Unity_Inspector_Mod
 
         private static bool SkipFailedProbe( Is __instance, ref Expression __result )
         {
-            if ( __instance.ProbeType != null )
+            if ( !ScriptCompiler.Compiling || __instance.ProbeType != null )
             {
                 return true;
             }
@@ -347,8 +376,14 @@ namespace Unity_Inspector_Mod
         }
 
         // The Evaluator's module outlives each compile, and a helper built into one compile's assembly, or left half-emitted by a failed one, cannot be emitted again.
-        private static void DropPatternHelper( ModuleContainer ___module )
+        private static void DropBuiltTypes( ModuleContainer ___module )
         {
+            if ( !ScriptCompiler.Compiling )
+            {
+                return;
+            }
+
+            ( (System.Collections.IDictionary)AnonymousTypes.GetValue( ___module ) ).Clear();
             TypeContainer helper = PatternHelperField.GetValue( ___module ) as TypeContainer;
             if ( helper == null )
             {
@@ -367,7 +402,7 @@ namespace Unity_Inspector_Mod
         private static bool SkipPreparedMatcher( ClassOrStruct __instance )
         {
             ModuleContainer.PatternMatchingHelper helper = __instance as ModuleContainer.PatternMatchingHelper;
-            return helper == null || helper.NumberMatcher == null || helper.NumberMatcher.MethodBuilder == null;
+            return !ScriptCompiler.Compiling || helper == null || helper.NumberMatcher == null || helper.NumberMatcher.MethodBuilder == null;
         }
     }
 }

@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using HarmonyLib;
 using Mono.CSharp;
 using UnityEngine;
-using Delegate = Mono.CSharp.Delegate;
 using Object = UnityEngine.Object;
 
 namespace Unity_Inspector_Mod
@@ -25,11 +24,7 @@ namespace Unity_Inspector_Mod
         private static bool compileBlockPatched;
         private static bool compileBlockReached;
 
-        private static bool genericDeclared;
-
         private static bool rebuildDue;
-
-        private static readonly HashSet<Type> importedEvalTypes = new HashSet<Type>();
 
         private static readonly HashSet<string> staleNames = new HashSet<string>( StringComparer.Ordinal );
 
@@ -63,11 +58,16 @@ namespace Unity_Inspector_Mod
 
                 try
                 {
+                    ScriptCompiler.Compiling = true;
                     evaluator.ReferenceAssembly( assembly );
                 }
                 catch ( Exception ex )
                 {
                     Main.Log( "Failed to register script assembly with Evaluator: " + ex.Message );
+                }
+                finally
+                {
+                    ScriptCompiler.Compiling = false;
                 }
             }
         }
@@ -278,8 +278,6 @@ namespace Unity_Inspector_Mod
             public int FirstRow;
             public int FirstColumn;
             public string Text;
-
-            public bool Refusal;
         }
 
         private sealed class Insertion
@@ -311,6 +309,7 @@ namespace Unity_Inspector_Mod
                 {
                     ScriptCompiler.InstallPatches();
                     PatchEvaluator();
+                    ScriptCompiler.Compiling = true;
 
                     // AppDomain.GetAssemblies() misses game assemblies until a type in them is touched
                     Type[] typesToPreload = new[]
@@ -357,8 +356,7 @@ namespace Unity_Inspector_Mod
                         {
                             try
                             {
-                                // AssemblyBuilder.Location throws NotSupportedException on Unity's mscorlib.
-                                if ( assembly is System.Reflection.Emit.AssemblyBuilder )
+                                if ( ScriptCompiler.IsGenerated( assembly ) )
                                 {
                                     continue;
                                 }
@@ -394,24 +392,15 @@ namespace Unity_Inspector_Mod
 
                         try
                         {
-                            Type[] evalTypes = ScriptCompiler.LatestEvalTypes();
-                            importedEvalTypes.Clear();
-                            importedEvalTypes.UnionWith( evalTypes );
-                            evaluator.ImportTypes( true, evalTypes );
+                            evaluator.ImportTypes( true, ScriptCompiler.LatestEvalTypes() );
                         }
                         catch ( Exception ex )
                         {
                             ScriptCompiler.ReportImportFailure( "eval", "execute_code types", ex );
                         }
 
-                        foreach ( string ns in ScriptCompiler.PreambleNamespaces )
-                        {
-                            evaluator.Run( "using " + ns + ";" );
-                        }
-                        foreach ( string alias in ScriptCompiler.PreambleAliases )
-                        {
-                            evaluator.Run( "using " + alias + ";" );
-                        }
+                        evaluator.Run( "using " + string.Join( "; using ", ScriptCompiler.PreambleNamespaces ) + "; using " +
+                                       string.Join( "; using ", ScriptCompiler.PreambleAliases ) + ";" );
                         List<string> unreplayable = new List<string>();
                         foreach ( string directive in recordedUsings )
                         {
@@ -455,21 +444,6 @@ namespace Unity_Inspector_Mod
                         }
                     }
 
-                    // The Evaluator resolves nothing until real type-system code has run; 1+1 is not enough
-                    evaluator.Run( "var _warmup = new System.Collections.Generic.List<int>();" );
-                    evaluator.Run( "_warmup.Add(1);" );
-                    evaluator.Run( "var _go = typeof(UnityEngine.GameObject);" );
-
-                    try
-                    {
-                        evaluator.Run( "var _lsc = typeof(LevelSelectionController);" );
-                        evaluator.Run( "var _hc = typeof(HeroController);" );
-                        evaluator.Run( "var _gs = typeof(GameState);" );
-                    }
-                    catch
-                    {
-                    }
-
                     initialized = true;
                     rebuildDue = false;
                 }
@@ -479,6 +453,10 @@ namespace Unity_Inspector_Mod
                     initialized = false;
                     evaluator = null;
                     throw;
+                }
+                finally
+                {
+                    ScriptCompiler.Compiling = false;
                 }
             }
         }
@@ -520,52 +498,42 @@ namespace Unity_Inspector_Mod
 
         private static object ExecuteOnMainThread( string code )
         {
-            for ( int retriesRemaining = 2;; retriesRemaining-- )
+            Exception executionException;
+            string failedLabel;
+            string compilerOutput;
+            object executionResult = ExecuteOnce( code, out executionException, out failedLabel, out compilerOutput );
+
+            if ( executionException == null )
             {
-                Exception executionException;
-                string failedLabel;
-                bool invokeStarted;
-                string compilerOutput;
-                object executionResult = ExecuteOnce( code, out executionException, out failedLabel, out invokeStarted, out compilerOutput );
-
-                if ( executionException == null )
-                {
-                    return executionResult;
-                }
-
-                if ( retriesRemaining > 0 && !invokeStarted &&
-                     ( IsAnonymousTypeReuse( executionException ) || ( !IsCompilerFailure( executionException ) && executionException is TypeLoadException ) ) )
-                {
-                    continue;
-                }
-
-                Main.Log( $"Code execution failed: {executionException.Message}" );
-
-                string errorMessage = failedLabel != null ? "[" + failedLabel + "] " + DescribeException( executionException ) : DescribeException( executionException );
-
-                if ( !string.IsNullOrEmpty( compilerOutput ) )
-                {
-                    errorMessage += $"\n  Compiler output: {compilerOutput}";
-                }
-
-                return new
-                {
-                    success = false,
-                    error = errorMessage,
-                    stackTrace = TrimStackTrace( executionException.StackTrace ),
-                    position = (object)null,
-                    statement = (string)null,
-                    result = (object)null
-                };
+                return executionResult;
             }
+
+            Main.Log( $"Code execution failed: {executionException.Message}" );
+
+            string errorMessage = failedLabel != null ? "[" + failedLabel + "] " + DescribeException( executionException ) : DescribeException( executionException );
+
+            if ( !string.IsNullOrEmpty( compilerOutput ) )
+            {
+                errorMessage += $"\n  Compiler output: {compilerOutput}";
+            }
+
+            return new
+            {
+                success = false,
+                error = errorMessage,
+                stackTrace = TrimStackTrace( executionException.StackTrace ),
+                position = (object)null,
+                statement = (string)null,
+                result = (object)null
+            };
         }
 
-        private static object ExecuteOnce( string code, out Exception executionException, out string failedLabel, out bool invokeStarted, out string compilerOutput )
+        private static object ExecuteOnce( string code, out Exception executionException, out string failedLabel, out string compilerOutput )
         {
             executionException = null;
             failedLabel = null;
-            invokeStarted = false;
             compilerOutput = null;
+            bool invokeStarted = false;
 
             try
             {
@@ -581,20 +549,6 @@ namespace Unity_Inspector_Mod
                     Initialize();
                 }
                 Evaluator activeEvaluator = evaluator;
-
-                string bodyRefusal = ScriptCompiler.ScriptMethodBodyRefusal( code );
-                if ( bodyRefusal != null )
-                {
-                    return Failure( bodyRefusal );
-                }
-
-                // A local of an enum from a runtime-generated assembly kills the game while Mono compiles the method.
-                bool ownEnum;
-                string dynamicEnum = ScriptCompiler.FindEnumUsage( code, ScriptCompiler.VisibleDynamicEnums( null ), out ownEnum );
-                if ( dynamicEnum != null )
-                {
-                    return Failure( ScriptCompiler.DynamicEnumUsageMessage( dynamicEnum ) );
-                }
 
                 string input = BlankRepeatedAliases( StripComments( code ) );
 
@@ -616,15 +570,11 @@ namespace Unity_Inspector_Mod
                     }
                     if ( declarationFailure != null )
                     {
-                        return Failure( declarationFailure.Refusal
-                            ? declarationFailure.Text
-                            : DescribeFailure( new List<AttemptOutcome> { declarationFailure }, declarations.Source ) );
+                        return Failure( DescribeFailure( new List<AttemptOutcome> { declarationFailure }, declarations.Source ) );
                     }
 
-                    // A later compile in the Evaluator that declared a generic binds its baked builder, whose ILGenerator is gone.
-                    if ( genericDeclared )
+                    if ( !initialized )
                     {
-                        DiscardEvaluator();
                         Initialize();
                         activeEvaluator = evaluator;
                     }
@@ -648,11 +598,6 @@ namespace Unity_Inspector_Mod
                         return null;
                     }
 
-                    if ( failure != null && failure.Refusal )
-                    {
-                        return Failure( failure.Text );
-                    }
-
                     if ( failure != null )
                     {
                         failures.Add( failure );
@@ -664,10 +609,6 @@ namespace Unity_Inspector_Mod
 
                     if ( compiled == null )
                     {
-                        if ( genericDeclared )
-                        {
-                            DiscardEvaluator();
-                        }
                         return new
                         {
                             success = true,
@@ -795,26 +736,6 @@ namespace Unity_Inspector_Mod
             };
         }
 
-        private static bool IsCompilerFailure( Exception ex )
-        {
-            for ( Exception current = ex; current != null; current = current.InnerException )
-            {
-                if ( current is InternalErrorException )
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        // mcs reuses a baked anonymous type for the same member names, and its instance with other member types throws this while emitting.
-        private static bool IsAnonymousTypeReuse( Exception ex )
-        {
-            List<Exception> chain = ScriptCompiler.ExceptionChain( ex );
-            NotSupportedException cause = chain[chain.Count - 1] as NotSupportedException;
-            return cause != null && IsCompilerFailure( ex ) && cause.Message.Contains( "not supported in a dynamic module" );
-        }
-
         private static void PatchEvaluator()
         {
             if ( evaluatorPatched )
@@ -831,50 +752,30 @@ namespace Unity_Inspector_Mod
                 MethodInfo compileBlock = typeof( Evaluator ).GetMethod( "CompileBlock", BindingFlags.Instance | BindingFlags.NonPublic );
                 if ( compileBlock == null )
                 {
-                    Main.Log( "Mono.CSharp.Evaluator.CompileBlock not found — execute_code compile errors will be " + "reported from the attempt whose first error sits deepest" );
+                    Main.Log( "Mono.CSharp.Evaluator.CompileBlock not found — every execute_code call fails" );
                 }
                 else
                 {
                     harmony.Patch( compileBlock,
-                        prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "MarkCompileBlockReached", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                        prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "MarkCompileBlockReached", BindingFlags.Static | BindingFlags.NonPublic ) ),
+                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SaveEvalTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                     compileBlockPatched = true;
                 }
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.Evaluator.CompileBlock (" + e.GetType().Name + ": " + e.Message +
-                          ") — execute_code compile errors will be reported from the attempt whose " + "first error sits deepest" );
-            }
-
-            // Undo.AddTypeContainer drops a redeclared type's defined predecessor but not an imported one, on which NamespaceContainer.AddTypeContainer throws.
-            try
-            {
-                MethodInfo addTypeContainer = typeof( Undo ).GetMethod( "AddTypeContainer", new[] { typeof( TypeContainer ), typeof( TypeDefinition ) } );
-                if ( addTypeContainer == null || NamespaceTypes == null || NamespaceCachedTypes == null || UndoActions == null )
-                {
-                    Main.Log( "Mono.CSharp.Undo or Namespace members not found — " + RedeclareWarning );
-                }
-                else
-                {
-                    harmony.Patch( addTypeContainer,
-                        prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropImportedPredecessor", BindingFlags.Static | BindingFlags.NonPublic ) ),
-                        postfix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "RestoreImportedOnUndo", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                }
-            }
-            catch ( Exception e )
-            {
-                Main.Log( "Failed to patch Mono.CSharp.Undo.AddTypeContainer (" + e.GetType().Name + ": " + e.Message + ") — " + RedeclareWarning );
+                Main.Log( "Failed to patch Mono.CSharp.Evaluator.CompileBlock (" + e.GetType().Name + ": " + e.Message + ") — every execute_code call fails" );
             }
 
             try
             {
                 harmony.Patch( typeof( NamespaceContainer ).GetMethod( "AddTypeContainer", new[] { typeof( TypeContainer ) } ),
-                    prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropDelegatePredecessor", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                    prefix: new HarmonyMethod( typeof( CodeExecutor ).GetMethod( "DropImportedPredecessor", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
                 Main.Log( "Failed to patch Mono.CSharp.NamespaceContainer.AddTypeContainer (" + e.GetType().Name + ": " + e.Message +
-                          ") — execute_code cannot declare again a delegate an earlier call declared" );
+                          ") — execute_code cannot declare a type under the name of one the game, a script or an earlier call has" );
             }
 
             try
@@ -894,38 +795,24 @@ namespace Unity_Inspector_Mod
 
         private static bool evaluatorPatched;
 
-        private const string RedeclareWarning = "after an Evaluator rebuild, execute_code cannot declare again a type an earlier call declared";
-
         private static readonly FieldInfo NamespaceTypes = typeof( Namespace ).GetField( "types", BindingFlags.Instance | BindingFlags.NonPublic );
 
         private static readonly FieldInfo NamespaceCachedTypes = typeof( Namespace ).GetField( "cached_types", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static readonly FieldInfo UndoActions = typeof( Undo ).GetField( "undo_actions", BindingFlags.Instance | BindingFlags.NonPublic );
-
-        private static void DropImportedPredecessor( TypeContainer current_container, TypeDefinition tc, out List<TypeSpec> __state )
+        // NamespaceContainer.AddTypeContainer throws on an imported type of the same name.
+        private static void DropImportedPredecessor( NamespaceContainer __instance, TypeContainer tc )
         {
-            __state = null;
-
-            if ( current_container.Containers != null )
-            {
-                foreach ( TypeContainer existing in current_container.Containers )
-                {
-                    if ( existing.MemberName.Basename == tc.MemberName.Basename )
-                    {
-                        rebuildDue = true;
-                        break;
-                    }
-                }
-            }
-
-            NamespaceContainer container = current_container as NamespaceContainer;
-            if ( container == null || importedEvalTypes.Count == 0 )
+            TypeDefinition declared = tc as TypeDefinition;
+            if ( !ScriptCompiler.Compiling || tc.Module.Evaluator == null || declared == null )
             {
                 return;
             }
 
-            Namespace ns = container.NS;
-            Dictionary<string, IList<TypeSpec>> types = NamespaceTypes.GetValue( ns ) as Dictionary<string, IList<TypeSpec>>;
+            // The parser makes every type an input declares public, but no delegate, which would then lose its name to a public type.
+            declared.ModFlags = ( declared.ModFlags & ~Modifiers.AccessibilityMask ) | Modifiers.PUBLIC;
+            declared.Definition.Modifiers = ( declared.Definition.Modifiers & ~Modifiers.AccessibilityMask ) | Modifiers.PUBLIC;
+
+            Dictionary<string, IList<TypeSpec>> types = NamespaceTypes.GetValue( __instance.NS ) as Dictionary<string, IList<TypeSpec>>;
             IList<TypeSpec> found;
             if ( types == null || !types.TryGetValue( tc.MemberName.Name, out found ) )
             {
@@ -935,13 +822,11 @@ namespace Unity_Inspector_Mod
             List<TypeSpec> kept = new List<TypeSpec>();
             foreach ( TypeSpec spec in found )
             {
-                if ( spec.Arity == tc.MemberName.Arity && spec.MemberDefinition.IsImported && importedEvalTypes.Contains( spec.GetMetaInfo() ) )
+                if ( spec.Arity == tc.MemberName.Arity && spec.MemberDefinition.IsImported )
                 {
-                    if ( __state == null )
-                    {
-                        __state = new List<TypeSpec>();
-                    }
-                    __state.Add( spec );
+                    rebuildDue |= ScriptCompiler.IsEval( spec.GetMetaInfo().Assembly );
+                    // A namespace looks extension methods up in a list of their own, which drops a class once it lacks this mark.
+                    spec.Modifiers &= ~Modifiers.METHOD_EXTENSION;
                 }
                 else
                 {
@@ -949,12 +834,6 @@ namespace Unity_Inspector_Mod
                 }
             }
 
-            if ( __state == null )
-            {
-                return;
-            }
-
-            rebuildDue = true;
             if ( kept.Count == 0 )
             {
                 types.Remove( tc.MemberName.Name );
@@ -964,53 +843,15 @@ namespace Unity_Inspector_Mod
                 types[tc.MemberName.Name] = kept;
             }
 
-            Dictionary<string, TypeSpec> cached = NamespaceCachedTypes.GetValue( ns ) as Dictionary<string, TypeSpec>;
-            if ( cached != null )
-            {
-                cached.Remove( tc.MemberName.Basename );
-            }
-        }
-
-        private static void RestoreImportedOnUndo( Undo __instance, TypeContainer current_container, List<TypeSpec> __state )
-        {
-            if ( __state == null )
-            {
-                return;
-            }
-
-            NamespaceContainer container = (NamespaceContainer)current_container;
-            List<Action> actions = UndoActions.GetValue( __instance ) as List<Action>;
-            if ( actions == null )
-            {
-                return;
-            }
-
-            foreach ( TypeSpec spec in __state )
-            {
-                TypeSpec restored = spec;
-                actions.Add( () => container.NS.AddType( container.Module, restored ) );
-            }
-        }
-
-        // The parser registers every other type declaration with Undo, which is what drops a predecessor, and a delegate never.
-        private static void DropDelegatePredecessor( NamespaceContainer __instance, TypeContainer tc )
-        {
-            Delegate declared = tc as Delegate;
-            if ( declared == null || tc.Module.Evaluator == null )
-            {
-                return;
-            }
-
-            new Undo().AddTypeContainer( __instance, declared );
-            if ( NamespaceTypes.GetValue( __instance.NS ) != null )
-            {
-                __instance.NS.RemoveContainer( declared );
-            }
+            ( NamespaceCachedTypes.GetValue( __instance.NS ) as Dictionary<string, TypeSpec> )?.Remove( tc.MemberName.Basename );
         }
 
         private static void RecordInternalError( InternalErrorException __instance )
         {
-            lastInternalError = __instance;
+            if ( ScriptCompiler.Compiling )
+            {
+                lastInternalError = __instance;
+            }
         }
 
         internal static string InternalErrorCause( string reported )
@@ -1031,7 +872,7 @@ namespace Unity_Inspector_Mod
 
         private static void MarkCompileBlockReached()
         {
-            compileBlockReached = true;
+            compileBlockReached = ScriptCompiler.Compiling;
         }
 
         private static AttemptOutcome CompileAttempt( Evaluator activeEvaluator, Attempt attempt, int order, out CompiledMethod compiled, out string messages,
@@ -1039,19 +880,30 @@ namespace Unity_Inspector_Mod
         {
             reportPrinter.BeginAttempt( attempt.RowOffset, attempt.Splices, attempt.MaxRow );
             compileBlockReached = false;
-            genericDeclared = false;
             lastInternalError = null;
 
             compiled = null;
             thrown = null;
             string partialInput = null;
 
-            ScriptCompiler.TakeForeignGenericFieldRefusal();
-            ScriptCompiler.TakeGenericBindRefusal();
             try
             {
-                ScriptCompiler.InstrumentCode++;
+                ScriptCompiler.Compiling = true;
                 partialInput = activeEvaluator.Compile( attempt.Source, out compiled );
+                if ( partialInput == null && reportPrinter.ErrorsCount == 0 && attempt.Usings != null )
+                {
+                    // The Evaluator would go on with the builder of each type it declared, which no later module can name.
+                    Type[] types = Array.FindAll( ScriptCompiler.NewestEval.GetTypes(), type => !type.IsNested && type.FullName.IndexOf( '<' ) < 0 );
+                    if ( types.Length > 0 && attempt.Usings.Exists( directive => AliasKey( directive ) != null ) )
+                    {
+                        DiscardEvaluator();
+                    }
+                    else
+                    {
+                        DropDeclared( (NamespaceContainer)EvaluatorSource.GetValue( activeEvaluator ) );
+                        activeEvaluator.ImportTypes( true, types );
+                    }
+                }
             }
             catch ( Exception ex )
             {
@@ -1059,7 +911,7 @@ namespace Unity_Inspector_Mod
             }
             finally
             {
-                ScriptCompiler.InstrumentCode--;
+                ScriptCompiler.Compiling = false;
             }
 
             messages = output.ToString();
@@ -1070,31 +922,6 @@ namespace Unity_Inspector_Mod
 
             if ( partialInput == null && reportPrinter.ErrorsCount == 0 )
             {
-                Assembly declared = attempt.Usings != null ? ScriptCompiler.NewestEvalAssembly() : null;
-
-                string refusal = ScriptCompiler.TakeForeignGenericFieldRefusal() ?? ScriptCompiler.TakeGenericBindRefusal();
-                if ( refusal != null )
-                {
-                    compiled = null;
-
-                    // mcs has already baked what the input declared; a rebuilt Evaluator would import it, and calling it would run what the refusal stopped.
-                    if ( declared != null )
-                    {
-                        ScriptCompiler.LeaveOutEvalAssembly( declared );
-                        DiscardEvaluator();
-                    }
-
-                    return new AttemptOutcome
-                    {
-                        Attempt = attempt,
-                        Order = order,
-                        Parsed = true,
-                        Refusal = true,
-                        Text = refusal
-                    };
-                }
-
-                genericDeclared = declared != null && DeclaresGeneric( declared );
                 RecordUsings( attempt.Usings );
                 return null;
             }
@@ -1117,38 +944,22 @@ namespace Unity_Inspector_Mod
             };
         }
 
-        private static bool DeclaresGeneric( Assembly assembly )
-        {
-            Type[] types;
-            try
-            {
-                types = assembly.GetTypes();
-            }
-            catch ( ReflectionTypeLoadException e )
-            {
-                types = e.Types;
-            }
+        private static readonly FieldInfo EvaluatorSource = typeof( Evaluator ).GetField( "source_file", BindingFlags.Instance | BindingFlags.NonPublic );
 
-            foreach ( Type type in types )
+        private static void DropDeclared( NamespaceContainer container )
+        {
+            foreach ( TypeContainer declared in new List<TypeContainer>( container.Containers ?? new TypeContainer[0] ) )
             {
-                if ( type == null )
+                if ( declared is NamespaceContainer )
                 {
-                    continue;
+                    DropDeclared( (NamespaceContainer)declared );
                 }
-                if ( type.IsGenericTypeDefinition && !type.Name.StartsWith( "<" ) )
+                else
                 {
-                    return true;
+                    ( (TypeDefinition)declared ).Definition.Modifiers &= ~Modifiers.METHOD_EXTENSION;
                 }
-                foreach ( MethodInfo method in type.GetMethods( BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public |
-                                                                BindingFlags.NonPublic ) )
-                {
-                    if ( method.IsGenericMethodDefinition && !method.Name.StartsWith( "<" ) )
-                    {
-                        return true;
-                    }
-                }
+                container.RemoveContainer( declared );
             }
-            return false;
         }
 
         internal static void RebuildIfDue()

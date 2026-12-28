@@ -14,7 +14,7 @@ namespace Unity_Inspector_Mod
 {
     public class TcpServer
     {
-        internal const int Protocol = 2;
+        internal const int Protocol = 3;
         private const int MaxAwaitingHello = 16;
         private const int StopWaitMs = 500;
 

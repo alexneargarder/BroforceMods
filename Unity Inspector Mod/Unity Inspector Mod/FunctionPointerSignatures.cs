@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using dnlib.DotNet;
 using dnlib.DotNet.Emit;
 
@@ -127,7 +126,7 @@ namespace Unity_Inspector_Mod
                     return module;
                 }
 
-                string path = reflected is ModuleBuilder ? null : reflected.FullyQualifiedName;
+                string path = ScriptCompiler.IsGenerated( reflected.Assembly ) ? null : reflected.FullyQualifiedName;
                 if ( path != null && File.Exists( path ) )
                 {
                     try

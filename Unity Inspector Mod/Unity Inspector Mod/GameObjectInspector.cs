@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -1290,14 +1289,14 @@ namespace Unity_Inspector_Mod
             return new Regex( "^" + regex + "$", RegexOptions.Singleline );
         }
 
-        // Every compile leaves a dynamic assembly behind for good; the compiler imports only the loaded scripts' and the latest declaration of each execute_code type.
+        // Every compile leaves an assembly behind for good; the compiler imports only the loaded scripts' and the latest declaration of each execute_code type.
         private static IEnumerable<Type> LiveTypes( Type[] evalTypes )
         {
             HashSet<Assembly> scripts = new HashSet<Assembly>( ScriptManager.LoadedScriptAssemblies( null ) );
 
             foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
             {
-                if ( assembly is AssemblyBuilder && !scripts.Contains( assembly ) )
+                if ( ScriptCompiler.IsGenerated( assembly ) && !scripts.Contains( assembly ) )
                 {
                     continue;
                 }
@@ -1323,7 +1322,7 @@ namespace Unity_Inspector_Mod
                 int assemblyCount = 0;
                 foreach ( Assembly assembly in AppDomain.CurrentDomain.GetAssemblies() )
                 {
-                    if ( !( assembly is AssemblyBuilder ) )
+                    if ( !ScriptCompiler.IsGenerated( assembly ) )
                     {
                         assemblyCount++;
                     }

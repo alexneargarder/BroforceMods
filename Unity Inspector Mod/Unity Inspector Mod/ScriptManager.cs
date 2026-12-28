@@ -114,7 +114,7 @@ namespace Unity_Inspector_Mod
                     return CompileFailure( result );
                 }
 
-                Type[] types = result.Assembly.GetTypes();
+                Type[] types = TopLevel( result.Assembly );
                 return new
                 {
                     success = true,
@@ -162,7 +162,7 @@ namespace Unity_Inspector_Mod
                     origin = kvp.Value.Origin,
                     hasUnload = kvp.Value.UnloadMethod != null,
                     trackedObjects = kvp.Value.TrackedGameObjects.Count,
-                    types = kvp.Value.Assembly.GetTypes().Select( t => t.FullName ).ToArray()
+                    types = TopLevel( kvp.Value.Assembly ).Select( t => t.FullName ).ToArray()
                 } ).ToArray();
 
                 return new { count = scripts.Length, scripts };
@@ -220,7 +220,7 @@ namespace Unity_Inspector_Mod
                 return CompileFailure( result );
             }
 
-            Type[] types = result.Assembly.GetTypes();
+            Type[] types = TopLevel( result.Assembly );
             string collision = TypeCollision( types );
             if ( collision != null )
             {
@@ -243,6 +243,11 @@ namespace Unity_Inspector_Mod
             CodeExecutor.RegisterScriptAssembly( result.Assembly );
 
             return InvokeMain( name, script, args, warnings );
+        }
+
+        private static Type[] TopLevel( Assembly assembly )
+        {
+            return assembly.GetTypes().Where( t => !t.IsNested ).ToArray();
         }
 
         private static object CompileFailure( ScriptCompiler.CompileResult result )
@@ -428,7 +433,7 @@ namespace Unity_Inspector_Mod
         {
             script.Args = args ?? new Dictionary<string, string>();
 
-            MethodInfo mainMethod = FindEntryPoint( script.Assembly.GetTypes(), "Main" );
+            MethodInfo mainMethod = FindEntryPoint( TopLevel( script.Assembly ), "Main" );
             if ( mainMethod == null )
             {
                 return WithWarnings( new
@@ -437,7 +442,7 @@ namespace Unity_Inspector_Mod
                     executed = false,
                     scriptName = name,
                     message = "Script compiled and registered (no Main() found)",
-                    types = script.Assembly.GetTypes().Select( t => t.FullName ).ToArray()
+                    types = TopLevel( script.Assembly ).Select( t => t.FullName ).ToArray()
                 }, warnings );
             }
 

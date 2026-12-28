@@ -4,6 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.InteropServices;
+using System.Security.Permissions;
 using System.Text;
 using System.Text.RegularExpressions;
 using HarmonyLib;
@@ -37,18 +39,10 @@ namespace Unity_Inspector_Mod
 
         private static bool propertyDefinePatched;
         private static readonly object propertyDefinePatchLock = new object();
-        private static bool foreignBuilderTokensPatched;
-        private static readonly object foreignBuilderTokensPatchLock = new object();
 
-        private static readonly Regex EvalAssemblyName = new Regex( @"^eval-(\d+)" );
         private static bool tokenCheckPatched;
-        private static bool extensionMethodCrashPatched;
         private static bool assemblyImportPatched;
         private static readonly object assemblyImportPatchLock = new object();
-        private static bool constantImportPatched;
-        private static readonly object constantImportPatchLock = new object();
-        private static bool assemblyLocationPatched;
-        private static readonly object assemblyLocationPatchLock = new object();
         private static bool nestedTypeImportPatched;
         private static readonly object nestedTypeImportPatchLock = new object();
 
@@ -64,29 +58,374 @@ namespace Unity_Inspector_Mod
         internal static void InstallPatches()
         {
             PatchTokenCheck();
-            PatchExtensionMethodCrash();
             PatchAssemblyImport();
-            PatchConstantImport();
-            PatchAssemblyLocation();
             PatchNestedTypeImport();
             PatchPropertyDefine();
-            PatchForeignBuilderTokens();
-            PatchGenericParameterImport();
+            PatchModuleDefine();
+            PatchModuleLoading();
+            PatchEarlySizes();
             PatchLoopStopPoints();
             PatchMethodEntryChecks();
             PatchExceptionFilters();
             PatchMethodEndPad();
-            PatchScriptMethodBodyGuard();
             PatchUnloadableMembers();
             PatchGuardedReflection();
             PatchMemberToString();
-            PatchGenericInstanceFields();
-            PatchJsonFieldProvider();
-            PatchGenericMethodBinding();
             TypeResolution.Install();
         }
 
-        internal static int InstrumentCode;
+        // Other mods use the same mcs.dll and Reflection.Emit: outside the mod's own compiles every patch on them leaves both as they are.
+        [field: ThreadStatic] internal static bool Compiling { get; set; }
+
+        private static IEnumerable<CodeInstruction> ReplaceWhileCompiling( IEnumerable<CodeInstruction> instructions, ILGenerator generator,
+            Func<CodeInstruction, CodeInstruction[]> replace )
+        {
+            foreach ( CodeInstruction instruction in instructions )
+            {
+                CodeInstruction[] replacement = replace( instruction );
+                if ( replacement == null )
+                {
+                    yield return instruction;
+                    continue;
+                }
+
+                Label original = generator.DefineLabel(), end = generator.DefineLabel();
+                yield return new CodeInstruction( OpCodes.Call, AccessTools.PropertyGetter( typeof( ScriptCompiler ), "Compiling" ) ).MoveLabelsFrom( instruction );
+                yield return new CodeInstruction( OpCodes.Brfalse, original );
+                foreach ( CodeInstruction own in replacement )
+                {
+                    yield return own;
+                }
+                yield return new CodeInstruction( OpCodes.Br, end );
+                yield return instruction.WithLabels( original );
+                yield return new CodeInstruction( OpCodes.Nop ).WithLabels( end );
+            }
+        }
+
+        private static CodeInstruction[] Call( string method )
+        {
+            return new[] { CodeInstruction.Call( typeof( ScriptCompiler ), method ) };
+        }
+
+        /// <summary>Whether an assembly was made while the game runs: by a script, an execute_code call or Reflection.Emit.</summary>
+        public static bool IsGenerated( Assembly assembly )
+        {
+            return assembly is AssemblyBuilder || IsEval( assembly ) || ( assembly.FullName.StartsWith( "script_" ) && assembly.Location.Length == 0 );
+        }
+
+        internal static bool IsEval( Assembly assembly )
+        {
+            return assembly.FullName.StartsWith( "eval-" ) && assembly.Location.Length == 0;
+        }
+
+        private static bool moduleLoadingPatched;
+
+        private static void PatchModuleLoading()
+        {
+            if ( moduleLoadingPatched )
+            {
+                return;
+            }
+            moduleLoadingPatched = true;
+
+            try
+            {
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( typeof( AssemblyDefinitionDynamic ).GetMethod( "Create" ),
+                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DefineAssemblyTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                harmony.Patch( typeof( TypeBuilder ).GetMethod( "CreateType" ),
+                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "CreateTypeTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+            }
+            catch ( Exception e )
+            {
+                Main.Log( "Failed to patch Mono.CSharp.AssemblyDefinitionDynamic.Create or System.Reflection.Emit.TypeBuilder.CreateType (" + e.GetType().Name + ": " + e.Message +
+                          ") — a script or an execute_code call that touches a private member fails, and one that declares a struct or a generic type can kill the game" );
+            }
+        }
+
+        private static IEnumerable<CodeInstruction> DefineAssemblyTranspiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+        {
+            return ReplaceWhileCompiling( instructions, generator, instruction =>
+            {
+                MethodInfo called = instruction.operand as MethodInfo;
+                return called?.Name == "DefineDynamicAssembly" && called.GetParameters().Length == 3 ? Call( "DefineAssembly" ) : null;
+            } );
+        }
+
+        private static readonly MethodInfo DefineInternalAssembly =
+            typeof( AppDomain ).GetMethod( "DefineInternalDynamicAssembly", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        private static readonly FieldInfo BuilderPermissions = typeof( AssemblyBuilder ).GetField( "permissions_minimum", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        // The attribute form of a permission request, laid over a string's UTF-16 bytes: the Windows build of Mono does not read the XML form.
+        private static readonly string SkipVerification = Encoding.Unicode.GetString(
+            Encoding.ASCII.GetBytes( ".\u0001\u0037System.Security.Permissions.SecurityPermissionAttribute\u0015\u0001T\u0002\u0010SkipVerification\u0001" ) );
+
+        // GetAssemblies() leaves an internal assembly out, so only the loaded copy is found by name, and Mono checks no access in a copy that asks to skip verification.
+        private static AssemblyBuilder DefineAssembly( AppDomain domain, AssemblyName name, AssemblyBuilderAccess access, string folder )
+        {
+            AssemblyBuilder builder = (AssemblyBuilder)DefineInternalAssembly.Invoke( domain, new object[] { name, AssemblyBuilderAccess.Save } );
+            Type request = BuilderPermissions.FieldType.GetElementType();
+            Array requests = Array.CreateInstance( request, 1 );
+            requests.SetValue( Activator.CreateInstance( request, SecurityAction.RequestMinimum, SkipVerification ), 0 );
+            BuilderPermissions.SetValue( builder, requests );
+            return builder;
+        }
+
+        // Mono lays a script's types out wrongly in their builder, so a type that never runs from it gets no runtime class.
+        private static IEnumerable<CodeInstruction> CreateTypeTranspiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+        {
+            return ReplaceWhileCompiling( instructions, generator,
+                instruction => ( instruction.operand as MethodInfo )?.Name == "create_runtime_class"
+                    ? new[] { new CodeInstruction( OpCodes.Pop ), new CodeInstruction( OpCodes.Pop ), new CodeInstruction( OpCodes.Ldnull ) }
+                    : null );
+        }
+
+        private static readonly FieldInfo BuilderModules = typeof( AssemblyBuilder ).GetField( "modules", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo BuilderPeKind = typeof( AssemblyBuilder ).GetField( "peKind", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo ModuleIsMain = typeof( ModuleBuilder ).GetField( "is_main", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly MethodInfo BuildMetadata = typeof( ModuleBuilder ).GetMethod( "build_metadata", BindingFlags.Static | BindingFlags.NonPublic );
+        private static readonly MethodInfo WriteToFile = typeof( ModuleBuilder ).GetMethod( "WriteToFile", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        private static readonly MethodInfo DiskFreeSpace = typeof( DriveInfo ).GetMethod( "GetDiskFreeSpace", BindingFlags.Static | BindingFlags.NonPublic );
+
+        private static readonly FieldInfo AssemblyLoadListeners = typeof( AppDomain ).GetField( "AssemblyLoad", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        private static readonly FieldInfo AssemblyPointer = typeof( Assembly ).GetField( "_mono_assembly", BindingFlags.Instance | BindingFlags.NonPublic );
+        private static readonly FieldInfo AssemblyFromBytes = typeof( Assembly ).GetField( "fromByteArray", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        private const ulong ModuleRoom = 2 << 20;
+
+        private static FileStream moduleFile;
+        private static string moduleFolder;
+        private static string loadedLibrary;
+        private static int copies;
+
+        [DllImport( "libmono.so.0", EntryPoint = "mono_image_open_from_data_with_name" )]
+        private static extern IntPtr LinuxOpenImage( byte[] data, int length, bool copy, out int status, bool reflectionOnly, string name );
+
+        [DllImport( "libmono.so.0", EntryPoint = "mono_assembly_load_from" )]
+        private static extern IntPtr LinuxLoadImage( IntPtr image, string path, out int status );
+
+        [DllImport( "mono", EntryPoint = "mono_image_open_from_data_with_name" )]
+        private static extern IntPtr WindowsOpenImage( byte[] data, int length, bool copy, out int status, bool reflectionOnly, string name );
+
+        [DllImport( "mono", EntryPoint = "mono_assembly_load_from" )]
+        private static extern IntPtr WindowsLoadImage( IntPtr image, string path, out int status );
+
+        // Mono looks both functions up, on failure under many names, once a method calling them compiles, so each system has its own.
+        private static IntPtr LoadOnLinux( byte[] bytes, string name )
+        {
+            int status;
+            IntPtr image = LinuxOpenImage( bytes, bytes.Length, true, out status, false, name );
+            return image == IntPtr.Zero ? image : LinuxLoadImage( image, "", out status );
+        }
+
+        private static IntPtr LoadOnWindows( byte[] bytes, string name )
+        {
+            int status;
+            IntPtr image = WindowsOpenImage( bytes, bytes.Length, true, out status, false, name );
+            return image == IntPtr.Zero ? image : WindowsLoadImage( image, "", out status );
+        }
+
+        [DllImport( "libc" )]
+        private static extern int memfd_create( string name, uint flags );
+
+        private static Assembly SaveAndLoad( AssemblyDefinition definition )
+        {
+            ModuleBuilder module = ( (ModuleBuilder[])BuilderModules.GetValue( definition.Builder ) )[0];
+            BuilderPeKind.SetValue( definition.Builder, PortableExecutableKinds.ILOnly );
+            ModuleIsMain.SetValue( module, true );
+            BuildMetadata.Invoke( null, new object[] { module } );
+
+            // Mono writes a module only to a file's handle: one in memory without a name, else a temp file that goes with its handle, however the game ends.
+            try
+            {
+                int memory = moduleFile == null ? memfd_create( "inspector-module", 1 ) : -1;
+                if ( memory >= 0 )
+                {
+                    moduleFile = new FileStream( "/proc/self/fd/" + memory, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite );
+                }
+            }
+            catch ( Exception )
+            {
+            }
+            if ( moduleFile == null )
+            {
+                moduleFolder = Path.GetTempPath();
+                string path = Path.Combine( moduleFolder, "inspector-" + Guid.NewGuid().ToString( "N" ) + ".tmp" );
+                moduleFile = new FileStream( path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.DeleteOnClose );
+                if ( Path.DirectorySeparatorChar == '/' )
+                {
+                    File.Delete( path );
+                }
+            }
+
+            moduleFile.SetLength( 0 );
+            if ( moduleFolder != null )
+            {
+                // Mono ends the game when a write of its own fails.
+                object[] space = { moduleFolder, null, null, null };
+                DiskFreeSpace.Invoke( null, space );
+                if ( (ulong)space[1] < ModuleRoom )
+                {
+                    throw new IOException( "Compiled code goes through a temp file, which takes " + ( ModuleRoom >> 20 ) + " MB free on the disk, and " + moduleFolder + " has " +
+                                           ( (ulong)space[1] >> 20 ) + " MB" );
+                }
+            }
+#pragma warning disable CS0618 // The Windows build's stream refuses its own handle once SafeFileHandle has been read.
+            WriteToFile.Invoke( module, new object[] { moduleFile.Handle } );
+#pragma warning restore CS0618
+            moduleFile.Seek( 0, SeekOrigin.Begin );
+            byte[] bytes = new byte[moduleFile.Length];
+            for ( int read = 0; read < bytes.Length; )
+            {
+                read += moduleFile.Read( bytes, read, bytes.Length - read );
+            }
+
+            // Runtime Unity Editor's console imports every assembly this event names, and a copy's types would clash with the game's and the console's own.
+            object listeners = AssemblyLoadListeners.GetValue( AppDomain.CurrentDomain );
+            AssemblyLoadListeners.SetValue( AppDomain.CurrentDomain, null );
+            Assembly loaded = null;
+            try
+            {
+                // Mono looks for a library named as the image plus .so or .dll, and Unity logs each one missing: a copy's name leads to one that is there.
+                try
+                {
+                    if ( copies >= 0 )
+                    {
+                        bool windows = Path.DirectorySeparatorChar == '\\';
+                        if ( loadedLibrary == null )
+                        {
+                            loadedLibrary = windows
+                                ? Path.Combine( Environment.SystemDirectory, "kernel32.dll" )
+                                : File.ReadAllLines( "/proc/self/maps" ).First( line => line.EndsWith( "/libmono.so" ) );
+                            loadedLibrary = loadedLibrary.Substring( windows ? 0 : loadedLibrary.IndexOf( '/' ) );
+                        }
+                        // Mono answers a name it knows with the image it has, so each copy spells the path with other separators and dots.
+                        string slash = Path.DirectorySeparatorChar.ToString();
+                        string name = Path.GetDirectoryName( loadedLibrary ) + Convert.ToString( ++copies, 2 ).Replace( "0", slash ).Replace( "1", slash + "." ) + slash +
+                                      Path.GetFileNameWithoutExtension( loadedLibrary );
+                        IntPtr copy = windows ? LoadOnWindows( bytes, name ) : LoadOnLinux( bytes, name );
+                        loaded = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault( assembly => (IntPtr)AssemblyPointer.GetValue( assembly ) == copy );
+                        if ( loaded != null )
+                        {
+                            AssemblyFromBytes.SetValue( loaded, true );
+                        }
+                    }
+                }
+                catch ( Exception e )
+                {
+                    copies = -1;
+                    Main.Log( "Failed to load a compiled module under a library's name (" + e.GetType().Name + ": " + e.Message +
+                              ") — the player log gets a \"Fallback handler could not load library\" line for each compile" );
+                }
+                loaded = loaded ?? Assembly.Load( bytes );
+            }
+            finally
+            {
+                AssemblyLoadListeners.SetValue( AppDomain.CurrentDomain, listeners );
+            }
+            try
+            {
+                loaded.GetTypes();
+            }
+            catch ( ReflectionTypeLoadException e )
+            {
+                throw new TypeLoadException( string.Join( "\n", e.LoaderExceptions.Select( cause => cause.Message ).Distinct().ToArray() ) );
+            }
+            return loaded;
+        }
+
+        internal static IEnumerable<CodeInstruction> SaveEvalTranspiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
+        {
+            return ReplaceWhileCompiling( instructions, generator, instruction =>
+            {
+                MethodInfo called = instruction.operand as MethodInfo;
+                // CompileBlock saves a call's assembly only with this variable set, and the variable's name left on the stack passes for a value.
+                return called?.Name == "GetEnvironmentVariable" ? new[] { new CodeInstruction( OpCodes.Nop ) } :
+                    called?.Name == "Save" ? Call( "LoadEval" ) :
+                    called?.Name == "GetType" && called.GetParameters().Length == 1 ? Call( "EvalType" ) : null;
+            } );
+        }
+
+        private static void LoadEval( AssemblyDefinition definition )
+        {
+            NewestEval = SaveAndLoad( definition );
+            lock ( evalLock )
+            {
+                foreach ( Type type in NewestEval.GetTypes().Where( type => !type.IsNested && type.FullName.IndexOf( '<' ) < 0 ) )
+                {
+                    latestEval[type.FullName] = type;
+                }
+            }
+        }
+
+        private static Type EvalType( AssemblyBuilder builder, string name )
+        {
+            return NewestEval.GetType( name );
+        }
+
+        private static bool earlySizesPatched;
+
+        private static void PatchEarlySizes()
+        {
+            if ( earlySizesPatched )
+            {
+                return;
+            }
+            earlySizesPatched = true;
+
+            try
+            {
+                Harmony harmony = new Harmony( "scriptcompiler.internal" );
+                harmony.Patch( typeof( TypeBuilder ).GetMethod( "SetParent" ),
+                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SizeEarly", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+                harmony.Patch( typeof( TypeBuilder ).GetMethod( "DefineField", new[] { typeof( string ), typeof( Type ), typeof( FieldAttributes ) } ),
+                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "KeepEnumMemberType", BindingFlags.Static | BindingFlags.NonPublic ) ) );
+            }
+            catch ( Exception e )
+            {
+                Main.Log( "Failed to patch System.Reflection.Emit.TypeBuilder (" + e.GetType().Name + ": " + e.Message +
+                          ") — a script or an execute_code call that keeps an enum or a generic struct it declares in a Nullable, KeyValuePair or other generic type kills the game while it compiles, " +
+                          "and a member of an enum an earlier call or another script declared reads as a number (CS0266)" );
+            }
+        }
+
+        private static readonly MethodInfo CreateInternalClass = typeof( TypeBuilder ).GetMethod( "create_internal_class", BindingFlags.Instance | BindingFlags.NonPublic );
+
+        // Mono sizes a loaded generic type as soon as it is named. It reads an enum's number type off its value field only once the parent is Enum, and mcs defines the field first.
+        // An instance of a script's generic struct has no size there, which ends the game, so the struct passes for an enum of ints until it is loaded.
+        private static void SizeEarly( TypeBuilder __instance, Type parent, ref Type ___parent, ref FieldBuilder[] ___fields, ref int ___num_fields,
+            GenericTypeParameterBuilder[] ___generic_params )
+        {
+            if ( !Compiling )
+            {
+                return;
+            }
+
+            if ( parent == typeof( System.Enum ) && ___fields != null )
+            {
+                CreateInternalClass.Invoke( __instance, new object[] { __instance } );
+            }
+            else if ( parent == typeof( ValueType ) && ___generic_params != null && ___fields == null )
+            {
+                __instance.SetParent( typeof( System.Enum ) );
+                __instance.DefineField( "value__", typeof( int ), FieldAttributes.Public );
+                ___fields = null;
+                ___num_fields = 0;
+                ___parent = parent;
+            }
+        }
+
+        // mcs wraps an enum member's type in a delegator Mono writes out as the underlying type, so another compile reads the member as a number.
+        private static void KeepEnumMemberType( TypeBuilder __instance, ref Type type )
+        {
+            if ( Compiling && type != null && type.GetType().Name == "MemberTypeDelegator" )
+            {
+                type = __instance;
+            }
+        }
 
         private static bool loopStopPointsPatched;
 
@@ -137,7 +476,7 @@ namespace Unity_Inspector_Mod
         // A branch to a label already marked jumps backward, which every loop does once per iteration.
         private static void EmitLoopStopPoint( ILGenerator __instance, OpCode opcode, Label label )
         {
-            if ( InstrumentCode <= 0 )
+            if ( !Compiling )
             {
                 return;
             }
@@ -225,7 +564,7 @@ namespace Unity_Inspector_Mod
 
         private static void EmitMethodEntryCheck( ILGenerator __instance )
         {
-            if ( InstrumentCode > 0 )
+            if ( Compiling )
             {
                 __instance.Emit( OpCodes.Call, MethodEntryMethod );
             }
@@ -233,7 +572,7 @@ namespace Unity_Inspector_Mod
 
         private static void EmitFinallySkip( ILGenerator __instance )
         {
-            if ( InstrumentCode <= 0 )
+            if ( !Compiling )
             {
                 return;
             }
@@ -248,7 +587,7 @@ namespace Unity_Inspector_Mod
         // A filter starts with the exception on the stack and ends at the endfilter BeginCatchBlock(null) writes; a skipped one answers 0, not this catch.
         private static void EmitFilterSkip( ILGenerator __instance )
         {
-            if ( InstrumentCode <= 0 )
+            if ( !Compiling )
             {
                 return;
             }
@@ -273,7 +612,7 @@ namespace Unity_Inspector_Mod
 
         private static void MarkFilterEnd( ILGenerator __instance, Type exceptionType )
         {
-            if ( exceptionType != null || InstrumentCode <= 0 )
+            if ( exceptionType != null || !Compiling )
             {
                 return;
             }
@@ -329,11 +668,10 @@ namespace Unity_Inspector_Mod
         }
 
         // ILGenerator.BeginCatchBlock(null) writes the filter's endfilter itself, so the one mcs writes first leaves the second on an empty stack, which Mono's JIT refuses.
-        private static IEnumerable<CodeInstruction> DropEndfilterWrite( IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> DropEndfilterWrite( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
         {
-            List<CodeInstruction> kept = instructions.ToList();
-            kept.RemoveRange( kept.FindIndex( WritesEndfilter ) - 1, 3 );
-            return kept;
+            return ReplaceWhileCompiling( instructions, generator,
+                instruction => WritesEndfilter( instruction ) ? new[] { CodeInstruction.LoadField( typeof( OpCodes ), "Nop" ) } : null );
         }
 
         private static bool methodEndPadPatched;
@@ -365,11 +703,16 @@ namespace Unity_Inspector_Mod
         }
 
         private const string MethodEndPadWarning =
-            "a method ending in a try statement whose end is unreachable, such as a try around a loop that never exits, kills the game when it first runs";
+            "a method ending in a try statement whose end is unreachable, such as a try around a loop that never exits, fails with InvalidProgramException when it runs";
 
-        // Reflection.Emit leaves a try to a label just past its handlers and mcs writes no ret after an unreachable end, so the leave targets one past the last byte and Mono's JIT follows garbage from its offset table.
+        // Reflection.Emit leaves a try to a label just past its handlers and mcs writes no ret after an unreachable end, so the leave targets one past the last byte, which Mono's JIT refuses.
         private static void PadMethodEnd( ILGenerator __instance )
         {
+            if ( !Compiling )
+            {
+                return;
+            }
+
             int end = (int)ILGeneratorCodeLength.GetValue( __instance );
             int count = (int)ILGeneratorLabelCount.GetValue( __instance );
             Array labels = ILGeneratorLabels.GetValue( __instance ) as Array;
@@ -384,74 +727,6 @@ namespace Unity_Inspector_Mod
                 __instance.Emit( OpCodes.Throw );
                 return;
             }
-        }
-
-        private static bool scriptMethodBodyGuardPatched;
-
-        internal static string ScriptMethodBodyGuardFailure;
-
-        private static void PatchScriptMethodBodyGuard()
-        {
-            if ( scriptMethodBodyGuardPatched )
-            {
-                return;
-            }
-            scriptMethodBodyGuardPatched = true;
-
-            try
-            {
-                Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                HarmonyMethod prefix = new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RefuseScriptMethodBody", BindingFlags.Static | BindingFlags.NonPublic ) );
-                foreach ( string typeName in new[] { "System.Reflection.MonoMethod", "System.Reflection.MonoCMethod" } )
-                {
-                    MethodInfo getBody = typeof( MethodBase ).Assembly.GetType( typeName )?.GetMethod( "GetMethodBody",
-                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null );
-                    if ( getBody == null )
-                    {
-                        throw new MissingMethodException( typeName, "GetMethodBody" );
-                    }
-                    harmony.Patch( getBody, prefix: prefix );
-                }
-            }
-            catch ( Exception e )
-            {
-                ScriptMethodBodyGuardFailure = e.GetType().Name + ": " + e.Message;
-                Main.Log( "Failed to patch MethodBase.GetMethodBody (" + ScriptMethodBodyGuardFailure +
-                          ") — code naming Harmony or GetMethodBody is refused, since reading a script-compiled method's body kills the game" );
-            }
-        }
-
-        // Mono reads the body from the image's method table, which an AssemblyBuilder's image does not have: metadata.c asserts and the process aborts.
-        private static void RefuseScriptMethodBody( MethodBase __instance )
-        {
-            Type declaring = __instance.DeclaringType;
-            if ( declaring == null || !( declaring.Assembly is AssemblyBuilder ) )
-            {
-                return;
-            }
-
-            throw new NotSupportedException( declaring.FullName + "." + __instance.Name + " is compiled by the script system (execute_script or execute_code); " +
-                                             "reading its body would kill the game, so GetMethodBody is refused and " + "Harmony cannot patch it" );
-        }
-
-        private static readonly Regex MethodBodyReaders = new Regex( @"\b(Harmony\w*|PatchProcessor|GetMethodBody|HasMethodBody)\b" );
-
-        internal static string ScriptMethodBodyRefusal( string source )
-        {
-            if ( ScriptMethodBodyGuardFailure == null )
-            {
-                return null;
-            }
-
-            Match reader = MethodBodyReaders.Match( StripCommentsAndStrings( source ) );
-            if ( !reader.Success )
-            {
-                return null;
-            }
-
-            return "This code names " + reader.Value + ", and the guard that keeps reading a method body from killing " + "the game could not be installed (" +
-                   ScriptMethodBodyGuardFailure + "). A Harmony patch on, or " +
-                   "GetMethodBody of, a method compiled by execute_script or execute_code would take the game down, " + "so nothing was compiled or run.";
         }
 
         private static bool unloadableMembersPatched;
@@ -495,19 +770,17 @@ namespace Unity_Inspector_Mod
             return method != null && method.Name == "GetMembers" && method.DeclaringType == typeof( Type );
         }
 
-        private static IEnumerable<CodeInstruction> LoadableMembersTranspiler( IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> LoadableMembersTranspiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
         {
-            MethodInfo loadableMembers = typeof( ScriptCompiler ).GetMethod( "LoadableMembers", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( CodeInstruction instruction in instructions )
-            {
-                if ( ReadsMembers( instruction ) )
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = loadableMembers;
-                }
+            return ReplaceWhileCompiling( instructions, generator,
+                instruction => ReadsMembers( instruction ) ? Call( "LoadableMembers" ) :
+                    ( instruction.operand as MethodInfo )?.Name == "GetCustomAttributes" ? Call( "SkippingAttributes" ) : null );
+        }
 
-                yield return instruction;
-            }
+        // mcs leaves out each private method marked compiler-generated, an auto-property's private accessor included.
+        private static IList<CustomAttributeData> SkippingAttributes( MemberInfo method )
+        {
+            return method.Name.StartsWith( "get_" ) || method.Name.StartsWith( "set_" ) ? new CustomAttributeData[0] : CustomAttributeData.GetCustomAttributes( method );
         }
 
         // Newtonsoft.Json's XNode overloads name System.Xml.Linq, absent from the game; mcs gives up on the whole type at the first such method, and every member of a MethodBase but its name throws.
@@ -677,7 +950,7 @@ namespace Unity_Inspector_Mod
 
         private static void GuardReflectionCall( ILGenerator __instance, ref OpCode opcode, ref MethodInfo meth )
         {
-            if ( InstrumentCode <= 0 || meth == null || ( opcode != OpCodes.Call && opcode != OpCodes.Callvirt ) )
+            if ( !Compiling || meth == null || ( opcode != OpCodes.Call && opcode != OpCodes.Callvirt ) )
             {
                 return;
             }
@@ -1061,275 +1334,6 @@ namespace Unity_Inspector_Mod
             return defined;
         }
 
-        private static bool genericInstanceFieldsPatched;
-
-        private static void PatchGenericInstanceFields()
-        {
-            if ( genericInstanceFieldsPatched )
-            {
-                return;
-            }
-            genericInstanceFieldsPatched = true;
-
-            try
-            {
-                MethodInfo initialize = typeof( Type ).Assembly.GetType( "System.Reflection.MonoGenericClass" )?.GetMethod( "initialize",
-                    BindingFlags.Instance | BindingFlags.NonPublic, null, Type.EmptyTypes, null );
-                int reads = initialize == null ? 0 : PatchProcessor.GetOriginalInstructions( initialize ).Count( ReadsBuilderFields );
-                if ( reads != 1 )
-                {
-                    Main.Log( "System.Reflection.MonoGenericClass.initialize reads TypeBuilder.GetFields " + reads + " times, expected once — " + GenericInstanceFieldsWarning );
-                    return;
-                }
-
-                Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( initialize,
-                    transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "NoInstanceFieldsTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-            }
-            catch ( Exception e )
-            {
-                Main.Log( "Failed to patch System.Reflection.MonoGenericClass.initialize (" + e.GetType().Name + ": " + e.Message + ") — " + GenericInstanceFieldsWarning );
-            }
-        }
-
-        private const string GenericInstanceFieldsWarning = "reflecting over the fields of an anonymous type, JsonConvert.SerializeObject of one included, kills the game";
-
-        private static bool ReadsBuilderFields( CodeInstruction instruction )
-        {
-            MethodInfo method = instruction.operand as MethodInfo;
-            return method != null && method.Name == "GetFields" && method.DeclaringType == typeof( TypeBuilder );
-        }
-
-        private static IEnumerable<CodeInstruction> NoInstanceFieldsTranspiler( IEnumerable<CodeInstruction> instructions )
-        {
-            MethodInfo noInstanceFields = typeof( ScriptCompiler ).GetMethod( "NoInstanceFields", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( CodeInstruction instruction in instructions )
-            {
-                if ( ReadsBuilderFields( instruction ) )
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = noInstanceFields;
-                }
-
-                yield return instruction;
-            }
-        }
-
-        // The runtime copies these fields into a list of the instance's own, and mono_field_get_object aborts on any field that is not in it, which GetFields' are not; an empty list skips that check.
-        private static FieldInfo[] NoInstanceFields( TypeBuilder builder, BindingFlags flags )
-        {
-            return new FieldInfo[0];
-        }
-
-        private static bool jsonFieldProviderPatched;
-
-        private static void PatchJsonFieldProvider()
-        {
-            if ( jsonFieldProviderPatched )
-            {
-                return;
-            }
-            jsonFieldProviderPatched = true;
-
-            try
-            {
-                Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( AccessTools.Method( typeof( Newtonsoft.Json.Serialization.DefaultContractResolver ), "CreateMemberValueProvider" ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReflectGenericField", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-            }
-            catch ( Exception e )
-            {
-                Main.Log( "Failed to patch Newtonsoft.Json's DefaultContractResolver (" + e.GetType().Name + ": " + e.Message +
-                          ") — JsonConvert over a generic class declared by a script or execute_code with a public field kills the game" );
-            }
-        }
-
-        // A DynamicMethod naming a field of a dynamic generic instance aborts the game when it is created (mono_domain_try_type_resolve asserts); reading the field by reflection is safe.
-        private static bool ReflectGenericField( MemberInfo member, ref Newtonsoft.Json.Serialization.IValueProvider __result )
-        {
-            if ( !IsScriptGenericField( member as FieldInfo ) )
-            {
-                return true;
-            }
-
-            __result = new Newtonsoft.Json.Serialization.ReflectionValueProvider( member );
-            return false;
-        }
-
-        private static bool IsScriptGenericField( FieldInfo field )
-        {
-            Type declaring = field?.DeclaringType;
-            return declaring != null && declaring.IsGenericType && declaring.Assembly is AssemblyBuilder;
-        }
-
-        private static bool genericMethodBindingPatched;
-
-        private static void PatchGenericMethodBinding()
-        {
-            if ( genericMethodBindingPatched )
-            {
-                return;
-            }
-            genericMethodBindingPatched = true;
-
-            try
-            {
-                MethodInfo emit = typeof( Method ).GetMethod( "Emit", BindingFlags.Instance | BindingFlags.Public, null, Type.EmptyTypes, null );
-                if ( emit == null || MethodBuilderBody == null || LabelFixup == null )
-                {
-                    Main.Log( "Mono.CSharp.Method.Emit or System.Reflection.Emit.MethodBuilder members not found — " + GenericMethodBindingWarning );
-                    return;
-                }
-
-                Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( typeof( MethodSpec ).GetMethod( "GetMetaInfo" ),
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "BindGenericMethod", BindingFlags.Static | BindingFlags.NonPublic ) ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "RestoreBuilderBody", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                harmony.Patch( emit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipEmittedEarly", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-            }
-            catch ( Exception e )
-            {
-                Main.Log( "Failed to patch Mono.CSharp.MethodSpec.GetMetaInfo (" + e.GetType().Name + ": " + e.Message + ") — " + GenericMethodBindingWarning );
-            }
-        }
-
-        private const string GenericMethodBindingWarning =
-            "a generic method called from the same compile that declares it fails with \"does not have a method body\" or runs with an empty body";
-
-        private static readonly FieldInfo MethodBuilderBody = typeof( MethodBuilder ).GetField( "ilgen", BindingFlags.Instance | BindingFlags.NonPublic );
-
-        private static readonly MethodInfo LabelFixup = typeof( ILGenerator ).GetMethod( "label_fixup", BindingFlags.Instance | BindingFlags.NonPublic );
-
-        private static readonly HashSet<Method> emittedEarly = new HashSet<Method>();
-
-        private static string genericBindRefusal;
-
-        // Binding a builder's generic instance makes Mono copy the body as it stands into the instance, branches unpatched, and in a Run assembly drop the builder's ILGenerator. Only a MethodBuilder token resolves late, and the JIT inflates it by the caller's context.
-        private static bool BindGenericMethod( MethodSpec __instance, ref MethodBase __result, out ILGenerator __state )
-        {
-            __state = null;
-
-            TypeSpec[] typeArguments = __instance.TypeArguments;
-            if ( typeArguments == null || typeArguments.Length == 0 )
-            {
-                return true;
-            }
-
-            MethodBuilder builder = __instance.MemberDefinition.Metadata as MethodBuilder;
-            if ( builder == null )
-            {
-                return true;
-            }
-
-            if ( NamesCallersOwnParameters( __instance, builder, typeArguments ) )
-            {
-                __result = builder;
-                return false;
-            }
-
-            // The instance's copy of a virtual method has no vtable slot, and a callvirt on it aborts the game when it JITs (class.c asserts method->slot != -1).
-            if ( builder.IsVirtual && genericBindRefusal == null )
-            {
-                genericBindRefusal = VirtualBindRefusal( builder );
-            }
-
-            Method method = __instance.MemberDefinition as Method;
-            if ( method != null && method.Block != null && MethodBuilderBody.GetValue( builder ) == null )
-            {
-                method.Emit();
-                emittedEarly.Add( method );
-            }
-
-            __state = (ILGenerator)MethodBuilderBody.GetValue( builder );
-            if ( __state == null )
-            {
-                return true;
-            }
-
-            if ( method == null || method.Block == null )
-            {
-                LabelFixup.Invoke( __state, null );
-            }
-            else if ( genericBindRefusal == null )
-            {
-                genericBindRefusal = OwnBodyBindRefusal( builder );
-            }
-
-            return true;
-        }
-
-        private static bool NamesCallersOwnParameters( MethodSpec spec, MethodBuilder builder, TypeSpec[] typeArguments )
-        {
-            TypeSpec[] classArguments = spec.DeclaringType.TypeArguments;
-            for ( int i = 0; i < classArguments.Length; i++ )
-            {
-                GenericTypeParameterBuilder parameter = classArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
-                if ( parameter == null || parameter.DeclaringMethod != null || parameter.GenericParameterPosition != i || parameter.DeclaringType != builder.DeclaringType )
-                {
-                    return false;
-                }
-            }
-
-            MethodBase caller = null;
-            for ( int i = 0; i < typeArguments.Length; i++ )
-            {
-                GenericTypeParameterBuilder parameter = typeArguments[i].GetMetaInfo() as GenericTypeParameterBuilder;
-                if ( parameter == null || parameter.DeclaringMethod == null || parameter.GenericParameterPosition != i ||
-                     ( caller != null && parameter.DeclaringMethod != caller ) )
-                {
-                    return false;
-                }
-                caller = parameter.DeclaringMethod;
-            }
-
-            return caller.GetGenericArguments().Length == typeArguments.Length;
-        }
-
-        private static void RestoreBuilderBody( MethodSpec __instance, ILGenerator __state )
-        {
-            if ( __state != null )
-            {
-                MethodBuilderBody.SetValue( __instance.MemberDefinition.Metadata, __state );
-            }
-        }
-
-        private static bool SkipEmittedEarly( Method __instance )
-        {
-            return !emittedEarly.Remove( __instance );
-        }
-
-        internal static string TakeGenericBindRefusal()
-        {
-            string refusal = genericBindRefusal;
-            genericBindRefusal = null;
-            emittedEarly.Clear();
-            lock ( pendingFilterEnds )
-            {
-                pendingFilterEnds.Clear();
-            }
-            return refusal;
-        }
-
-        private static string OwnBodyBindRefusal( MethodBuilder builder )
-        {
-            return "Generic method " + builder.DeclaringType.FullName + "." + builder.Name +
-                   " is called with other type arguments from inside its own body or a method it calls, and this runtime " +
-                   "would run that call with the body cut off where it stood (InvalidProgramException: Invalid IL code, " + "when it runs), so nothing was run.\n" +
-                   "Workarounds:\n" + "  - Call it with the caller's own type parameters, e.g. F<T>(n - 1) inside F<T>\n" +
-                   "  - Move the recursion into a non-generic helper the generic method calls\n" +
-                   "  - Move the type parameter onto a generic class, e.g. class C<T> { public static int F(int n) { return C<string>.F(n - 1); } }\n" +
-                   "  - Call through a delegate field a later call assigns, e.g. public static Func<int, int> Next;";
-        }
-
-        private static string VirtualBindRefusal( MethodBuilder builder )
-        {
-            return "Generic method " + builder.DeclaringType.FullName + "." + builder.Name +
-                   " is virtual or an interface method, and calling it with fixed type arguments from the compile that " +
-                   "declares it would kill the game when it first ran, so nothing was run.\n" + "Workarounds:\n" +
-                   "  - Call it from inside a generic method with that method's own type parameters, e.g. T Via<T>(IThing i, T x) { return i.M(x); }\n" +
-                   "  - Make the call from a later execute_code call, or from another script";
-        }
-
         public static void PatchTokenCheck()
         {
             if ( tokenCheckPatched )
@@ -1350,41 +1354,9 @@ namespace Unity_Inspector_Mod
 
         private static bool SkipTokenCheck()
         {
-            return false;
+            return !Compiling;
         }
 
-        // mcs's CS1061 extension-method search reads custom attributes, and mono_custom_attrs_get_attr -> mono_type_get_object kills Unity 2017.4's Mono natively.
-        public static void PatchExtensionMethodCrash()
-        {
-            if ( extensionMethodCrashPatched )
-            {
-                return;
-            }
-            Assembly mcsAssembly = typeof( CSharpParser ).Assembly;
-
-            Type rootNsType = mcsAssembly.GetType( "Mono.CSharp.RootNamespace" );
-            if ( rootNsType == null )
-            {
-                return;
-            }
-
-            MethodInfo findMethod = rootNsType.GetMethod( "FindExtensionMethodNamespaces", BindingFlags.Instance | BindingFlags.Public );
-
-            if ( findMethod != null )
-            {
-                Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( findMethod,
-                    prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "SkipExtensionMethodSearch", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                extensionMethodCrashPatched = true;
-            }
-        }
-
-        private static bool SkipExtensionMethodSearch()
-        {
-            return false;
-        }
-
-        // Any exception while importing one type drops the remaining types of that assembly; only a ReflectionTypeLoadException from GetTypes() is handled.
         public static void PatchAssemblyImport()
         {
             lock ( assemblyImportPatchLock )
@@ -1424,6 +1396,11 @@ namespace Unity_Inspector_Mod
 
         private static bool ImportAssemblyPerType( ReflectionImporter __instance, Assembly assembly, RootNamespace targetNamespace )
         {
+            if ( !Compiling )
+            {
+                return true;
+            }
+
             string assemblyName = SafeAssemblyName( assembly );
 
             try
@@ -1513,7 +1490,7 @@ namespace Unity_Inspector_Mod
                 Type[] moduleTypes;
                 try
                 {
-                    moduleTypes = ListTypes( module, module is ModuleBuilder, module.GetTypes );
+                    moduleTypes = ListTypes( module, IsGenerated( assembly ), module.GetTypes );
                 }
                 catch ( Exception )
                 {
@@ -1541,11 +1518,11 @@ namespace Unity_Inspector_Mod
 
         internal static Type[] ListTypes( Assembly assembly )
         {
-            return ListTypes( assembly, assembly is AssemblyBuilder, assembly.GetTypes );
+            return ListTypes( assembly, IsGenerated( assembly ), assembly.GetTypes );
         }
 
-        // Mono logs every unloadable class again on each listing; a dynamic assembly or module can still gain types.
-        private static Type[] ListTypes( object owner, bool dynamic, Func<Type[]> list )
+        // Mono logs every unloadable class again on each listing.
+        private static Type[] ListTypes( object owner, bool generated, Func<Type[]> list )
         {
             Type[] types;
             if ( typeLists.TryGetValue( owner, out types ) )
@@ -1562,218 +1539,40 @@ namespace Unity_Inspector_Mod
                 types = e.Types; // Partially populated: unloadable entries are null
             }
 
-            if ( !dynamic )
+            if ( !generated )
             {
                 typeLists[owner] = types;
             }
             return types;
         }
 
-        public static void PatchConstantImport()
+        private static bool moduleDefinePatched;
+
+        private static void PatchModuleDefine()
         {
-            lock ( constantImportPatchLock )
-            {
-                if ( constantImportPatched )
-                {
-                    return;
-                }
-
-                constantImportPatched = true;
-
-                try
-                {
-                    MethodInfo createMethod = typeof( MetadataImporter ).GetMethod( "CreateConstantFromValue", BindingFlags.Instance | BindingFlags.NonPublic, null,
-                        new[] { typeof( TypeSpec ), typeof( FieldInfo ) }, null );
-
-                    if ( createMethod == null )
-                    {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue not found — " + ConstantImportWarning );
-                        return;
-                    }
-
-                    int rawCalls = PatchProcessor.GetOriginalInstructions( createMethod ).Count( instruction => instruction.Calls( GetRawConstantValueMethod ) );
-                    if ( rawCalls != 1 )
-                    {
-                        Main.Log( "Mono.CSharp.MetadataImporter.CreateConstantFromValue calls " + "FieldInfo.GetRawConstantValue " + rawCalls + " times, expected once — " +
-                                  ConstantImportWarning );
-                        return;
-                    }
-
-                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                    harmony.Patch( createMethod,
-                        transpiler: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ReadConstantValueTranspiler", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                }
-                catch ( Exception e )
-                {
-                    Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateConstantFromValue (" + e.GetType().Name + ": " + e.Message + ") — " + ConstantImportWarning );
-                }
-            }
-        }
-
-        private const string ConstantImportWarning = "naming a const field or enum declared by a script or by execute_code will crash the game";
-
-        private static readonly MethodInfo GetRawConstantValueMethod = typeof( FieldInfo ).GetMethod( "GetRawConstantValue" );
-
-        private static IEnumerable<CodeInstruction> ReadConstantValueTranspiler( IEnumerable<CodeInstruction> instructions )
-        {
-            MethodInfo readConstantValue = typeof( ScriptCompiler ).GetMethod( "ReadConstantValue", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( CodeInstruction instruction in instructions )
-            {
-                if ( instruction.Calls( GetRawConstantValueMethod ) )
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = readConstantValue;
-                }
-
-                yield return instruction;
-            }
-        }
-
-        private static object ReadConstantValue( FieldInfo fi )
-        {
-            // Mono aborts on GetRawConstantValue for a field of an AssemblyBuilder assembly; GetValue(null) reads it.
-            if ( !( fi.DeclaringType.Assembly is AssemblyBuilder ) )
-            {
-                return fi.GetRawConstantValue();
-            }
-            object value = MemberPath.ReadField( fi, null );
-            if ( value != null && value.GetType().IsEnum )
-            {
-                value = Convert.ChangeType( value, System.Enum.GetUnderlyingType( value.GetType() ) );
-            }
-            return value;
-        }
-
-        public static void PatchAssemblyLocation()
-        {
-            lock ( assemblyLocationPatchLock )
-            {
-                if ( assemblyLocationPatched )
-                {
-                    return;
-                }
-
-                assemblyLocationPatched = true;
-
-                try
-                {
-                    // mcs reads an imported assembly's Location to word errors, and Assembly.Location throws for an AssemblyBuilder.
-                    MethodInfo locationGetter = typeof( ImportedAssemblyDefinition ).GetProperty( "Location", BindingFlags.Instance | BindingFlags.Public )?.GetGetMethod();
-
-                    if ( locationGetter == null )
-                    {
-                        Main.Log( "Mono.CSharp.ImportedAssemblyDefinition.Location not found — " + AssemblyLocationWarning );
-                        return;
-                    }
-
-                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                    harmony.Patch( locationGetter,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "DynamicAssemblyLocation", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                }
-                catch ( Exception e )
-                {
-                    Main.Log( "Failed to patch Mono.CSharp.ImportedAssemblyDefinition.Location (" + e.GetType().Name + ": " + e.Message + ") — " + AssemblyLocationWarning );
-                }
-            }
-        }
-
-        private const string AssemblyLocationWarning =
-            "a compiler error naming a member of a type declared by a script or by execute_code " + "will read as CS0584 (internal compiler error)";
-
-        private static bool DynamicAssemblyLocation( ImportedAssemblyDefinition __instance, ref string __result )
-        {
-            if ( !( __instance.Assembly is AssemblyBuilder ) )
-            {
-                return true;
-            }
-
-            __result = SafeAssemblyName( __instance.Assembly );
-            return false;
-        }
-
-        private static bool genericParameterImportPatched;
-
-        private static void PatchGenericParameterImport()
-        {
-            if ( genericParameterImportPatched )
+            if ( moduleDefinePatched )
             {
                 return;
             }
-            genericParameterImportPatched = true;
+            moduleDefinePatched = true;
 
             try
             {
-                Type readerType = typeof( MetadataImporter ).GetNestedType( "AttributesTypeInfoReader", BindingFlags.Public | BindingFlags.NonPublic );
-                MethodInfo createType = readerType == null
-                    ? null
-                    : typeof( MetadataImporter ).GetMethod( "CreateType", BindingFlags.Instance | BindingFlags.NonPublic, null,
-                        new[] { typeof( Type ), typeof( TypeSpec ), readerType, typeof( bool ) }, null );
-                if ( createType == null )
-                {
-                    Main.Log( "Mono.CSharp.MetadataImporter.CreateType(Type, TypeSpec, AttributesTypeInfoReader, bool) not found — " + GenericParameterImportWarning );
-                    return;
-                }
-
                 Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                harmony.Patch( createType, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ContainerType", BindingFlags.Static | BindingFlags.NonPublic ) ) );
                 harmony.Patch( typeof( ModuleContainer ).GetMethod( "Define" ),
                     prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ModuleNotFullyDefined", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                harmony.Patch( typeof( InflatedTypeSpec ).GetMethod( "CreateMetaInfo", BindingFlags.Instance | BindingFlags.NonPublic ),
-                    postfix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "InitializeGenericStruct", BindingFlags.Static | BindingFlags.NonPublic ) ) );
             }
             catch ( Exception e )
             {
-                Main.Log( "Failed to patch Mono.CSharp.MetadataImporter.CreateType (" + e.GetType().Name + ": " + e.Message + ") — " + GenericParameterImportWarning );
-            }
-        }
-
-        private const string GenericParameterImportWarning =
-            "the members of a generic class declared by a script or by execute_code keep their type parameter when named from elsewhere (CS0031), a class cannot derive from a generic class declared in the same execute_code input, and a local of a generic struct they declared fails with stack is too big";
-
-        // Mono copies a TypeBuilder's generic parameters into its container, so its members name a T that GetGenericArguments never returns, and mcs imports that as a type parameter nothing inflates. GetGenericTypeDefinition of its instances answers the TypeBuilder, not the baked type.
-        private static void ContainerType( ref Type type )
-        {
-            TypeBuilder builder = type as TypeBuilder;
-            if ( builder != null )
-            {
-                if ( builder.IsCreated() )
-                {
-                    type = builder.CreateType();
-                }
-                return;
-            }
-
-            if ( !type.IsGenericParameter || type.DeclaringMethod != null )
-            {
-                return;
-            }
-
-            Type declaring = type.DeclaringType;
-            if ( declaring != null && declaring.Assembly is AssemblyBuilder )
-            {
-                type = declaring.GetGenericArguments()[type.GenericParameterPosition];
+                Main.Log( "Failed to patch Mono.CSharp.ModuleContainer.Define (" + e.GetType().Name + ": " + e.Message +
+                          ") — a class cannot derive from a generic class declared in the same execute_code input" );
             }
         }
 
         // The Evaluator defines every call in one module, which stays marked defined after the first, so a base type naming a generic class declared in the same input has its constraints read before they exist.
         private static void ModuleNotFullyDefined( ModuleContainer __instance )
         {
-            __instance.HasTypesFullyDefined = false;
-        }
-
-        // An instance of a baked generic struct has no size until reflection or a box initializes it, and a local of one fails the JIT with "stack is too big".
-        private static void InitializeGenericStruct( Type __result )
-        {
-            if ( !__result.IsValueType || __result.ContainsGenericParameters )
-            {
-                return;
-            }
-
-            TypeBuilder builder = __result.GetGenericTypeDefinition() as TypeBuilder;
-            if ( builder != null && builder.IsCreated() )
-            {
-                __result.GetFields();
-            }
+            __instance.HasTypesFullyDefined &= !Compiling;
         }
 
         public static void PatchNestedTypeImport()
@@ -1828,19 +1627,9 @@ namespace Unity_Inspector_Mod
             return method != null && method.Name == "get_DeclaringType" && method.DeclaringType != null && method.DeclaringType.IsAssignableFrom( typeof( Type ) );
         }
 
-        private static IEnumerable<CodeInstruction> OpenDeclaringTypeTranspiler( IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> OpenDeclaringTypeTranspiler( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
         {
-            MethodInfo openDeclaringType = typeof( ScriptCompiler ).GetMethod( "OpenDeclaringType", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( CodeInstruction instruction in instructions )
-            {
-                if ( ReadsDeclaringType( instruction ) )
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = openDeclaringType;
-                }
-
-                yield return instruction;
-            }
+            return ReplaceWhileCompiling( instructions, generator, instruction => ReadsDeclaringType( instruction ) ? Call( "OpenDeclaringType" ) : null );
         }
 
         private static Type OpenDeclaringType( Type type )
@@ -1904,21 +1693,10 @@ namespace Unity_Inspector_Mod
 
         private static readonly MethodInfo CheckMissingAccessorMethod = typeof( PropertyBase ).GetMethod( "CheckMissingAccessor", BindingFlags.Instance | BindingFlags.NonPublic );
 
-        private static IEnumerable<CodeInstruction> RedirectDefineBuilders( IEnumerable<CodeInstruction> instructions )
+        private static IEnumerable<CodeInstruction> RedirectDefineBuilders( IEnumerable<CodeInstruction> instructions, ILGenerator generator )
         {
-            MethodInfo defineBuilders = typeof( PropertyBase ).GetMethod( "DefineBuilders", BindingFlags.Instance | BindingFlags.NonPublic, null,
-                new[] { typeof( MemberKind ), typeof( ParametersCompiled ) }, null );
-            MethodInfo replacement = typeof( ScriptCompiler ).GetMethod( "DefinePropertyBuilders", BindingFlags.Static | BindingFlags.NonPublic );
-            foreach ( CodeInstruction instruction in instructions )
-            {
-                if ( instruction.Calls( defineBuilders ) )
-                {
-                    instruction.opcode = OpCodes.Call;
-                    instruction.operand = replacement;
-                }
-
-                yield return instruction;
-            }
+            return ReplaceWhileCompiling( instructions, generator,
+                instruction => ( instruction.operand as MethodInfo )?.Name == "DefineBuilders" ? Call( "DefinePropertyBuilders" ) : null );
         }
 
         private static void DefinePropertyBuilders( PropertyBase property, MemberKind kind, ParametersCompiled parameters )
@@ -1954,161 +1732,6 @@ namespace Unity_Inspector_Mod
             }
 
             parent.MemberCache.AddMember( property, builder.Name, spec );
-        }
-
-        public static void PatchForeignBuilderTokens()
-        {
-            lock ( foreignBuilderTokensPatchLock )
-            {
-                if ( foreignBuilderTokensPatched )
-                {
-                    return;
-                }
-
-                foreignBuilderTokensPatched = true;
-
-                try
-                {
-                    MethodInfo fieldEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( FieldInfo ) } );
-                    MethodInfo typeEmit = typeof( ILGenerator ).GetMethod( "Emit", new[] { typeof( OpCode ), typeof( Type ) } );
-                    if ( fieldEmit == null || typeEmit == null || ILGeneratorModule == null )
-                    {
-                        Main.Log( "System.Reflection.Emit.ILGenerator members not found — " + ForeignBuilderWarning );
-                        return;
-                    }
-
-                    if ( ILGeneratorTokenGen == null || DynamicMethodTokenGeneratorType == null )
-                    {
-                        Main.Log( "System.Reflection.Emit.ILGenerator.token_gen or DynamicMethodTokenGenerator not found — " +
-                                  "a DynamicMethod naming a field of a generic class a script or execute_code declared kills the game when it is created" );
-                    }
-
-                    // Mono's mono_image_create_token gives another module's FieldBuilder or TypeBuilder a token of the emitting module.
-                    Harmony harmony = new Harmony( "scriptcompiler.internal" );
-                    harmony.Patch( fieldEmit,
-                        prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignFieldToken", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                    harmony.Patch( typeEmit, prefix: new HarmonyMethod( typeof( ScriptCompiler ).GetMethod( "ForeignTypeToken", BindingFlags.Static | BindingFlags.NonPublic ) ) );
-                }
-                catch ( Exception e )
-                {
-                    Main.Log( "Failed to patch System.Reflection.Emit.ILGenerator.Emit (" + e.GetType().Name + ": " + e.Message + ") — " + ForeignBuilderWarning );
-                }
-            }
-        }
-
-        private const string ForeignBuilderWarning = "execute_code naming a static of a type an earlier execute_code declared may read or write the wrong field, " +
-                                                     "and a DynamicMethod naming a field of a generic class a script or execute_code declared kills the game when it is created";
-
-        private static readonly FieldInfo ILGeneratorModule = typeof( ILGenerator ).GetField( "module", BindingFlags.Instance | BindingFlags.NonPublic );
-
-        private static readonly FieldInfo ILGeneratorTokenGen = typeof( ILGenerator ).GetField( "token_gen", BindingFlags.Instance | BindingFlags.NonPublic );
-
-        private static readonly Type DynamicMethodTokenGeneratorType = typeof( ILGenerator ).Assembly.GetType( "System.Reflection.Emit.DynamicMethodTokenGenerator" );
-
-        private static string foreignGenericField;
-
-        // An instance of a dynamic generic class made after the class was baked is not marked complete, and a token on its field aborts the game when the method JITs (mono_domain_try_type_resolve asserts).
-        private static void RecordForeignGenericField( ILGenerator generator, FieldInfo field )
-        {
-            Type declaring = field.DeclaringType;
-            if ( declaring == null || !declaring.IsGenericType || declaring.IsGenericTypeDefinition )
-            {
-                return;
-            }
-
-            TypeBuilder builder = declaring.GetGenericTypeDefinition() as TypeBuilder;
-            if ( builder == null || builder.Module == (Module)ILGeneratorModule.GetValue( generator ) )
-            {
-                return;
-            }
-
-            if ( foreignGenericField == null )
-            {
-                foreignGenericField = declaring.Name.Split( '`' )[0] + "." + field.Name;
-            }
-        }
-
-        internal static string TakeForeignGenericFieldRefusal()
-        {
-            string field = foreignGenericField;
-            foreignGenericField = null;
-            if ( field == null )
-            {
-                return null;
-            }
-
-            return "This code names the field " + field + " of a generic class declared by an earlier script or execute_code call. " +
-                   "The compiled code would kill the game when it first ran, so nothing was run.\n" + "Workarounds:\n" +
-                   "  - Declare the member as a property, e.g. public T Value { get; set; }\n" + "  - Read and write the field through methods of the class\n" +
-                   "  - Read it by reflection: typeof(Box<int>).GetField(\"Value\").GetValue(box)";
-        }
-
-        private static Type CreatedForeignType( ILGenerator generator, Type type )
-        {
-            TypeBuilder builder = type as TypeBuilder;
-            if ( builder == null || !builder.IsCreated() || builder.IsGenericTypeDefinition )
-            {
-                return null;
-            }
-            if ( builder.Module == (Module)ILGeneratorModule.GetValue( generator ) )
-            {
-                return null;
-            }
-            return builder.CreateType();
-        }
-
-        // Creating a DynamicMethod that names a field of a dynamic generic instance aborts the game (mono_domain_try_type_resolve asserts).
-        private static void RefuseDynamicMethodGenericField( ILGenerator generator, FieldInfo field )
-        {
-            if ( !IsScriptGenericField( field ) || ILGeneratorTokenGen == null || DynamicMethodTokenGeneratorType == null )
-            {
-                return;
-            }
-
-            object tokenGen = ILGeneratorTokenGen.GetValue( generator );
-            if ( tokenGen == null || !DynamicMethodTokenGeneratorType.IsInstanceOfType( tokenGen ) )
-            {
-                return;
-            }
-
-            throw new NotSupportedException( "This code puts the field " + field.DeclaringType.Name.Split( '`' )[0] + "." + field.Name +
-                                             " of a generic class declared by a script or execute_code call into a DynamicMethod. " +
-                                             "Creating that method would kill the game, so the field was refused.\n" + "Workarounds:\n" +
-                                             "  - Read and write the field by reflection: var f = typeof(Box<int>).GetField(\"Value\"); f.SetValue(box, 5); f.GetValue(box)\n" +
-                                             "  - Declare the member as a property, e.g. public T Value { get; set; }" );
-        }
-
-        private static void ForeignFieldToken( ILGenerator __instance, ref FieldInfo field )
-        {
-            RefuseDynamicMethodGenericField( __instance, field );
-
-            if ( !( field is FieldBuilder ) )
-            {
-                RecordForeignGenericField( __instance, field );
-                return;
-            }
-
-            Type created = CreatedForeignType( __instance, field.DeclaringType );
-            if ( created == null )
-            {
-                return;
-            }
-
-            FieldInfo runtimeField = created.GetField( field.Name,
-                BindingFlags.DeclaredOnly | BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic );
-            if ( runtimeField != null )
-            {
-                field = runtimeField;
-            }
-        }
-
-        private static void ForeignTypeToken( ILGenerator __instance, ref Type cls )
-        {
-            Type created = CreatedForeignType( __instance, cls );
-            if ( created != null )
-            {
-                cls = created;
-            }
         }
 
         internal static string SafeAssemblyName( Assembly assembly )
@@ -2168,240 +1791,10 @@ namespace Unity_Inspector_Mod
                     return false;
                 }
 
-                bool skipEval = !EvalAssemblyName.IsMatch( name.Name );
-                Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies();
-                lock ( evalLock )
-                {
-                    EnsureEvalRegistry();
-                    return loaded.All( a =>
-                        ( skipEval && knownEvalAssemblies.Contains( a ) ) || !string.Equals( SafeAssemblyName( a ), name.Name, StringComparison.OrdinalIgnoreCase ) );
-                }
+                return AppDomain.CurrentDomain.GetAssemblies().All( a => !a.FullName.StartsWith( name.Name + ",", StringComparison.OrdinalIgnoreCase ) );
             }
 
             return false;
-        }
-
-        private static string DetectEnumUsageError( string name, string source )
-        {
-            bool ownEnum;
-            string referenced = FindEnumUsage( source, VisibleDynamicEnums( name ), out ownEnum );
-            if ( referenced == null )
-            {
-                return null;
-            }
-            if ( !ownEnum )
-            {
-                return DynamicEnumUsageMessage( referenced );
-            }
-
-            return "Script defines enum '" + referenced + "' and references it within the same script.\n" +
-                   "Two shapes are measured to abort Unity 2017.4's Mono: as the type of a static field the " +
-                   "enum kills the game during compilation (native crash, mono_reflection_get_token in the " +
-                   "native stack), and as the type of a method local it compiles and kills the game when the " +
-                   "script runs. Every other in-script reference is blocked here as unmeasured.\n" + "Workarounds:\n" + "  - Define the enum in a mod DLL or non-script source\n" +
-                   "  - Use 'int' instead of '" + referenced + "' for fields/locals/parameters, casting to '" + referenced + "' when needed\n" +
-                   "  - Use string identifiers instead of an enum";
-        }
-
-        internal static string DynamicEnumUsageMessage( string enumName )
-        {
-            return "Enum '" + enumName + "' is defined by a script or by execute_code, and cannot be named from " + "execute_code or from another script.\n" +
-                   "A local of its type kills the game while Mono compiles the method, and a script's enum named " + "from execute_code has its members typed int.\n" +
-                   "Workarounds:\n" + "  - Use the enum's underlying values instead of naming '" + enumName + "'\n" + "  - Define the enum in a mod DLL or non-script source";
-        }
-
-        internal static string FindEnumUsage( string source, IEnumerable<Type> dynamicEnums, out bool ownEnum )
-        {
-            string clean = StripCommentsAndStrings( source );
-
-            List<KeyValuePair<string, int[]>> enumDecls = new List<KeyValuePair<string, int[]>>();
-            foreach ( Match m in Regex.Matches( clean, @"\benum\s+(\w+)" ) )
-            {
-                string enumName = m.Groups[1].Value;
-                int braceIdx = clean.IndexOf( '{', m.Index + m.Length );
-                if ( braceIdx < 0 )
-                {
-                    continue;
-                }
-                int depth = 1;
-                int endIdx = braceIdx + 1;
-                while ( endIdx < clean.Length && depth > 0 )
-                {
-                    if ( clean[endIdx] == '{' )
-                    {
-                        depth++;
-                    }
-                    else if ( clean[endIdx] == '}' )
-                    {
-                        depth--;
-                    }
-                    endIdx++;
-                }
-                if ( depth != 0 )
-                {
-                    continue;
-                }
-                enumDecls.Add( new KeyValuePair<string, int[]>( enumName, new[] { m.Index, endIdx } ) );
-            }
-
-            // Mask out declaration regions so the usage check only sees other references
-            StringBuilder sb = new StringBuilder( clean );
-            foreach ( KeyValuePair<string, int[]> decl in enumDecls )
-            {
-                int start = decl.Value[0];
-                int end = decl.Value[1];
-                for ( int i = start; i < end && i < sb.Length; i++ )
-                {
-                    if ( sb[i] != '\n' )
-                    {
-                        sb[i] = ' ';
-                    }
-                }
-            }
-            string masked = sb.ToString();
-
-            HashSet<string> declaredTypes = new HashSet<string>();
-            foreach ( Match m in DeclaredTypeName.Matches( clean ) )
-            {
-                string declared = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
-                foreach ( string segment in declared.Split( '.' ) )
-                {
-                    declaredTypes.Add( segment );
-                }
-            }
-
-            ownEnum = true;
-            foreach ( KeyValuePair<string, int[]> decl in enumDecls )
-            {
-                if ( ReferencesEnum( masked, decl.Key, declaredTypes, true ) )
-                {
-                    return decl.Key;
-                }
-            }
-
-            ownEnum = false;
-            foreach ( Type type in dynamicEnums )
-            {
-                if ( declaredTypes.Contains( type.Name ) )
-                {
-                    continue;
-                }
-
-                HashSet<string> qualifiers = new HashSet<string>();
-                if ( type.DeclaringType != null )
-                {
-                    qualifiers.Add( type.DeclaringType.Name.Split( '`' )[0] );
-                }
-                else if ( !string.IsNullOrEmpty( type.Namespace ) )
-                {
-                    qualifiers.Add( type.Namespace.Split( '.' ).Last() );
-                }
-
-                if ( ReferencesEnum( masked, type.Name, qualifiers, type.DeclaringType == null ) )
-                {
-                    return type.Name;
-                }
-            }
-
-            return null;
-        }
-
-        private static readonly Regex DeclaredTypeName = new Regex( @"\b(?:class|struct|interface|enum|namespace)\s+([\w.]+)|\bdelegate\s+[\w.<>\[\],\s]+?\s+(\w+)\s*[<(]" );
-
-        private static bool ReferencesEnum( string cleanSource, string enumName, ICollection<string> qualifiers, bool unqualifiedCounts )
-        {
-            foreach ( Match m in Regex.Matches( cleanSource, @"\b" + Regex.Escape( enumName ) + @"\b" ) )
-            {
-                int before = m.Index - 1;
-                while ( before >= 0 && char.IsWhiteSpace( cleanSource[before] ) )
-                {
-                    before--;
-                }
-
-                if ( before < 0 || cleanSource[before] != '.' )
-                {
-                    if ( unqualifiedCounts )
-                    {
-                        return true;
-                    }
-                    continue;
-                }
-
-                int end = before - 1;
-                while ( end >= 0 && char.IsWhiteSpace( cleanSource[end] ) )
-                {
-                    end--;
-                }
-                int start = end;
-                while ( start >= 0 && ( char.IsLetterOrDigit( cleanSource[start] ) || cleanSource[start] == '_' ) )
-                {
-                    start--;
-                }
-                if ( end > start && qualifiers.Contains( cleanSource.Substring( start + 1, end - start ) ) )
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        internal static List<Type> VisibleDynamicEnums( string exceptName )
-        {
-            List<Type> enums = new List<Type>();
-            Stack<Type> pending = new Stack<Type>( LatestEvalTypes() );
-            foreach ( Assembly assembly in ScriptManager.LoadedScriptAssemblies( exceptName ) )
-            {
-                Type[] types;
-                try
-                {
-                    types = assembly.GetTypes();
-                }
-                catch ( ReflectionTypeLoadException e )
-                {
-                    types = e.Types; // Partially populated: unloadable entries are null
-                }
-                catch ( Exception )
-                {
-                    continue;
-                }
-
-                if ( types == null )
-                {
-                    continue;
-                }
-                foreach ( Type type in types )
-                {
-                    if ( type != null && !type.IsNested )
-                    {
-                        pending.Push( type );
-                    }
-                }
-            }
-
-            while ( pending.Count > 0 )
-            {
-                Type type = pending.Pop();
-                if ( type.IsEnum )
-                {
-                    enums.Add( type );
-                }
-                Type[] nested;
-                try
-                {
-                    nested = type.GetNestedTypes( BindingFlags.Public | BindingFlags.NonPublic );
-                }
-                catch ( Exception )
-                {
-                    continue;
-                }
-                foreach ( Type inner in nested )
-                {
-                    pending.Push( inner );
-                }
-            }
-
-            return enums;
         }
 
         private static string StripCommentsAndStrings( string source )
@@ -2488,27 +1881,7 @@ namespace Unity_Inspector_Mod
 
         public static CompileResult Compile( string name, string source )
         {
-            string enumError = DetectEnumUsageError( name, source );
-            if ( enumError != null )
-            {
-                return new CompileResult
-                {
-                    Success = false,
-                    Errors = enumError
-                };
-            }
-
             InstallPatches();
-
-            string bodyRefusal = ScriptMethodBodyRefusal( source );
-            if ( bodyRefusal != null )
-            {
-                return new CompileResult
-                {
-                    Success = false,
-                    Errors = bodyRefusal
-                };
-            }
 
             StringBuilder errorOutput = new StringBuilder();
             StreamReportPrinter reporter = new StreamReportPrinter( new StringWriter( errorOutput ) );
@@ -2547,6 +1920,7 @@ namespace Unity_Inspector_Mod
             ModuleContainer savedToplevel = RootContext.ToplevelTypes;
             try
             {
+                Compiling = true;
                 ModuleContainer container = new ModuleContainer( ctx );
                 RootContext.ToplevelTypes = container;
                 Location.Initialize( ctx.Settings.SourceFiles );
@@ -2619,17 +1993,7 @@ namespace Unity_Inspector_Mod
                 }
 
                 ass.Resolve();
-                TakeForeignGenericFieldRefusal();
-                TakeGenericBindRefusal();
-                InstrumentCode++;
-                try
-                {
-                    ass.Emit();
-                }
-                finally
-                {
-                    InstrumentCode--;
-                }
+                ass.Emit();
 
                 // Method bodies are resolved during Emit; closing the container after an error there fails on the bodyless method.
                 if ( ctx.Report.Errors > 0 )
@@ -2641,23 +2005,13 @@ namespace Unity_Inspector_Mod
                     };
                 }
 
-                string refusal = TakeForeignGenericFieldRefusal() ?? TakeGenericBindRefusal();
-                if ( refusal != null )
-                {
-                    return new CompileResult
-                    {
-                        Success = false,
-                        Errors = refusal
-                    };
-                }
-
                 container.CloseContainer();
                 ass.EmbedResources();
 
                 return new CompileResult
                 {
                     Success = true,
-                    Assembly = ass.Builder
+                    Assembly = SaveAndLoad( ass )
                 };
             }
             catch ( Exception e )
@@ -2672,6 +2026,7 @@ namespace Unity_Inspector_Mod
             }
             finally
             {
+                Compiling = false;
                 RootContext.ToplevelTypes = savedToplevel;
                 // mcs's static flow-analysis cache keys on this compile's types, which would keep its whole object graph alive.
                 TypeInfo.Reset();
@@ -2765,7 +2120,7 @@ namespace Unity_Inspector_Mod
 
         private static void ImportAppDomainAssemblies( Action<Assembly> import )
         {
-            var dedupedAssemblies = AppDomain.CurrentDomain.GetAssemblies().Where( a => !( a is AssemblyBuilder ) ).Select( a => new { ass = a, name = ParseName( a.FullName ) } )
+            var dedupedAssemblies = AppDomain.CurrentDomain.GetAssemblies().Where( a => !IsGenerated( a ) ).Select( a => new { ass = a, name = ParseName( a.FullName ) } )
                 .Where( a => a.name != null ).GroupBy( a => a.name.Name ).Select( g => g.OrderByDescending( a => a.name.Version ).First() );
 
             foreach ( var ass in dedupedAssemblies )
@@ -2786,147 +2141,15 @@ namespace Unity_Inspector_Mod
         }
 
         private static readonly object evalLock = new object();
-        private static List<Assembly> evalAssemblies;
-        private static readonly HashSet<Assembly> knownEvalAssemblies = new HashSet<Assembly>();
-        private static int foldedEvals;
         private static readonly Dictionary<string, Type> latestEval = new Dictionary<string, Type>();
-
-        private static void EnsureEvalRegistry()
-        {
-            if ( evalAssemblies != null )
-            {
-                return;
-            }
-
-            evalAssemblies = new List<Assembly>();
-            AppDomain.CurrentDomain.AssemblyLoad += ( sender, args ) =>
-            {
-                // An exception thrown here escapes into the runtime's load of the assembly.
-                try
-                {
-                    Assembly assembly = args.LoadedAssembly;
-                    if ( !( assembly is AssemblyBuilder ) )
-                    {
-                        return;
-                    }
-
-                    string name = SafeAssemblyName( assembly );
-                    if ( !EvalAssemblyName.IsMatch( name ) )
-                    {
-                        return;
-                    }
-
-                    lock ( evalLock )
-                    {
-                        RecordEvalAssembly( assembly, name );
-                    }
-                }
-                catch ( Exception )
-                {
-                }
-            };
-            Assembly[] loaded = AppDomain.CurrentDomain.GetAssemblies();
-            // GetAssemblies() lists the newest assembly first.
-            for ( int i = loaded.Length - 1; i >= 0; i-- )
-            {
-                if ( loaded[i] is AssemblyBuilder )
-                {
-                    RecordEvalAssembly( loaded[i], SafeAssemblyName( loaded[i] ) );
-                }
-            }
-        }
-
-        private static void RecordEvalAssembly( Assembly assembly, string name )
-        {
-            if ( !EvalAssemblyName.IsMatch( name ) || !knownEvalAssemblies.Add( assembly ) )
-            {
-                return;
-            }
-
-            evalAssemblies.Add( assembly );
-        }
-
-        internal static void LeaveOutEvalAssembly( Assembly assembly )
-        {
-            lock ( evalLock )
-            {
-                EnsureEvalRegistry();
-                if ( evalAssemblies.Count > 0 && evalAssemblies[evalAssemblies.Count - 1] == assembly )
-                {
-                    evalAssemblies.RemoveAt( evalAssemblies.Count - 1 );
-                }
-            }
-        }
-
-        internal static Assembly NewestEvalAssembly()
-        {
-            lock ( evalLock )
-            {
-                EnsureEvalRegistry();
-                return evalAssemblies.Count == 0 ? null : evalAssemblies[evalAssemblies.Count - 1];
-            }
-        }
+        internal static Assembly NewestEval;
 
         internal static Type[] LatestEvalTypes()
         {
             lock ( evalLock )
             {
-                EnsureEvalRegistry();
-                for ( ; foldedEvals < evalAssemblies.Count - 1; foldedEvals++ )
-                {
-                    foreach ( Type type in ReadEvalTypes( evalAssemblies[foldedEvals] ) )
-                    {
-                        latestEval[type.FullName] = type;
-                    }
-                }
-
-                List<Type> result = evalAssemblies.Count > 0 ? ReadEvalTypes( evalAssemblies[evalAssemblies.Count - 1] ) : new List<Type>();
-                HashSet<string> newestNames = new HashSet<string>( result.Select( t => t.FullName ) );
-                foreach ( KeyValuePair<string, Type> held in latestEval )
-                {
-                    if ( !newestNames.Contains( held.Key ) )
-                    {
-                        result.Add( held.Value );
-                    }
-                }
-
-                return result.ToArray();
+                return latestEval.Values.ToArray();
             }
-        }
-
-        private static List<Type> ReadEvalTypes( Assembly assembly )
-        {
-            List<Type> kept = new List<Type>();
-            HashSet<string> keptNames = new HashSet<string>();
-            Type[] all;
-            try
-            {
-                all = assembly.GetTypes();
-            }
-            catch ( ReflectionTypeLoadException e )
-            {
-                all = e.Types ?? Type.EmptyTypes;
-            }
-            catch ( Exception )
-            {
-                return kept;
-            }
-
-            foreach ( Type type in all )
-            {
-                if ( type == null || type is TypeBuilder || type.IsNested )
-                {
-                    continue;
-                }
-
-                string fullName = type.FullName;
-                if ( fullName != null && fullName.IndexOf( '<' ) < 0 && keptNames.Add( fullName ) )
-                {
-                    kept.Add( type );
-                }
-            }
-
-            return kept;
         }
     }
 }
