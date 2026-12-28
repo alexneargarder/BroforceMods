@@ -201,6 +201,7 @@ namespace Utility_Mod
             InitStyles();
 
             string title = GetFormattedTitle();
+            windowRect.height = Mathf.Min( 850, Screen.height );
             windowRect = GUI.Window( 12345, windowRect, DrawWindow, title, windowStyle );
 
             windowRect.x = Mathf.Clamp( windowRect.x, 0, Screen.width - windowRect.width );
@@ -301,7 +302,7 @@ namespace Utility_Mod
             int actionCount = currentRecord?.Actions?.Count ?? 0;
             GUILayout.Label( $"Actions ({actionCount}):", labelStyle );
 
-            scrollPosition = GUILayout.BeginScrollView( scrollPosition, GUI.skin.box, GUILayout.Height( 380 ) );
+            scrollPosition = GUILayout.BeginScrollView( scrollPosition, GUI.skin.box, GUILayout.Height( windowRect.height - 470 ) );
 
             if ( currentRecord != null && currentRecord.Actions != null )
             {
@@ -699,7 +700,7 @@ namespace Utility_Mod
 
         private void DrawNewSlotDialog()
         {
-            // Use GUI.Window for proper rendering
+            // Use GUI.ModalWindow for proper rendering
             Rect dialogRect = new Rect( ( Screen.width - 400 ) / 2, ( Screen.height - 200 ) / 2, 400, 200 );
 
             // Draw semi-transparent background first
@@ -708,7 +709,7 @@ namespace Utility_Mod
             GUI.color = Color.white;
 
             // Draw the dialog window
-            GUI.Window( 99999, dialogRect, DrawSlotDialogContents, "New Save Slot" );
+            GUI.ModalWindow( 99999, dialogRect, DrawSlotDialogContents, "New Save Slot" );
         }
 
         private void DrawSlotDialogContents( int windowID )
