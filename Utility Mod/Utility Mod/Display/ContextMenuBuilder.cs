@@ -1044,26 +1044,12 @@ namespace Utility_Mod
             parentMenu.AddSubItem( levelNav );
 
             // Return to World Map
-            if ( GameState.Instance.currentWorldmapSave != null || Main.FindCampaignSaveSlot() >= 0 )
+            if ( GameState.Instance.returnToWorldMap )
             {
                 parentMenu.AddSubItem( new MenuItem( "Return to World Map", () =>
                 {
                     manager.CloseMenu();
                     ContextMenuManager.ReleasePause();
-                    if ( GameState.Instance.currentWorldmapSave == null )
-                    {
-                        int saveSlot = Main.FindCampaignSaveSlot();
-                        if ( saveSlot < 0 )
-                        {
-                            return;
-                        }
-                        PlayerProgress.currentWorldMapSaveSlot = saveSlot;
-                        GameState.Instance.currentWorldmapSave = PlayerProgress.Instance.saveSlots[saveSlot];
-                    }
-                    else if ( PlayerProgress.currentWorldMapSaveSlot < 0 && !GameState.Instance.hardCoreMode && !GameState.Instance.startNewWorldMapGame )
-                    {
-                        PlayerProgress.currentWorldMapSaveSlot = Array.IndexOf( PlayerProgress.Instance.saveSlots, GameState.Instance.currentWorldmapSave );
-                    }
                     GameModeController.Instance.ReturnToWorldMap();
                 } ) );
             }
