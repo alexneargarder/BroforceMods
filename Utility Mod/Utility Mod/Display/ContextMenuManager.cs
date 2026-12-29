@@ -149,7 +149,7 @@ namespace Utility_Mod
                 return;
             }
 
-            if ( !ShouldProcessInput() || HasLeftMenuContext() )
+            if ( !Main.settings.contextMenuEnabled || HasLeftMenuContext() )
             {
                 CancelActiveInteractions();
                 return;
@@ -403,27 +403,6 @@ namespace Utility_Mod
             ContextMenuBuilder.DrawProfileNameDialog();
         }
 
-        private bool ShouldProcessInput()
-        {
-            // Check if context menu is enabled
-            if ( !Main.settings.contextMenuEnabled )
-            {
-                return false;
-            }
-
-            // The level editor owns right-click while editing, but not on its pause menu.
-            if ( Map.isEditing )
-            {
-                Map map = FindMap();
-                if ( map != null && map.gameObject.activeInHierarchy )
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
         private bool HasLeftMenuContext()
         {
             bool liveInteraction = CurrentMode != ContextMenuMode.Normal || ( modes != null && modes.isPaintMode );
@@ -613,7 +592,7 @@ namespace Utility_Mod
             // Handle right-click while menu is open to repeat last action (but not in special modes)
             if ( pressed && isMenuOpen && CurrentMode == ContextMenuMode.Normal )
             {
-                if ( lastExecutedAction != null && openMenuContext == MenuContext.Live )
+                if ( lastExecutedAction != null && openMenuContext == MenuContext.Live && !( Map.isEditing && LoadsScene( lastExecutedAction ) ) )
                 {
                     ExecuteAction( lastExecutedAction, true ); // Use current mouse position
                 }
