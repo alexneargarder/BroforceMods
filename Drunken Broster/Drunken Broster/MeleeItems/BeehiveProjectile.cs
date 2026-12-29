@@ -27,14 +27,14 @@ namespace Drunken_Broster.MeleeItems
 
             projectileSize = 10f;
 
-            DoodadBeehive beehive = Map.Instance.activeTheme.blockBeeHive as DoodadBeehive;
+            DoodadBeehive beehive = Map.Instance.jungleThemeReference.Asset.blockBeeHive as DoodadBeehive;
             gibHolder = beehive.gibHolder;
 
             if ( beeSimulator == null )
             {
                 RealisticFlySimulatorClass flyPrefab = beehive.GetComponentInChildren<RealisticFlySimulatorClass>();
 
-                beeSimulator = Instantiate( beehive.GetComponentInChildren<RealisticAngryBeeSimulator>(), transform, true );
+                beeSimulator = Instantiate( beehive.GetComponentInChildren<RealisticAngryBeeSimulator>(), transform, false );
                 beeSimulator.gameObject.SetActive( false );
 
                 flies = new RealisticFlySimulatorClass[18];
@@ -142,6 +142,8 @@ namespace Drunken_Broster.MeleeItems
             EffectsController.CreateDustParticles( transform.position.x, transform.position.y, 140, 6f, 130f, 0f, 100f,
                 new Color( 0.854901969f, 0.65882355f, 0.172549024f, 0.9f ) );
             beeSimulator.Restart();
+            // Flies die within about 2 seconds while their swarm's x scale is below 0.5, and a hive thrown right is mirrored
+            beeSimulator.transform.localScale = Vector3.one;
         }
     }
 }
