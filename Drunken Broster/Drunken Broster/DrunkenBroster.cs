@@ -3304,6 +3304,7 @@ namespace Drunken_Broster
         protected override void OnDestroy()
         {
             DrunkenCameraManager.UnregisterDrunk( this );
+            base.OnDestroy();
         }
 
         public static void ForceAllDrunk()
